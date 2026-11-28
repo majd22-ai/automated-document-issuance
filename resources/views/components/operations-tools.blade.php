@@ -6,6 +6,7 @@
     $mockRegistry = $adminTools && \App\Services\Registration\MockCivilSystems::enabled();
     $local = app()->environment('local', 'testing');
     $postal = $adminTools && $local && config('postal_network.enabled') && Route::has('admin.postal-network.index');
+    $citizenPostal = $operator->role === 'citizen' && \App\Services\Postal\PostalCollections::citizenSimulationEnabled();
     $fingerprint = !$restricted && \App\Services\FingerprintService::canUse($operator);
     if ($demoRegistry || $mockRegistry || $postal || $fingerprint) {
         $tables = \Illuminate\Support\Facades\Schema::getTableListing(null, false);
@@ -67,6 +68,9 @@
                 @if($postal)
                     <a href="{{ route('admin.postal-network.index') }}" target="_blank" rel="noopener noreferrer">شبكة البريد التجريبية</a>
                 @endif
+                @if($citizenPostal)
+                    <button type="button" data-ops-view-button="citizen-postal">مكتب البريد التجريبي</button>
+                @endif
                 @if($fingerprint)
                     <button type="button" data-ops-view-button="fingerprint">محاكاة البصمة وإجراءات البطاقة</button>
                     @if(\App\Services\FingerprintService::canUse($operator, 'can_approve'))
@@ -100,10 +104,13 @@
                     @endif
                 </div>
             @endif
-            @if(!$adminTools && !$verify && !$demoRegistry && !$fingerprint && !$simulation && !$attestations && !$activationRegistry && !$lostCardAccess)
+            @if(!$adminTools && !$verify && !$demoRegistry && !$fingerprint && !$simulation && !$attestations && !$activationRegistry && !$lostCardAccess && !$citizenPostal)
                 <p>لا توجد أدوات محاكاة أو تكامل متاحة بصلاحياتك الحالية.</p>
             @endif
         </div>
+        @if($citizenPostal)
+            @include('components.demo-postal-panel')
+        @endif
         @if($mockRegistry)
             <section data-ops-view="mock" data-ops-registry="{{ route('admin.mock-civil-registry.index', [], false) }}" hidden>
                 <h3>محاكاة أنظمة الأحوال المدنية</h3>

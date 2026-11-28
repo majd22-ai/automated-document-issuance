@@ -20,8 +20,10 @@
 </dl>
 @include('components.review-history')
 @include('components.integration-status')
-@can('viewVerification',$application)<p><a class="btn btn-outline" href="{{ route(auth()->user()->role==='citizen'?'citizen.verifications.show':'employee.verifications.show',$application->id) }}">حالة التحقق الإلكتروني ومصدره</a></p>@endcan
-@if($application->government_service_id)<p><a class="btn btn-primary" href="{{ route((auth()->user()->role==='employee'?'employee':'citizen').'.applications.operations',$application->id) }}">المواعيد والفحوصات والرسوم</a></p>@endif
+<div dir="rtl" style="display:flex;flex-wrap:wrap;align-items:center;gap:.5rem">
+    @if($application->government_service_id)<a class="btn btn-primary" href="{{ route((auth()->user()->role==='employee'?'employee':'citizen').'.applications.operations',$application->id) }}">المواعيد والفحوصات والرسوم</a>@endif
+    @can('viewVerification',$application)<a class="btn btn-outline" href="{{ route(auth()->user()->role==='citizen'?'citizen.verifications.show':'employee.verifications.show',$application->id) }}">حالة التحقق الإلكتروني ومصدره</a>@endcan
+</div>
 <h2>المرفقات المرتبطة بهذا الطلب</h2>
 @include('components.attachment-list', ['attachments' => $application->attachments])
 @if(auth()->user()->role === 'citizen' && $application->government_service_id && $application->service_code !== 'identity-first-issue')<p><a class="btn btn-outline" href="{{ route('citizen.applications.attachments.index', $application->id) }}">عرض وإدارة مرفقات الطلب</a></p>@endif

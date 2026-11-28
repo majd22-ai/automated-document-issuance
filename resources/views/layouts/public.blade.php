@@ -1,5 +1,6 @@
 ﻿@php
   $operationsWorkspace = auth()->check() && in_array(auth()->user()->role, ['admin','employee'], true) && request()->routeIs('admin.*','employee.*','profile.*','identity-workflow.*','simulation.identity-attestations.*');
+  $citizenSimulation = auth()->user()?->role === 'citizen' && \App\Services\Postal\PostalCollections::citizenSimulationEnabled();
 @endphp
  <!DOCTYPE html>
 <html lang="ar" dir="rtl" translate="no" class="notranslate">
@@ -38,11 +39,12 @@
   <script src="{{ asset('js/portal-theme.js') }}?v={{ filemtime(public_path('js/portal-theme.js')) }}"
           defer></script>
 
+  @auth<link rel="stylesheet" href="{{ asset('css/notification-toast.css') }}?v={{ filemtime(public_path('css/notification-toast.css')) }}">@endauth
   @stack('styles')
   @if($operationsWorkspace || request()->routeIs('citizen.dashboard'))
   <link rel="stylesheet" href="{{ asset('css/operations-workspace.css') }}?v={{ filemtime(public_path('css/operations-workspace.css')) }}">
   @endif
-  @if($operationsWorkspace)
+  @if($operationsWorkspace || $citizenSimulation)
     <link rel="stylesheet" href="{{ asset('css/operations-tools.css') }}?v={{ filemtime(public_path('css/operations-tools.css')) }}">
     <link rel="stylesheet" href="{{ asset('css/identity-workflow.css') }}?v={{ filemtime(public_path('css/identity-workflow.css')) }}">
     <link rel="stylesheet" href="{{ asset('css/demo-civil-registry.css') }}?v={{ filemtime(public_path('css/demo-civil-registry.css')) }}">
@@ -126,6 +128,9 @@
       </div>
     </div>
     @else
+      @if($citizenSimulation)
+        @include('components.operations-tools')
+      @endif
       @yield('content')
     @endif
   </main>
@@ -137,7 +142,16 @@
     <script src="{{ asset('js/portrait-copy.js') }}?v={{ filemtime(public_path('js/portrait-copy.js')) }}" defer></script>
   @endif
   @if($operationsWorkspace)<script src="{{ asset('js/operations-workspace.js') }}?v={{ filemtime(public_path('js/operations-workspace.js')) }}" defer></script>@endif
-  @auth<script src="{{ asset('js/notification-count.js') }}?v={{ filemtime(public_path('js/notification-count.js')) }}" data-count-url="{{ route('notifications.unread-count') }}" defer></script>@endauth
+  @auth
+    <div class="notification-toast" data-notification-toast hidden>
+      <p data-toast-title></p>
+      <a class="btn btn-outline" href="{{ route(auth()->user()->role.'.notifications.index') }}">عرض الإشعارات</a>
+    </div>
+    <span class="notification-toast-announcement" data-toast-announcer role="status"></span>
+    <script src="{{ asset('js/notification-count.js') }}?v={{ filemtime(public_path('js/notification-count.js')) }}"
+            data-count-url="{{ route('notifications.unread-count') }}" data-notification-account="{{ auth()->user()->id }}"
+            data-notification-start="{{ now()->timestamp }}" defer></script>
+  @endauth
 
   {{-- Birth-certificate path: restrict services popup --}}
   @auth

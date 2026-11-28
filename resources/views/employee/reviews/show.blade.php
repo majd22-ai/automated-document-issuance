@@ -30,6 +30,25 @@
 @php($decisionTitle = $action==='accept' && \App\Services\Identity\IdentityJourney::applies($application) ? 'قبول مبدئي وإنشاء الفاتورة' : $definition[2])
 @if($initialIdentity && in_array($action, ['return', 'reject']))<details><summary>{{ $decisionTitle }}</summary>@endif
 <section class="card ops-card" style="padding:1.5rem;margin-block:1rem"><h2>{{ $decisionTitle }}</h2><form method="POST" action="{{ route('employee.applications.decisions',$application->id) }}">@csrf<input type="hidden" name="action" value="{{ $action }}"><input type="hidden" name="decision_token" value="{{ \Illuminate\Support\Str::uuid() }}"><input type="hidden" name="expected_version" value="{{ $application->review_version }}"><input type="hidden" name="expected_rules_version" value="{{ $application->service->rules_version }}"><input type="hidden" name="expected_fingerprint" value="{{ $fingerprint }}">
+@if($action === 'accept' && $initialIdentity && $application->service_code === 'identity-first-issue')
+    @php($visitSlots = \App\Models\AppointmentSlot::where('government_service_id', $application->government_service_id)->where('is_active', true)->where('starts_at', '>', now())->withCount(['bookings as reserved' => fn ($query) => $query->whereIn('status', ['booked', 'confirmed', 'completed', 'no_show'])])->orderBy('starts_at')->get()->filter(fn ($slot) => $slot->reserved < $slot->capacity))
+    @if($visitSlots->isNotEmpty())
+    <label for="accept-visit-slot">موعد الحضور</label>
+    <select name="appointment_slot_id" id="accept-visit-slot" class="form-control" required>
+        <option value="">اختر موعدًا متاحًا</option>
+        @foreach($visitSlots as $slot)
+            <option value="{{ $slot->id }}" @selected((int) old('appointment_slot_id') === $slot->id)>{{ $slot->starts_at->setTimezone(config('operations.timezone'))->format('Y-m-d H:i') }} — {{ $slot->center }}</option>
+        @endforeach
+    </select>
+    @else
+        <label for="visit-start">تاريخ ووقت الحضور</label>
+        <input id="visit-start" class="form-control" type="datetime-local" name="visit_starts_at" value="{{ old('visit_starts_at') }}" required>
+        <label for="visit-center">مركز الحضور</label>
+        <input id="visit-center" class="form-control" name="visit_center" value="{{ old('visit_center') }}" maxlength="150" required>
+        <p>مدة الموعد 30 دقيقة بتوقيت {{ config('operations.timezone') }}.</p>
+    @endif
+    <p>يظهر الموعد للمواطن بعد تأكيد السداد.</p>
+@endif
 @if(in_array($action,['return','reject']))<label for="public-{{ $action }}" style="display:block;margin-block:1rem .4rem">السبب الذي يظهر للمواطن</label><textarea class="form-control" name="public_reason" id="public-{{ $action }}" minlength="3" maxlength="2000" required></textarea>@endif
 @if($action==='return')<p>حدد نقصًا أو أكثر. field لحقل النموذج، attachment لرمز المرفق، requirement لرمز شرط التحقق، أو other لاستكمال يدوي.</p>
 @if($initialIdentity)

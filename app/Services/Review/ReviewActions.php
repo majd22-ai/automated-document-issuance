@@ -21,7 +21,14 @@ class ReviewActions
 
     public function commandHash(string $action, ?string $reason, array $context): string
     {
-        return hash('sha256', json_encode([$action, $reason, $context['internal_notes'] ?? null, $context['deficiencies'] ?? [], $context['data'] ?? [], $context['responses'] ?? [], $context['assigned_to'] ?? null, $context['resolution_note'] ?? null], JSON_THROW_ON_ERROR));
+        $command = [$action, $reason, $context['internal_notes'] ?? null, $context['deficiencies'] ?? [], $context['data'] ?? [], $context['responses'] ?? [], $context['assigned_to'] ?? null, $context['resolution_note'] ?? null];
+        if (isset($context['appointment_slot_id'])) {
+            $command[] = (int) $context['appointment_slot_id'];
+        } elseif (isset($context['visit_starts_at'], $context['visit_center'])) {
+            $command[] = [$context['visit_starts_at'], $context['visit_center']];
+        }
+
+        return hash('sha256', json_encode($command, JSON_THROW_ON_ERROR));
     }
 
     public function replay(CitizenServiceRequest $request, User $actor, string $action, ?string $reason, array $context): ?ReviewDecision

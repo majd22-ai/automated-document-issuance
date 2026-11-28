@@ -19,6 +19,11 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->render(function (\Symfony\Component\HttpKernel\Exception\HttpExceptionInterface $exception, \Illuminate\Http\Request $request) {
+            if ($exception->getStatusCode() === 419 && $request->isMethod('POST') && $request->routeIs('logout') && ! $request->expectsJson()) {
+                return redirect()->route($request->user() ? 'logout.confirm' : 'home', status: 303)
+                    ->header('Cache-Control', 'no-store, private');
+            }
+
             if ($exception->getStatusCode() === 419 && $request->isMethod('POST') && $request->is('login') && ! $request->expectsJson()) {
                 return redirect()->route('login')->withErrors([
                     'identifier' => 'انتهت جلسة تسجيل الدخول. أعد إدخال بياناتك في النموذج الجديد ثم حاول مرة أخرى.',

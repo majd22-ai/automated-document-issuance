@@ -14,6 +14,9 @@
   const fingerprint = panel.querySelector('[data-ops-fingerprint]');
   const fingerprintContent = fingerprint?.querySelector('[data-ops-fingerprint-content]');
   const fingerprintStatus = fingerprint?.querySelector('[data-ops-fingerprint-status]');
+  const postal = panel.querySelector('[data-ops-view="citizen-postal"]');
+  const postalForm = postal?.querySelector('[data-postal-form]');
+  const postalReceipt = postal?.querySelector('[data-postal-receipt]');
   let fingerprintUrl;
   let fingerprintLoad;
   let opener;
@@ -55,7 +58,9 @@
       loadFingerprint(fingerprintUrl);
     }
     if (focus) {
-      const firstControl = view.querySelector('input:not([type=hidden]), button, a');
+      const firstControl = name === 'citizen-postal' && !postalReceipt?.hidden
+        ? postalReceipt?.querySelector('[data-postal-receipt-title]')
+        : view.querySelector('input:not([type=hidden]), button, a');
       (firstControl || heading).focus();
     }
   }
@@ -76,6 +81,18 @@
     if (button === launcher) heading.focus();
   }
   document.querySelectorAll('[data-ops-open]').forEach(button => button.addEventListener('click', event => {
+    if (button.dataset.opsOpen === 'citizen-postal' && postalForm) {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      const invoice = button.dataset.opsPostalInvoice;
+      const paidInvoice = postalReceipt.querySelector('[data-postal-field="invoice_number"]').textContent.trim();
+      if (invoice && invoice !== paidInvoice && !postalForm.querySelector('button[type="submit"]').disabled) {
+        postalForm.elements.invoice.value = invoice;
+        postalForm.querySelector('[data-postal-status]').textContent = '';
+        postalForm.hidden = false;
+        postalReceipt.hidden = true;
+      }
+    }
     if (button.dataset.opsFingerprintReference && fingerprint) {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
@@ -84,6 +101,38 @@
     }
     openPanel(button, button.dataset.opsOpen);
   }));
+
+  postalForm?.addEventListener('submit', async event => {
+    event.preventDefault();
+    const submit = postalForm.querySelector('button[type="submit"]');
+    if (submit.disabled) return;
+    const feedback = postalForm.querySelector('[data-postal-status]');
+    submit.disabled = true;
+    feedback.textContent = 'جارٍ تسجيل الدفع التجريبي…';
+    try {
+      const response = await fetch(postalForm.action, {
+        method: 'POST', body: new FormData(postalForm), headers: { Accept: 'application/json' },
+      });
+      const data = await response.json();
+      if (!response.ok || data.status !== 'paid') {
+        feedback.textContent = data.errors ? Object.values(data.errors).flat().join(' ') : 'تعذّر تسجيل الدفع. حاول مرة أخرى.';
+        return;
+      }
+      for (const field of postalReceipt.querySelectorAll('[data-postal-field]')) {
+        const key = field.dataset.postalField;
+        field.textContent = key === 'total' ? data.amount + ' ' + data.currency : data[key];
+      }
+      postalForm.hidden = true;
+      postalReceipt.hidden = false;
+      feedback.textContent = '';
+      postalForm.elements.operation_token.value = response.headers.get('X-Postal-Operation-Token');
+      if (!panel.hidden && !postal.hidden) postalReceipt.querySelector('[data-postal-receipt-title]').focus();
+    } catch {
+      feedback.textContent = 'تعذّر الاتصال. أعد المحاولة للتحقق من السداد.';
+    } finally {
+      submit.disabled = false;
+    }
+  });
 
   panel.querySelectorAll('[data-ops-view-button]').forEach(button => button.addEventListener('click', () => showView(button.dataset.opsViewButton)));
   backButton.addEventListener('click', () => showView('home'));

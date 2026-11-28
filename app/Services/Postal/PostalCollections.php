@@ -18,19 +18,31 @@ use Illuminate\Validation\ValidationException;
 
 class PostalCollections
 {
-    public function collect(PostalCollector $collector, RequestCharge $charge, array $data): PostalCollection
+    public static function citizenSimulationEnabled(): bool
     {
-        abort_unless(app()->environment('local', 'testing') && config('postal_network.enabled') === true, 403);
+        return app()->environment(['local', 'testing']) && config('postal_network.citizen_simulation') === true;
+    }
+
+    public function collect(PostalCollector $collector, RequestCharge $charge, array $data, ?User $payer = null): PostalCollection
+    {
+        abort_unless($payer ? self::citizenSimulationEnabled() : (app()->environment(['local', 'testing']) && config('postal_network.enabled') === true), 403);
         validator($data, ['operation_token' => ['required', 'uuid'], 'amount' => ['missing'], 'status' => ['missing']])->validate();
 
         try {
-            return DB::transaction(function () use ($collector, $charge, $data) {
+            return DB::transaction(function () use ($collector, $charge, $data, $payer) {
                 $expectedAuthVersion = $collector->auth_version;
                 $request = $charge->application;
-                User::whereKey($request->user_id)->lockForUpdate()->firstOrFail();
+                $owner = User::whereKey($request->user_id)->lockForUpdate()->firstOrFail();
                 GovernmentService::whereKey($request->government_service_id)->lockForUpdate()->firstOrFail();
                 $request = CitizenServiceRequest::whereKey($request->id)->lockForUpdate()->firstOrFail();
                 $charge = RequestCharge::whereKey($charge->id)->lockForUpdate()->firstOrFail();
+                if ($payer) {
+                    abort_unless($owner->is($payer) && $owner->is_active && $owner->role === 'citizen'
+                        && $request->service_code === 'identity-first-issue', 403);
+                    if (app(IdentityJourney::class)->paid($request) && $charge->postalCollection) {
+                        return $charge->postalCollection;
+                    }
+                }
                 // Lock the collector/office too: disabling either must serialize with cash confirmation.
                 $collector = PostalCollector::whereKey($collector->id)->lockForUpdate()->firstOrFail();
                 abort_unless($expectedAuthVersion === null || $collector->auth_version === $expectedAuthVersion, 403);
@@ -58,10 +70,19 @@ class PostalCollections
                     'command_hash' => $hash, 'amount' => $charge->amount, 'currency' => $charge->currency, 'collected_at' => now()]);
                 $receipt->save();
                 $charge->forceFill(['status' => 'paid'])->save();
-                app(AuditTrail::class)->record('postal_collection_confirmed', PostalCollection::class, $receipt->id, changes: ['status' => 'paid', 'action' => 'local_cash_collection']);
+                app(AuditTrail::class)->record('postal_collection_confirmed', PostalCollection::class, $receipt->id, $payer,
+                    changes: ['status' => 'paid', 'action' => $payer ? 'citizen_simulated_payment' : 'local_cash_collection']);
                 $journey = app(IdentityJourney::class);
-                $body = 'تم تأكيد سداد الفاتورة '.$charge->invoice_number.' بقيمة '.$charge->amount.' '.$charge->currency.'، السند '.$receipt->receipt_reference.'. سيحدد الموظف موعد حضورك.';
-                $journey->notify($request->citizen, $request, 'postal:'.$receipt->id, 'تأكيد سداد رسوم الهوية', $body);
+                $appointment = $request->appointments()->whereIn('status', ['booked', 'confirmed'])->with('slot')->latest('id')->first()?->slot;
+                $body = 'تم تأكيد سداد الفاتورة '.$charge->invoice_number.' بقيمة '.$charge->amount.' '.$charge->currency.'، السند '.$receipt->receipt_reference
+                    .($appointment ? '. موعد حضورك '.$appointment->starts_at->setTimezone(config('operations.timezone'))->format('Y-m-d H:i').' في '.$appointment->center.'.' : '. سيحدد الموظف موعد حضورك.');
+                $firstIssue = $request->service_code === 'identity-first-issue';
+                $citizenBody = $firstIssue
+                    ? 'تم دفع رسوم إصدار بطاقة شخصية للمستفيد '.$request->citizen->name.'. مرجع الطلب '.$request->reference.'. '.$body
+                        .($appointment ? ' أحضر أصول الوثائق لاستكمال إجراءات البطاقة في المركز.' : '')
+                    : $body;
+                $journey->notify($request->citizen, $request, 'postal:'.$receipt->id,
+                    $firstIssue ? 'تم دفع رسوم إصدار بطاقة شخصية' : 'تأكيد سداد رسوم الهوية', $citizenBody);
                 $staff = $request->assignee;
                 if ($staff?->is_active && $staff->role === 'employee' && $staff->canReviewService($request->government_service_id, 'can_review')) {
                     $journey->notify($staff, $request, 'postal:'.$receipt->id, 'تم سداد طلب مسند إليك', $body);

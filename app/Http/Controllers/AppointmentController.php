@@ -27,7 +27,13 @@ class AppointmentController extends Controller
         if ($employee) {
             Gate::authorize('searchCitizens', User::class);
         }
-        $appointments = CitizenAppointment::with(['slot', 'application', 'citizen'])->when($employee, fn ($q) => $q->whereHas('application', fn ($q) => $q->whereIn('government_service_id', app(EmployeeWorkspace::class)->serviceIds($request->user(), ['can_review']))))->when(! $employee, fn ($q) => $q->where('user_id', $request->user()->id))->latest('id')->paginate(15);
+        $appointments = CitizenAppointment::with(['slot', 'application', 'citizen'])
+            ->when($employee, fn ($q) => $q->whereHas('application', fn ($q) => $q->whereIn('government_service_id', app(EmployeeWorkspace::class)->serviceIds($request->user(), ['can_review']))))
+            ->when(! $employee, fn ($q) => $q->where('user_id', $request->user()->id)
+                ->whereDoesntHave('application', fn ($q) => $q->where('service_code', 'identity-first-issue')
+                    ->whereHas('identityCardForm', fn ($form) => $form->where('journey_version', 1))
+                    ->whereHas('charge', fn ($charge) => $charge->where('status', 'due'))))
+            ->latest('id')->paginate(15);
 
         return response()->view('operations.appointments', compact('appointments', 'employee'))->header('Cache-Control', 'no-store, private');
     }

@@ -47,6 +47,21 @@ class UserAuthenticationTest extends TestCase
         $this->get('/login')->assertOk()->assertHeader('Cache-Control', 'no-store, private')->assertSee('name="_token"', false);
     }
 
+    public function test_expired_logout_token_can_be_retried_from_a_fresh_form(): void
+    {
+        $this->app['env'] = 'local';
+        $this->actingAs($this->user())->withSession(['_token' => 'current-token'])
+            ->post(route('logout'), ['_token' => 'expired-token'])
+            ->assertStatus(303)->assertRedirect(route('logout.confirm'));
+        $this->assertAuthenticated();
+        $this->get(route('logout.confirm'))->assertOk()
+            ->assertHeader('Cache-Control', 'no-store, private')->assertSee('name="_token"', false);
+        $this->post(route('logout'), ['_token' => session()->token()])->assertRedirect(route('home'));
+        $this->assertGuest();
+        $this->post(route('logout'), ['_token' => 'expired-token'])
+            ->assertStatus(303)->assertRedirect(route('home'));
+    }
+
     public function test_expired_login_csrf_returns_to_a_fresh_form_without_authenticating(): void
     {
         $this->app['env'] = 'local';

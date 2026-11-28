@@ -160,7 +160,8 @@ class IdentityFingerprintWorkflowTest extends TestCase
             'evidence_reference' => 'TEST arrival record',
         ])->assertOk()->assertJsonStructure(['message']);
         $this->get($reception, $headers)->assertOk()->assertSee('TEST arrival record');
-        $this->get('/identity-workflow/'.$form->id.'/fingerprint')->assertOk()->assertSee('جهاز بصمة الأصابع');
+        $this->get('/identity-workflow/'.$form->id.'/fingerprint', ['X-Operations-Tools' => 'fingerprint-device'])
+            ->assertOk()->assertSee('محاكاة البصمة وإجراءات البطاقة');
         $this->capture($form)->assertOk()->assertJson(['result' => 'success']);
         $operation = $form->operations()->firstOrFail();
         $this->assertSame('simulation', $operation->source);

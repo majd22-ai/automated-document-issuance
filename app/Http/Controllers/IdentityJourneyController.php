@@ -10,11 +10,49 @@ use App\Services\Identity\VisitEvidence;
 use App\Services\Operations\LockedRequest;
 use App\Services\Oversight\AuditTrail;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 
 class IdentityJourneyController extends Controller
 {
+    public function simulate(Request $request, IdentityCardForm $form, VisitEvidence $evidence)
+    {
+        Gate::authorize('recordFingerprint', $form);
+        abort_unless(FingerprintService::enabled() && $form->application?->service_code === 'identity-first-issue' && $form->arrived_at, 403);
+        $data = $request->validate(['version' => ['required', 'integer'], 'kind' => ['required', 'in:blood_result,card_photo'],
+            'blood_type' => ['required_if:kind,blood_result', 'nullable', 'in:A+,A-,B+,B-,AB+,AB-,O+,O-']]);
+        $temporary = null;
+        try {
+            if ($data['kind'] === 'blood_result') {
+                $temporary = tempnam(sys_get_temp_dir(), 'identity-blood-');
+                abort_unless($temporary && function_exists('imagecreatetruecolor'), 503);
+                $image = imagecreatetruecolor(640, 600);
+                imagefill($image, 0, 0, imagecolorallocate($image, 255, 255, 255));
+                $ink = imagecolorallocate($image, 20, 45, 55);
+                imagestring($image, 5, 35, 45, 'DEMO - Blood group simulation', $ink);
+                imagestring($image, 5, 35, 85, 'Blood group: '.$data['blood_type'], $ink);
+                abort_unless(imagepng($image, $temporary), 503);
+                $file = new UploadedFile($temporary, 'simulated-blood-result.png', 'image/png', null, true);
+                $message = 'أُجري فحص الدم التجريبي في المركز. الفصيلة '.$data['blood_type'];
+            } else {
+                $photo = $form->photo;
+                abort_unless($photo?->intact() && $photo->user_id === $form->user_id
+                    && $photo->citizen_service_request_id === $form->citizen_service_request_id, 409);
+                $file = new UploadedFile(Storage::disk('attachments')->path($photo->storage_path),
+                    'simulated-face.'.($photo->mime_type === 'image/png' ? 'png' : 'jpg'), $photo->mime_type, null, true);
+                $message = 'اكتملت محاكاة التقاط الوجه وحُفظت صورة تجريبية للبطاقة من صورة الطلب.';
+            }
+            $evidence->store($request->user(), $form, $data['kind'], $file, (int) $data['version'], $message);
+        } finally {
+            if (is_string($temporary) && is_file($temporary)) {
+                unlink($temporary);
+            }
+        }
+
+        return response()->json(['message' => $message])->header('Cache-Control', 'no-store, private');
+    }
+
     public function store(Request $request, IdentityCardForm $form, VisitEvidence $evidence)
     {
         $data = $request->validate(['version' => ['required', 'integer'], 'kind' => ['required', 'in:blood_result,card_photo'], 'file' => ['required', 'file', 'max:5120']]);

@@ -9,7 +9,7 @@ class ApplicationTimeline
 {
     public const LABELS = ['identity_notice' => 'إشعار للمواطن', 'identity_issue_failed' => 'تعذر إصدار الوثيقة — بانتظار المعالجة', 'postal_paid' => 'تأكيد سداد البريد', 'identity_appointment' => 'تحديد موعد حضور الهوية', 'identity_arrival' => 'حضور المواطن', 'identity_evidence' => 'تسجيل دليل زيارة الهوية', 'identity_fingerprint' => 'محاولة البصمة التجريبية', 'identity_administration' => 'قرار المراجعة الإدارية', 'official_identity_confirmed' => 'تأكيد الموظف للإصدار الرسمي وترقية الحساب', 'submitted' => 'تقديم الطلب', 'start' => 'بدء المراجعة', 'return' => 'إعادة لاستكمال النواقص', 'resubmit' => 'إعادة التقديم', 'accept' => 'قبول بعد المراجعة', 'reject' => 'رفض الطلب', 'approve' => 'اعتماد تمهيدًا للإصدار', 'processing' => 'بدء تجهيز الوثيقة', 'completed' => 'إكمال الطلب', 'issued' => 'إصدار سجل الوثيقة', 'delivery_selected' => 'اختيار طريقة الاستلام', 'delivery_status' => 'تحديث التسليم'];
 
-    public function rows(CitizenServiceRequest $application)
+    public function rows(CitizenServiceRequest $application, bool $staffView = true)
     {
         $submission = DB::table('citizen_service_requests')->where('id', $application->id)->whereNotNull('submitted_at')->selectRaw("id, 'submitted' as action, submitted_at as occurred_at, NULL as public_reason, NULL as to_status, 0 as source_order");
         $review = DB::table('review_decisions')->where('citizen_service_request_id', $application->id)->whereIn('action', ['start', 'return', 'resubmit', 'accept', 'reject', 'approve', 'processing', 'completed'])
@@ -23,7 +23,9 @@ class ApplicationTimeline
         if (\App\Services\Identity\IdentityJourney::applies($application)) {
             $formId = $application->identityCardForm->id;
             $submission->unionAll(DB::table('postal_collections')->whereIn('request_charge_id', $application->charge()->select('id'))->selectRaw("id, 'postal_paid' as action, collected_at as occurred_at, NULL as public_reason, NULL as to_status, 4 as source_order"));
-            $submission->unionAll(DB::table('citizen_appointments')->where('citizen_service_request_id', $application->id)->selectRaw("id, 'identity_appointment' as action, created_at as occurred_at, NULL as public_reason, status as to_status, 5 as source_order"));
+            if ($staffView || app(\App\Services\Identity\IdentityJourney::class)->paid($application)) {
+                $submission->unionAll(DB::table('citizen_appointments')->where('citizen_service_request_id', $application->id)->selectRaw("id, 'identity_appointment' as action, created_at as occurred_at, NULL as public_reason, status as to_status, 5 as source_order"));
+            }
             $submission->unionAll(DB::table('identity_card_forms')->where('id', $formId)->whereNotNull('arrived_at')->selectRaw("id, 'identity_arrival' as action, arrived_at as occurred_at, NULL as public_reason, NULL as to_status, 6 as source_order"));
             $submission->unionAll(DB::table('identity_visit_evidence')->where('identity_card_form_id', $formId)->selectRaw("id, 'identity_evidence' as action, created_at as occurred_at, NULL as public_reason, status as to_status, 7 as source_order"));
             $submission->unionAll(DB::table('identity_fingerprint_operations')->where('identity_card_form_id', $formId)->selectRaw("id, 'identity_fingerprint' as action, executed_at as occurred_at, NULL as public_reason, result as to_status, 8 as source_order"));
@@ -39,8 +41,8 @@ class ApplicationTimeline
     {
         if ($application->status === 'accepted' && \App\Services\Identity\IdentityJourney::applies($application)) {
             return app(\App\Services\Identity\IdentityJourney::class)->paid($application)
-                ? 'تم تأكيد السداد. تابع إشعار موعد الحضور الذي يحدده الموظف وأحضر نتيجة فحص الدم الخارجي.'
-                : 'قُبل الطلب مبدئيًا. سدد الفاتورة في مكتب بريد تجريبي؛ سيحدد الموظف موعد الحضور بعد تأكيد السداد.';
+                ? 'تم تأكيد السداد. تابع موعد الحضور من تفاصيل الطلب لاستكمال إجراءات البطاقة في المركز.'
+                : 'قُبل الطلب مبدئيًا. سدد الفاتورة عبر البريد لعرض موعد الحضور.';
         }
         return match ($application->status) {
             'requires_correction' => 'استكمل النواقص المحددة ثم أعد تقديم الطلب للمراجعة.',

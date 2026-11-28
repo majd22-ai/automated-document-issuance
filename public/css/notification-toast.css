@@ -1,0 +1,32 @@
+.notification-toast {
+    position: fixed;
+    z-index: 10000;
+    right: 1rem;
+    bottom: 1rem;
+    width: min(24rem, calc(100vw - 2rem));
+    box-sizing: border-box;
+    direction: rtl;
+    padding: .9rem 1rem;
+    background: #fff;
+    color: #183039;
+    border: 1px solid #b5cbd2;
+    border-inline-start: .3rem solid #16869a;
+    border-radius: .65rem;
+    box-shadow: 0 8px 26px rgb(15 42 51 / 20%);
+    animation: notification-toast-enter .22s ease-out;
+}
+.notification-toast p { font-weight: 700; margin: 0 0 .5rem; overflow-wrap: anywhere; }
+.notification-toast-announcement {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+@keyframes notification-toast-enter {
+    from { opacity: 0; transform: translateX(calc(100% + 1rem)); }
+    to { opacity: 1; transform: translateX(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .notification-toast { animation: none; }
+}

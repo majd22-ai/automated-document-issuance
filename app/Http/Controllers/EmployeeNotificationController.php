@@ -20,7 +20,9 @@ class EmployeeNotificationController extends Controller
             ->latest('created_at')->latest('id')->paginate(20)->withQueryString();
         $unread = $request->user()->unreadNotifications()->count();
 
-        return response()->view('employee.notifications', compact('notifications', 'unread'))->header('Cache-Control', 'no-store, private');
+        $view = $request->routeIs('admin.notifications.index') ? 'admin.notifications' : 'employee.notifications';
+
+        return response()->view($view, compact('notifications', 'unread'))->header('Cache-Control', 'no-store, private');
     }
 
     public function open(Request $request, string $id)

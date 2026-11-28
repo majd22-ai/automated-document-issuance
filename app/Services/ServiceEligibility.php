@@ -32,6 +32,9 @@ class ServiceEligibility
 
     public function evaluate(User $citizen, GovernmentService $service, ?CitizenServiceRequest $request = null, ?ServiceRequestStatus $target = null, bool $firstIssueIntake = false): EligibilityResult
     {
+        $deferManualAssessment = $firstIssueIntake || ($target === ServiceRequestStatus::Accepted
+            && $request?->service_code === 'identity-first-issue'
+            && \App\Services\Identity\IdentityJourney::applies($request));
         $report = new EligibilityResult;
         if ($request && ($request->user_id !== $citizen->id || $request->government_service_id !== $service->id)) {
             $report->add(new RequirementResult('context', 'سياق الطلب', State::Unmet, 'الطلب لا يرتبط بالمواطن والخدمة المحددين.'));
@@ -80,11 +83,11 @@ class ServiceEligibility
             && filled($assessment->verification_reference) && $assessment->reviewed_by && $assessment->reviewed_at && $assessment->reviewed_at->lte(now());
         foreach (['identity' => ['identity_verified', 'توثيق ارتباط الهوية بالحساب'], 'conditions' => ['conditions_met', 'استيفاء الشروط المسجلة']] as $code => [$field, $label]) {
             $met = $current && $assessment->{$field};
-            $report->add(new RequirementResult($code, $label, $met ? State::Met : State::NeedsReview, $met ? $label.' موثق وفق التقييم المسجل.' : 'يلزم تقييم موثّق أو تحديث تقييم '.$label.' لدى الجهة المختصة.', mandatory: ! $firstIssueIntake));
+            $report->add(new RequirementResult($code, $label, $met ? State::Met : State::NeedsReview, $met ? $label.' موثق وفق التقييم المسجل.' : 'يلزم تقييم موثّق أو تحديث تقييم '.$label.' لدى الجهة المختصة.', mandatory: ! $deferManualAssessment));
         }
         if ($service->minimum_age !== null) {
             $met = $current && $assessment->age_requirement_met;
-            $report->add(new RequirementResult('age', 'شرط العمر', $met ? State::Met : State::NeedsReview, $met ? 'شرط العمر المسجل تم التحقق منه يدويًا وفق المرجع.' : 'لم يتم اعتماد استيفاء شرط العمر المسجل للخدمة.', mandatory: ! $firstIssueIntake));
+            $report->add(new RequirementResult('age', 'شرط العمر', $met ? State::Met : State::NeedsReview, $met ? 'شرط العمر المسجل تم التحقق منه يدويًا وفق المرجع.' : 'لم يتم اعتماد استيفاء شرط العمر المسجل للخدمة.', mandatory: ! $deferManualAssessment));
         }
         if ($service->requires_driving_clearance) {
             $met = $current && $assessment->driving_requirements_met;
@@ -101,7 +104,7 @@ class ServiceEligibility
         } elseif (($rules['restriction_source'] ?? 'manual') === 'external') {
             $report->add($this->evidence->restrictions($citizen, $service, $request));
         } elseif (($rules['restriction_source'] ?? 'manual') === 'manual') {
-            $report->add(new RequirementResult('restrictions', 'التحقق من الموانع', $current ? State::Met : State::Unverifiable, $current ? 'التقييم اليدوي الموثق لا يسجل مانعًا لهذه الخدمة.' : 'تعذّر التحقق من الموانع دون تقييم موثق حالي؛ غياب البيانات ليس دليلًا على الخلو.', mandatory: ! $firstIssueIntake));
+            $report->add(new RequirementResult('restrictions', 'التحقق من الموانع', $current ? State::Met : State::Unverifiable, $current ? 'التقييم اليدوي الموثق لا يسجل مانعًا لهذه الخدمة.' : 'تعذّر التحقق من الموانع دون تقييم موثق حالي؛ غياب البيانات ليس دليلًا على الخلو.', mandatory: ! $deferManualAssessment));
         } else {
             $report->add(new RequirementResult('restrictions', 'التحقق من الموانع', State::Unverifiable, 'نوع مصدر الموانع غير معرّف بصورة صحيحة.'));
         }

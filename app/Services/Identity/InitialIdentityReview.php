@@ -170,7 +170,7 @@ class InitialIdentityReview
         }
         return collect($this->tasks($request->identityCardForm))->map(fn ($task, $key) => new RequirementResult(
             'initial_identity.'.$key, $task['label'], $task['approved'] ? RequirementState::Met : RequirementState::NeedsReview,
-            $task['approved'] ? 'اكتملت مراجعة الأدلة الحالية وسُجل الموظف ووقت القرار.' : 'لم تكتمل مراجعة هذا العنصر على النسخة الحالية.', mandatory: ! $inspection
+            $task['approved'] ? 'اكتملت مراجعة الأدلة الحالية وسُجل الموظف ووقت القرار.' : 'أكمل مراجعة «'.$task['label'].'» للنسخة الحالية قبل القبول المبدئي.', mandatory: ! $inspection
         ))->values()->all();
     }
 

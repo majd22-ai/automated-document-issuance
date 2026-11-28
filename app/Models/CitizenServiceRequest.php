@@ -85,7 +85,8 @@ class CitizenServiceRequest extends Model
                     $schema = new GovernmentService;
                     $schema->code = $locked->service_snapshot['code'] ?? $locked->service_code;
                     $schema->application_fields = $locked->service_snapshot['application_fields'] ?? [];
-                    $validated = \Illuminate\Support\Facades\Validator::make(['data' => $locked->identityCardForm->data, 'notes' => $locked->notes], \App\Http\Requests\PreviewServiceRequest::payloadRules($schema))->validate();
+                    $formData = \Illuminate\Support\Arr::except($locked->identityCardForm->data, ['residence_official_id', 'photo_print_copies']);
+                    $validated = \Illuminate\Support\Facades\Validator::make(['data' => $formData, 'notes' => $locked->notes], \App\Http\Requests\PreviewServiceRequest::payloadRules($schema))->validate();
                     $locked->request_data = $validated['data'];
                 }
                 $locked->correcting = true;
@@ -124,9 +125,16 @@ class CitizenServiceRequest extends Model
                 if ($next === ServiceRequestStatus::Accepted && \App\Services\Identity\IdentityJourney::applies($locked)) {
                     $charge = app(\App\Services\Operations\RequestCharges::class)->ensure($locked);
                     if (! $charge) { throw ValidationException::withMessages(['charge' => 'الرسم المعتمد غير معروف؛ لا يمكن إنشاء الفاتورة.']); }
-                    $locked->identityCardForm->forceFill(['status' => 'pending_fingerprint_attendance', 'version' => $locked->identityCardForm->version + 1])->save();
+                    if ($locked->service_code === 'identity-first-issue' && (! empty($context['appointment_slot_id']) || ! empty($context['visit_starts_at']))) {
+                        app(\App\Services\Operations\AppointmentBookings::class)->reserveForAcceptance($actor, $citizen, $service, $locked, $context);
+                    }
+                    $form = $locked->identityCardForm;
+                    $securityPending = $form->attestation?->security_required && $form->attestation->security_status === 'pending';
+                    $form->forceFill(['status' => $securityPending ? 'pending_security_review' : 'pending_fingerprint_attendance',
+                        'version' => $form->version + 1])->save();
                     app(\App\Services\Identity\IdentityJourney::class)->notify($citizen, $locked, 'invoice:'.$charge->id, 'قبول مبدئي وفاتورة رسوم الهوية',
-                        'قُبل طلبك مبدئيًا. الفاتورة '.$charge->invoice_number.' بقيمة '.$charge->amount.' '.$charge->currency.'. سدد نقدًا في مكتب بريد تجريبي، ثم سيحدد الموظف موعد الحضور. القبول المبدئي ليس اعتمادًا نهائيًا.');
+                        'قُبل طلبك مبدئيًا. الفاتورة '.$charge->invoice_number.' بقيمة '.$charge->amount.' '.$charge->currency
+                        .($charge->status === 'due' ? '. افتح مكتب البريد التجريبي وسدد الفاتورة لعرض موعد الحضور.' : '. تابع موعد الحضور من صفحة الطلب.'));
                 }
                 $decision = $actions->save($locked, $actor, $action, $current->value, $visibleReason, $context, $report?->toArray(),
                     $next === ServiceRequestStatus::Accepted && \App\Services\Identity\IdentityJourney::applies($locked) ? ['initial_identity_review_version' => 1] : []);

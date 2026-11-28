@@ -40,6 +40,30 @@ class OperationalNotificationsTest extends TestCase
         return User::factory()->create(['role' => $role]);
     }
 
+    public function test_notification_feed_is_private_and_admin_can_read_own_inbox(): void
+    {
+        $now = now()->startOfSecond();
+        $since = $now->copy()->subMinute();
+        foreach (['citizen', 'employee', 'admin'] as $role) {
+            $user = $this->user($role);
+            $notice = $user->notifications()->create(['id' => (string) Str::uuid(), 'type' => 'toast-test',
+                'data' => ['title' => "Title $role", 'body' => "Private $role"], 'created_at' => $since, 'updated_at' => $since]);
+            $this->actingAs($user)->getJson(route('notifications.unread-count', ['since' => $since->timestamp]))
+                ->assertOk()->assertExactJson(['unread' => 1, 'notifications' => [
+                    ['id' => $notice->id, 'timestamp' => $since->timestamp, 'title' => "Title $role"],
+                ]]);
+            $this->getJson(route('notifications.unread-count', ['since' => $since->timestamp, 'after_id' => $notice->id]))
+                ->assertOk()->assertJsonPath('notifications', []);
+            $this->getJson(route('notifications.unread-count', ['since' => $since->timestamp, 'account' => $user->id + 1]))
+                ->assertForbidden();
+            $this->assertNull($notice->fresh()->read_at);
+            $this->get(route($role.'.notifications.index'))->assertOk()->assertSee("Title $role");
+        }
+        $this->post(route('admin.notifications.read', $notice->id))->assertRedirect();
+        $this->assertNotNull($notice->fresh()->read_at);
+        $this->actingAs($this->user('employee'))->get(route('admin.notifications.index'))->assertForbidden();
+    }
+
     public function test_admin_employee_changes_are_private_deduplicated_and_rollback_with_operation(): void
     {
         $admin = $this->user('admin');

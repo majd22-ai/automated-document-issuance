@@ -29,6 +29,10 @@ class RequestOperationsController extends Controller
             ->whereRaw('(select count(*) from citizen_appointments where appointment_slot_id = appointment_slots.id and status in (?,?,?,?)) < capacity', ['booked', 'confirmed', 'completed', 'no_show'])
             ->orderBy('starts_at')->paginate(12);
         $appointments = $application->appointments()->with('slot')->latest('id')->get();
+        if ($request->user()->role === 'citizen' && \App\Services\Identity\IdentityJourney::applies($application)
+            && ! app(\App\Services\Identity\IdentityJourney::class)->paid($application)) {
+            $appointments = $appointments->take(0);
+        }
         $examinations = $application->examinations()->latest('id')->limit(20)->get();
         $charge = $application->charge()->with('payment')->first();
         $report = $eligibility->evaluate($application->citizen, $service, $application);

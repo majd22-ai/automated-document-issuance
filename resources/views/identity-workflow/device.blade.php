@@ -16,7 +16,7 @@
 @endif
 <section @if(!empty($toolsFragment)) data-ops-fingerprint-fragment @endif class="{{ empty($toolsFragment) ? 'section' : '' }}">
 <div class="{{ empty($toolsFragment) ? 'container ' : '' }}identity-workflow">
-  <h1>جهاز بصمة الأصابع</h1>
+  <h1>محاكاة البصمة وإجراءات البطاقة</h1>
   <p class="workflow-warning">
     محاكاة جهاز القياس الحيومتري داخل بيئة الاختبار.
     لا يُمثّل عملية بيومترية حقيقية ولا يتصل بأجهزة فعلية.
@@ -33,6 +33,49 @@
      class="sim-btn sim-btn-outline" style="display:inline-flex;margin-bottom:1.25rem">
     ← العودة إلى الاستقبال
   </a>
+  @endif
+
+  @if($form->journey_version === 1 && $form->application?->service_code === 'identity-first-issue')
+    @php($visitJourney = app(\App\Services\Identity\IdentityJourney::class))
+    <section class="workflow-panel">
+      <h2>إجراءات الزيارة في المركز</h2>
+      @if(!$form->arrived_at)
+        <p>سجّل حضور المواطن من شاشة الاستقبال لبدء إجراءات الزيارة.</p>
+      @else
+        @foreach(['blood_result' => '١. فحص الدم التجريبي', 'card_photo' => '٢. محاكاة التقاط الوجه'] as $kind => $label)
+          @php($visitEvidence = $visitJourney->evidence($form, $kind))
+          <h3>{{ $label }}</h3>
+          @if($visitEvidence?->status === 'approved' && $visitEvidence->attachment?->intact())
+              <p>{{ $visitEvidence->reason ?: 'حُفظ واعتمد في سجل الزيارة.' }}</p>
+          @elseif(!$latestSuccess && $form->application->status === 'accepted')
+            @if($kind === 'card_photo' && $visitJourney->evidence($form, 'blood_result')?->status !== 'approved')
+                <p>سجّل نتيجة فحص الدم أولًا.</p>
+            @else
+              <form method="POST" action="{{ route('identity-workflow.evidence.simulate', $form, false) }}" data-fingerprint-action>
+                @csrf
+                <input type="hidden" name="version" value="{{ $form->version }}">
+                <input type="hidden" name="kind" value="{{ $kind }}">
+                @if($kind === 'blood_result')
+                  <label for="visit-blood-type">فصيلة الدم التجريبية</label>
+                  <select id="visit-blood-type" name="blood_type" class="form-control" required>
+                    <option value="">اختر الفصيلة</option>
+                    @foreach(['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'] as $group)
+                      <option value="{{ $group }}">{{ $group }}</option>
+                    @endforeach
+                  </select>
+                @else
+                  <p>تستخدم المحاكاة صورة الطلب لإنتاج صورة البطاقة التجريبية.</p>
+                @endif
+                <button type="submit" class="btn btn-outline">{{ $kind === 'blood_result' ? 'تسجيل الفحص التجريبي' : 'محاكاة بصمة الوجه' }}</button>
+                <p data-fingerprint-action-status role="status"></p>
+              </form>
+            @endif
+          @endif
+        @endforeach
+        <h3>٣. محاكاة بصمة الأصابع</h3>
+        <p>بعد حفظ نتيجة الدم وصورة الوجه، نفّذ البصمة لإحالة الطلب إلى المراجعة الإدارية.</p>
+      @endif
+    </section>
   @endif
 
   {{-- معلومات الطلب --}}

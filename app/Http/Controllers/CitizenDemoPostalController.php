@@ -1,0 +1,64 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\PostalCollector;
+use App\Models\PostalOffice;
+use App\Models\RequestCharge;
+use App\Services\Identity\IdentityJourney;
+use App\Services\Postal\PostalCollections;
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+
+class CitizenDemoPostalController extends Controller
+{
+    public function show(Request $request)
+    {
+        $this->authorizeSimulation($request);
+        $invoice = $request->validate(['invoice' => ['nullable', 'string', 'max:50']])['invoice'] ?? '';
+
+        return redirect()->route('citizen.dashboard', ['tools' => 'citizen-postal', 'invoice' => $invoice ?: null])
+            ->header('Cache-Control', 'no-store, private');
+    }
+
+    public function pay(Request $request, PostalCollections $collections)
+    {
+        $this->authorizeSimulation($request);
+        $data = $request->validate(['invoice' => ['required', 'string', 'max:50'], 'operation_token' => ['required', 'uuid'], 'amount' => ['missing']]);
+        $charge = RequestCharge::where('user_id', $request->user()->id)
+            ->where('invoice_number', strtoupper(trim($data['invoice'])))
+            ->whereHas('application', fn ($query) => $query->where('service_code', 'identity-first-issue'))->first();
+        if (! $charge || ! IdentityJourney::applies($charge->application)) {
+            throw ValidationException::withMessages(['invoice' => 'أدخل رقم فاتورة إصدار بطاقة مرتبط بحسابك.']);
+        }
+        $office = PostalOffice::firstOrCreate(['code' => 'DEMO-ONLINE'], [
+            'name' => 'مكتب البريد التجريبي الإلكتروني', 'area' => 'المحاكاة', 'address' => 'بوابة المنصة', 'status' => 'active',
+        ]);
+        $collector = PostalCollector::firstOrCreate(['username' => 'demo_online_gateway'], [
+            'postal_office_id' => $office->id, 'name' => 'بوابة الدفع التجريبية',
+            'password' => Str::random(64), 'is_active' => true, 'can_collect' => true,
+        ]);
+        abort_unless($collector->postal_office_id === $office->id, 409);
+        $receipt = $collections->collect($collector, $charge, $data, $request->user());
+        $receiptDetails = [
+            'receipt_reference' => $receipt->receipt_reference,
+            'invoice_number' => $charge->invoice_number,
+            'amount' => $receipt->amount,
+            'currency' => $receipt->currency,
+            'paid_at' => $receipt->collected_at->setTimezone(config('operations.timezone'))->format('Y-m-d H:i'),
+        ];
+        if ($request->expectsJson()) {
+            return response()->json(['status' => 'paid'] + $receiptDetails)
+                ->header('Cache-Control', 'no-store, private')
+                ->header('X-Postal-Operation-Token', (string) Str::uuid());
+        }
+
+        return redirect()->route('citizen.dashboard', ['tools' => 'citizen-postal'])->with('demoPostalReceipt', $receiptDetails);
+    }
+
+    private function authorizeSimulation(Request $request): void
+    {
+        abort_unless(PostalCollections::citizenSimulationEnabled() && $request->user()->is_active, 404);
+    }
+}

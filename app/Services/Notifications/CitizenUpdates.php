@@ -66,6 +66,10 @@ class CitizenUpdates
                 return;
             } $title = $titles[$kind];
             $body = 'راجع تفاصيل الوثيقة وتعليمات الاستلام. التوصيل مسجل داخليًا في المنصة.';
+            if ($kind === 'delivery_delivered' && $document->application?->service_code === 'identity-first-issue') {
+                $title = 'تم إصدار وتسليم بطاقتك بنجاح';
+                $body = 'تم توثيق استلام بطاقتك الشخصية في المنصة. يمكنك مراجعة تفاصيل الوثيقة من حسابك.';
+            }
         } else {
             return;
         }

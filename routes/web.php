@@ -235,8 +235,29 @@ Route::post('/forgot-password/local/verify', [LocalPasswordRecoveryController::c
 Route::post('/forgot-password/local/reset', [LocalPasswordRecoveryController::class, 'complete'])->middleware(['guest', 'throttle:6,1,password-recovery-save:'])->block(10, 10)->name('password.local.complete');
 
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
+Route::get('/logout/confirm', fn () => response()->view('auth.confirm-logout')
+    ->header('Cache-Control', 'no-store, private'))->middleware('auth')->name('logout.confirm');
 Route::get('/notifications/unread-count', function (Request $request) {
-    return response()->json(['unread' => $request->user()->unreadNotifications()->count()])->header('Cache-Control', 'no-store, private');
+    $cursor = $request->validate(['since' => ['required_with:after_id', 'integer', 'min:0', 'max:253402300799'],
+        'after_id' => ['sometimes', 'uuid'], 'account' => ['sometimes', 'integer', 'min:1']]);
+    $user = $request->user();
+    abort_if(isset($cursor['account']) && (int) $cursor['account'] !== $user->id, 403);
+    $result = ['unread' => $user->unreadNotifications()->count()];
+    if (isset($cursor['since'])) {
+        $since = \Illuminate\Support\Carbon::createFromTimestamp($cursor['since'], config('app.timezone'));
+        $notifications = $user->notifications()->reorder()
+            ->where('created_at', '>=', $since)->where('created_at', '<', now()->startOfSecond())
+            ->when(isset($cursor['after_id']), fn ($query) => $query->where(fn ($after) => $after
+                ->where('created_at', '>', $since)->orWhere(fn ($sameTime) => $sameTime
+                    ->where('created_at', $since)->where('id', '>', $cursor['after_id']))))
+            ->orderBy('created_at')->orderBy('id')->limit(20)->get(['id', 'created_at', 'data']);
+        $result['notifications'] = $notifications->map(fn ($notification) => [
+            'id' => $notification->id, 'timestamp' => $notification->created_at->timestamp,
+            'title' => is_string($notification->data['title'] ?? null) ? \Illuminate\Support\Str::limit($notification->data['title'], 160) : 'إشعار جديد',
+        ]);
+    }
+
+    return response()->json($result)->header('Cache-Control', 'no-store, private');
 })->middleware(['auth', 'throttle:60,1,notification-count:'])->name('notifications.unread-count');
 Route::get('/profile', [ProfileController::class, 'edit'])->middleware('auth')->name('profile.edit');
 Route::get('/locations/residence/{country}', [ResidenceLocationController::class, 'show'])->middleware('auth')->where('country', '[A-Z]{2}')->name('locations.residence');
@@ -253,6 +274,8 @@ Route::get('/identity-card/forms/{form}/photo', [IdentityCardFormController::cla
 Route::get('/identity-card/forms/{form}/witness-selfie/{position}', [IdentityCardFormController::class, 'witnessSelfie'])->middleware('auth')->whereIn('position', ['1', '2'])->name('citizen.identity-card.witness-selfie');
 Route::get('/employee/identity-card/{form}', [IdentityCardFormController::class, 'employee'])->middleware(['auth', 'role:employee'])->name('employee.identity-card.show');
 Route::middleware('auth')->prefix('identity-workflow')->name('identity-workflow.')->group(function () {
+    Route::post('/{form}/visit-simulation', [\App\Http\Controllers\IdentityJourneyController::class, 'simulate'])
+        ->middleware('throttle:20,1')->name('evidence.simulate');
     Route::post('/{form}/visit-evidence', [\App\Http\Controllers\IdentityJourneyController::class, 'store'])->middleware('throttle:20,1')->name('evidence.store');
     Route::post('/visit-evidence/{evidence}/review', [\App\Http\Controllers\IdentityJourneyController::class, 'review'])->name('evidence.review');
     Route::get('/visit-evidence/{evidence}/file', [\App\Http\Controllers\IdentityJourneyController::class, 'file'])->name('evidence.file');
@@ -321,6 +344,9 @@ Route::middleware(['auth', 'role:citizen'])
         Route::post('/applications/{id}/attachments', [CitizenAttachmentController::class, 'storeForApplication'])->middleware('throttle:20,1')->name('applications.attachments.store');
         Route::delete('/attachments/{attachment}', [CitizenAttachmentController::class, 'destroy'])->name('attachments.destroy');
         Route::get('/applications', [ApplicationTrackingController::class, 'index'])->name('applications.index');
+        Route::get('/demo-postal', [\App\Http\Controllers\CitizenDemoPostalController::class, 'show'])->name('demo-postal.show');
+        Route::post('/demo-postal/pay', [\App\Http\Controllers\CitizenDemoPostalController::class, 'pay'])
+            ->middleware('throttle:10,1')->name('demo-postal.pay');
 
         Route::get('/applications/new', [GovernmentServiceController::class, 'entry'])->middleware(EnsureCitizenDataIsComplete::class)->name('applications.create');
         Route::post('/services/{service}/start', [GovernmentServiceController::class, 'start'])->middleware(EnsureCitizenDataIsComplete::class)->name('services.start');
@@ -435,6 +461,9 @@ Route::middleware(['auth', 'role:admin'])
     ->prefix('admin')
     ->name('admin.')
     ->group(function () {
+        Route::get('/notifications', [EmployeeNotificationController::class, 'index'])->name('notifications.index');
+        Route::post('/notifications/read-all', [EmployeeNotificationController::class, 'readAll'])->name('notifications.read-all');
+        Route::post('/notifications/{id}/read', [EmployeeNotificationController::class, 'read'])->whereUuid('id')->name('notifications.read');
 
         Route::get('/neighborhood-officials', [NeighborhoodOfficialController::class, 'index'])->name('neighborhood-officials.index');
         Route::get('/neighborhood-officials/suggestions', [NeighborhoodOfficialController::class, 'suggestions'])->middleware('throttle:90,1')->name('neighborhood-officials.suggestions');

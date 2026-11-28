@@ -16,7 +16,7 @@
 @else<p>تصدر الفاتورة تلقائيًا بعد القبول المبدئي.</p>@endif
 <h3>موعد الحضور الواحد</h3>
 @foreach($application->appointments()->with('slot')->latest('id')->get() as $journeyBooking)<p>{{ $journeyBooking->slot?->center }} — {{ $journeyBooking->slot?->starts_at->setTimezone(config('operations.timezone'))->format('Y-m-d H:i') }} — {{ $journeyBooking->statusLabel() }}</p>@endforeach
-@if($journeyForm->isRenewal())<p>أحضر أصل البطاقة السابقة لمطابقتها عند الحضور. لا يلزم شاهدان أو مصادقة عاقل أو إعادة فحص الدم للتجديد العادي.</p>@else<p>أحضر نتيجة فحص الدم الذي أُجري خارج مقر الإصدار. لا يلزم حجز منفصل للبصمة أو التصوير أو الفحص.</p>@endif
+@if($journeyForm->isRenewal())<p>أحضر أصل البطاقة السابقة لمطابقتها عند الحضور.</p>@else<p>تُستكمل محاكاة فحص الدم والتقاط الوجه وبصمة الأصابع في زيارة واحدة داخل المركز.</p>@endif
 @if($journeyStaff && $application->status==='accepted' && $journeyPaid && ! $journeyForm->arrived_at)
 <p><a class="btn btn-outline" href="{{ route('employee.applications.operations',$application->id) }}">تحديد موعد الحضور أو إعادة جدولته</a></p>
 @endif
@@ -26,7 +26,7 @@
 @endif
 <p>الحضور: {{ $journeyForm->arrived_at?->format('Y-m-d H:i') ?? 'لم يُسجل' }}</p>
 <h3>أدلة الزيارة</h3>
-@foreach(['blood_result'=>'نتيجة فحص الدم الخارجي','card_photo'=>'صورة الوجه المخصصة للبطاقة'] as $journeyKind=>$journeyLabel)
+@foreach(['blood_result'=>'نتيجة فحص الدم','card_photo'=>'صورة الوجه المخصصة للبطاقة'] as $journeyKind=>$journeyLabel)
 @continue($journeyForm->isRenewal() && $journeyKind === 'blood_result')
 @php($journeyEvidence = $journey->evidence($journeyForm,$journeyKind))
 <article style="border-block-start:1px solid #ddd;padding-block:1rem"><h4>{{ $journeyLabel }}</h4>

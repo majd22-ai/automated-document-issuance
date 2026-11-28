@@ -71,7 +71,7 @@ class ApplicationTrackingController extends Controller
         $application = $request->user()->role === 'citizen' ? $request->user()->serviceRequests()->findOrFail($id) : CitizenServiceRequest::findOrFail($id);
         Gate::authorize('track', $application);
         $request->validate(['timeline_page' => ['sometimes', 'integer', 'min:1']]);
-        $timeline = app(ApplicationTimeline::class)->rows($application);
+        $timeline = app(ApplicationTimeline::class)->rows($application, staffView: $request->user()->role !== 'citizen');
         $nextAction = app(ApplicationTimeline::class)->nextAction($application);
         $lastDecision = $application->reviewDecisions()->whereIn('action', ['start', 'return', 'resubmit', 'accept', 'reject', 'approve', 'completed'])->latest('id')->first(['action', 'public_reason', 'decided_at']);
 

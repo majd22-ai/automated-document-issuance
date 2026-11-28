@@ -4,7 +4,7 @@
   $adminAccount = $account->role === 'admin';
   $accountNameParts = preg_split('/\s+/u', trim($account->name), -1, PREG_SPLIT_NO_EMPTY);
   $accountLabel = implode(' ', array_slice($accountNameParts, 0, ($employeeAccount || $adminAccount) ? 1 : 2));
-  $inboxRoute = $adminAccount ? null : ($employeeAccount ? 'employee.notifications.index' : 'citizen.notifications.index');
+  $inboxRoute = $account->role.'.notifications.index';
 @endphp
 <div class="gov-nav-dropdown gov-account-dropdown" data-menu="account">
   <button type="button" class="gov-nav-link gov-dropdown-trigger" aria-expanded="false" aria-controls="gov-account-menu" title="{{ $account->name }}">
@@ -30,3 +30,7 @@
 </div>
 @if($inboxRoute)<a class="gov-nav-link" href="{{ route($inboxRoute) }}">الإشعارات <span class="gov-notification-count" aria-label="عدد الإشعارات غير المقروءة">{{ $account->unreadNotifications()->count() }}</span></a>@endif
 <a class="gov-nav-link" href="{{ route('profile.edit') }}"><x-icon name="user" /> الملف الشخصي</a>
+@if($account->role === 'citizen' && \App\Services\Postal\PostalCollections::citizenSimulationEnabled())
+<a class="gov-nav-link" href="{{ route('citizen.demo-postal.show') }}" data-ops-open="citizen-postal"
+   aria-controls="operations-tools">مكتب البريد التجريبي</a>
+@endif

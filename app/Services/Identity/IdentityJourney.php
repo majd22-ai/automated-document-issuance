@@ -76,7 +76,7 @@ class IdentityJourney
     public function evidenceReasons(IdentityCardForm $form): array
     {
         $reasons = [];
-        foreach (['blood_result' => 'نتيجة فحص الدم الخارجي', 'card_photo' => 'صورة الوجه المخصصة للبطاقة'] as $kind => $label) {
+        foreach (['blood_result' => 'نتيجة فحص الدم', 'card_photo' => 'صورة الوجه المخصصة للبطاقة'] as $kind => $label) {
             if ($form->isRenewal() && $kind === 'blood_result') {
                 continue;
             }

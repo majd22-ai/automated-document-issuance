@@ -27,14 +27,20 @@ class VisitEvidence
         }
     }
 
-    public function store(User $actor, IdentityCardForm $form, string $kind, UploadedFile $file, int $version): IdentityVisitEvidence
+    public function store(User $actor, IdentityCardForm $form, string $kind, UploadedFile $file, int $version, ?string $simulation = null): IdentityVisitEvidence
     {
         $path = null;
         try {
-            return app(LockedRequest::class)->run($actor, $form->application, 'recordOperations', function ($actor, $owner, $service, $request) use ($form, $kind, $file, $version, &$path) {
+            return app(LockedRequest::class)->run($actor, $form->application, 'recordOperations', function ($actor, $owner, $service, $request) use ($form, $kind, $file, $version, $simulation, &$path) {
                 $form = IdentityCardForm::whereKey($form->id)->lockForUpdate()->firstOrFail();
                 abort_unless($form->version === $version && IdentityJourney::applies($request), 409);
                 $this->editable($form);
+                if ($simulation !== null) {
+                    abort_unless($request->service_code === 'identity-first-issue' && $actor->can('recordFingerprint', $form), 403);
+                    if ($kind === 'card_photo' && app(IdentityJourney::class)->evidence($form, 'blood_result')?->status !== 'approved') {
+                        app(IdentityJourney::class)->fail('سجل نتيجة فحص الدم أولًا.');
+                    }
+                }
                 abort_unless(in_array($kind, ['blood_result', 'card_photo'], true), 422);
                 $metadata = app(ValidateAttachmentFile::class)->inspect($file, ['max_kb' => 5120, 'allowed_mime_types' => $kind === 'card_photo' ? ['image/jpeg', 'image/png'] : ['image/jpeg', 'image/png', 'application/pdf']]);
                 if ($kind === 'card_photo') {
@@ -53,7 +59,7 @@ class VisitEvidence
                     }
                 }
                 $attachment = (new CitizenAttachment)->forceFill($metadata + ['user_id' => $owner->id, 'government_service_id' => $service->id,
-                    'citizen_service_request_id' => $request->id, 'document_code' => 'identity_visit_'.$kind, 'document_name' => $kind === 'card_photo' ? 'صورة البطاقة' : 'نتيجة فحص الدم الخارجي',
+                    'citizen_service_request_id' => $request->id, 'document_code' => 'identity_visit_'.$kind, 'document_name' => $kind === 'card_photo' ? 'صورة البطاقة' : 'نتيجة فحص الدم',
                     'kind' => $kind === 'card_photo' ? 'photo' : 'document', 'slot_key' => hash('sha256', (string) Str::uuid()),
                     'rules_version' => $service->rules_version, 'storage_path' => $path, 'version_token' => (string) Str::uuid(), 'review_status' => 'pending']);
                 if (! $attachment->intact()) {
@@ -61,7 +67,8 @@ class VisitEvidence
                 }
                 $attachment->save();
                 $evidence = (new IdentityVisitEvidence)->forceFill(['identity_card_form_id' => $form->id, 'form_revision' => $form->revision,
-                    'kind' => $kind, 'citizen_attachment_id' => $attachment->id, 'status' => 'pending', 'recorded_by' => $actor->id]);
+                    'kind' => $kind, 'citizen_attachment_id' => $attachment->id, 'status' => $simulation !== null ? 'approved' : 'pending', 'recorded_by' => $actor->id,
+                    'reviewed_by' => $simulation !== null ? $actor->id : null, 'reviewed_at' => $simulation !== null ? now() : null, 'reason' => $simulation]);
                 $evidence->save();
                 $form->forceFill(['version' => $form->version + 1])->save();
                 app(AuditTrail::class)->record('identity_visit_evidence_uploaded', IdentityVisitEvidence::class, $evidence->id, $actor, changes: ['action' => $kind]);
