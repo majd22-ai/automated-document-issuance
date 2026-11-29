@@ -43,7 +43,7 @@ class MockPaymentGateway
         if (!$charge) {
             // إنشاء الالتزام المالي إذا كان الطلب يحمل رسوماً
             if ($request->service_fee && $request->service_fee > 0) {
-                $charge = \App\Models\RequestCharge::create([
+                $charge = (new \App\Models\RequestCharge)->forceFill([
                     'user_id' => $request->user_id,
                     'government_service_id' => $request->government_service_id,
                     'citizen_service_request_id' => $request->id,
@@ -52,6 +52,7 @@ class MockPaymentGateway
                     'status' => 'due',
                     'invoice_number' => (string) random_int(10000000, 99999999),
                 ]);
+                $charge->save();
             }
         }
 
