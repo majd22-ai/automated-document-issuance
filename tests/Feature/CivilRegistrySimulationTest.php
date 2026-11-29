@@ -117,6 +117,12 @@ class CivilRegistrySimulationTest extends TestCase
                 ->assertDontSee('private-not-for-lookup.jpg');
         }
         $this->get($portraitUrl)->assertOk()->assertHeader('Content-Type', 'image/jpeg');
+        $downloadUrl = $portraitUrl.'?download=1';
+        $download = $this->get($downloadUrl)->assertOk()
+            ->assertDownload("citizen-{$person}.jpg")
+            ->assertHeader('Content-Type', 'image/jpeg')
+            ->assertHeader('Cache-Control', 'no-store, private');
+        $this->assertSame(file_get_contents($photo->getPathname()), file_get_contents($download->baseResponse->getFile()->getPathname()));
         $staffFile = $this->get($exportUrl)->assertOk()
             ->assertHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document')
             ->assertHeader('Cache-Control', 'no-store, private');
@@ -136,6 +142,7 @@ class CivilRegistrySimulationTest extends TestCase
         $this->assertSame($staffPhoto, $adminPhoto);
         Storage::disk('attachments')->delete('mock-registry/portraits/lookup-fixture.jpg');
         $this->get($portraitUrl)->assertNotFound();
+        $this->get($downloadUrl)->assertNotFound();
         [$missingXml, $missingPhoto] = $this->readWordExport($this->get($exportUrl)->assertOk()->getContent());
         $this->assertStringContainsString('الصورة الشخصية — لا يوجد', $missingXml);
         $this->assertFalse($missingPhoto);
@@ -143,6 +150,7 @@ class CivilRegistrySimulationTest extends TestCase
         $this->actingAs(User::factory()->create(['role' => 'employee']))
             ->postJson($url, ['query' => '99010000901'])->assertForbidden();
         $this->get($portraitUrl)->assertForbidden();
+        $this->get($downloadUrl)->assertForbidden();
         $this->get($exportUrl)->assertForbidden();
     }
 

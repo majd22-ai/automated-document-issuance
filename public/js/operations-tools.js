@@ -366,21 +366,34 @@
       article.append(element('h3', person.name));
       const portraitRow = document.createElement('div');
       portraitRow.className = 'operations-civil-portrait-row';
-      if (portrait_url) {
-        const portrait = document.createElement('img');
-        portrait.className = 'operations-civil-portrait';
-        portrait.alt = 'صورة السجل التجريبي لـ ' + person.name;
-        portrait.addEventListener('error', () => portrait.replaceWith(element('p', 'صورة السجل التجريبي غير متوفرة.')));
-        portraitRow.append(portrait);
-        portrait.src = portrait_url;
-      }
+      const actions = document.createElement('div');
+      actions.className = 'operations-civil-portrait-actions';
       if (export_url) {
         const exportLink = element('a', 'تصدير البيانات');
         exportLink.className = 'btn btn-outline';
         exportLink.href = export_url;
         exportLink.download = '';
-        portraitRow.append(exportLink);
+        actions.append(exportLink);
       }
+      if (portrait_url) {
+        const downloadLink = element('a', 'تنزيل الصورة');
+        const downloadUrl = new URL(portrait_url, location.origin);
+        downloadUrl.searchParams.set('download', '1');
+        downloadLink.className = 'btn btn-outline';
+        downloadLink.href = downloadUrl.href;
+        downloadLink.download = '';
+        downloadLink.hidden = true;
+        actions.append(downloadLink);
+
+        const portrait = document.createElement('img');
+        portrait.className = 'operations-civil-portrait';
+        portrait.alt = 'صورة السجل التجريبي لـ ' + person.name;
+        portrait.addEventListener('load', () => { downloadLink.hidden = false; });
+        portrait.addEventListener('error', () => portrait.replaceWith(element('p', 'صورة السجل التجريبي غير متوفرة.')));
+        portraitRow.append(portrait);
+        portrait.src = portrait_url;
+      }
+      portraitRow.append(actions);
       article.append(portraitRow);
       article.append(details);
       for (const [label, items] of [

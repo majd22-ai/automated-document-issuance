@@ -28,8 +28,84 @@
     const contentArea = backdrop.querySelector('#pay-modal-content');
     const modalTitle = backdrop.querySelector('#pay-modal-title');
 
+    // إنشاء نافذة المساعدة المنبثقة لخطوات توليد الكود
+    const helpBackdrop = document.createElement('div');
+    helpBackdrop.className = 'payment-modal-backdrop';
+    helpBackdrop.id = 'mock-help-backdrop';
+    helpBackdrop.style.zIndex = '10005';
+    helpBackdrop.innerHTML = `
+        <div class="payment-modal-dialog" role="dialog" aria-modal="true" style="max-width:500px;">
+            <div class="payment-modal-header">
+                <h3 class="payment-modal-title" id="help-modal-title">خطوات توليد كود الشراء</h3>
+                <button type="button" class="payment-modal-close" data-close-help aria-label="إغلاق">✕</button>
+            </div>
+            <div class="payment-modal-body" id="help-modal-content"></div>
+            <div style="padding:1rem 1.5rem;background:#f8fafc;border-top:1px solid #e2e8f0;text-align:center;">
+                <button type="button" class="btn btn-outline" data-close-help style="width:100%;">فهمت، إغلاق الدليل</button>
+            </div>
+        </div>
+    `;
+    document.body.appendChild(helpBackdrop);
+
+    function closeHelpModal() {
+        helpBackdrop.classList.remove('is-open');
+    }
+
+    helpBackdrop.querySelectorAll('[data-close-help]').forEach(b => b.addEventListener('click', closeHelpModal));
+    helpBackdrop.addEventListener('click', (e) => {
+        if (e.target === helpBackdrop) closeHelpModal();
+    });
+
+    function openHelpModal(wallet) {
+        const titleEl = helpBackdrop.querySelector('#help-modal-title');
+        const bodyEl = helpBackdrop.querySelector('#help-modal-content');
+
+        if (wallet === 'jaib') {
+            titleEl.textContent = 'خطوات توليد كود الشراء من محفظة جيب (Jaib)';
+            bodyEl.innerHTML = `
+                <div style="background:#fff7ed;border:1px solid #ffedd5;border-radius:8px;padding:0.75rem;margin-bottom:1rem;color:#9a3412;font-size:0.85rem;display:flex;align-items:center;gap:0.5rem;">
+                    <img src="/images/wallets/jaib-logo.png" style="width:24px;height:24px;object-fit:contain;">
+                    <span>اتبع الخطوات التالية داخل تطبيق محفظة جيب على هاتفك:</span>
+                </div>
+                <ol style="margin:0;padding-inline-start:1.4rem;line-height:1.9;font-size:0.9rem;color:#1e293b;">
+                    <li>يفتح المواطن تطبيق جيب على هاتفه.</li>
+                    <li>يختار «الشراء أونلاين».</li>
+                    <li>يختار «كود شراء».</li>
+                    <li>يُدخل مبلغ رسوم الخدمة.</li>
+                    <li>يضغط «توليد الكود» ثم تنفيذ.</li>
+                    <li>يظهر له كود شراء خاص بالعملية.</li>
+                    <li>ينسخ الكود ويعود إلى منصتك.</li>
+                    <li>يُدخل رقم الهاتف المسجل في جيب وكود الشراء.</li>
+                    <li>تتحقق المنصة من العملية وتؤكد الدفع بعد قبولها من مزود الخدمة.</li>
+                </ol>
+            `;
+        } else {
+            titleEl.textContent = 'خطوات تأكيد الدفع عبر محفظة جوالي (Jawali)';
+            bodyEl.innerHTML = `
+                <div style="background:#f0fdfa;border:1px solid #ccfbf1;border-radius:8px;padding:0.75rem;margin-bottom:1rem;color:#115e59;font-size:0.85rem;display:flex;align-items:center;gap:0.5rem;">
+                    <img src="/images/wallets/jawali-logo.png" style="width:24px;height:24px;object-fit:contain;">
+                    <span>اتبع الخطوات التالية لتأكيد العملية عبر محفظة جوالي:</span>
+                </div>
+                <ol style="margin:0;padding-inline-start:1.4rem;line-height:1.9;font-size:0.9rem;color:#1e293b;">
+                    <li>يختار المواطن محفظة جوالي.</li>
+                    <li>يدخل رقم هاتف المحفظة.</li>
+                    <li>يدخل كود الشراء.</li>
+                    <li>يضغط «متابعة».</li>
+                    <li>يرسل النظام طلب الدفع.</li>
+                    <li>يُرسل رمز تحقق إلى هاتف المحفظة.</li>
+                    <li>يدخل المواطن رمز التحقق في الموقع.</li>
+                    <li>يضغط «تأكيد الدفع».</li>
+                    <li>يتلقى الموقع نتيجة العملية ويحدّث الطلب.</li>
+                </ol>
+            `;
+        }
+
+        helpBackdrop.classList.add('is-open');
+    }
+
     function closeModal() {
         backdrop.classList.remove('is-open');
+        closeHelpModal();
     }
 
     backdrop.querySelector('[data-close-modal]').addEventListener('click', closeModal);
@@ -268,9 +344,14 @@
                                 إرسال كود للمحفظة
                             </button>
                         </div>
-                        <small style="color:#64748b;display:block;margin-top:0.35rem;">
-                            اضغط "إرسال كود للمحفظة" أو تجربة أكواد الاختبار (999999 للفشل، 888888 للمنتهي).
-                        </small>
+                        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:0.4rem;flex-wrap:wrap;gap:.4rem;">
+                            <button type="button" id="btn-how-to-generate" style="background:transparent;border:none;color:#0284c7;font-size:0.82rem;font-weight:600;cursor:pointer;padding:0;text-decoration:underline;">
+                                كيف أولد كود الشراء من المحفظة؟
+                            </button>
+                            <small style="color:#64748b;">
+                                تجربة الأكواد (999999 للفشل، 888888 للمنتهي)
+                            </small>
+                        </div>
                     </div>
 
                     <div style="margin-top:1.25rem;">
@@ -288,6 +369,13 @@
         const statusMsg = formContainer.querySelector('#sim-status-msg');
         const payForm = formContainer.querySelector('#wallet-pay-form');
         const confirmBtn = formContainer.querySelector('#btn-confirm-pay');
+        const howToBtn = formContainer.querySelector('#btn-how-to-generate');
+
+        if (howToBtn) {
+            howToBtn.addEventListener('click', () => {
+                openHelpModal(selectedWallet);
+            });
+        }
 
         // طلب كود جديد
         otpBtn.addEventListener('click', async () => {

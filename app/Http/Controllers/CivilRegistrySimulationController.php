@@ -62,9 +62,15 @@ class CivilRegistrySimulationController extends Controller
 
         app(AuditTrail::class)->record('mock_civil_registry.simulate_portrait', 'mock_civil_person', $person, $request->user());
 
-        return response()->file($image['path'], [
+        $response = response()->file($image['path'], [
             'Content-Type' => $image['mime'], 'Cache-Control' => 'no-store, private', 'X-Content-Type-Options' => 'nosniff',
         ]);
+        if ($request->boolean('download')) {
+            $extension = $image['mime'] === 'image/png' ? 'png' : 'jpg';
+            $response->setContentDisposition('attachment', "citizen-{$person}.{$extension}");
+        }
+
+        return $response;
     }
 
     public function export(Request $request, int $person, MockCivilRegistry $registry, MockPortraits $portraits, CivilRecordWordExport $word)
