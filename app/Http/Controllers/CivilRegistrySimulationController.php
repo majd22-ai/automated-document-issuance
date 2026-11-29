@@ -70,7 +70,7 @@ class CivilRegistrySimulationController extends Controller
             $response->setContentDisposition('attachment', "citizen-{$person}.{$extension}");
         }
 
-        return $response;
+        return $response->setPrivate();
     }
 
     public function export(Request $request, int $person, MockCivilRegistry $registry, MockPortraits $portraits, CivilRecordWordExport $word)
