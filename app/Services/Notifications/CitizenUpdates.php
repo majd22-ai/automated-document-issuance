@@ -34,7 +34,12 @@ class CitizenUpdates
 
     public function submitted(CitizenServiceRequest $request): void
     {
-        $this->notify($request->citizen, 'request:'.$request->id.':submitted', 'submitted', 'تم تقديم طلبك', 'حُفظ طلبك وهو بانتظار المراجعة. تابع مراحله من تفاصيل الطلب.', $request->id, email: true);
+        $hasFee = ($request->service_fee && (float) $request->service_fee > 0);
+        $body = $hasFee
+            ? 'تم تقديم طلبك بنجاح. يرجى دفع رسوم الخدمة لإتمام عملية الإصدار ومتابعة الإجراءات.'
+            : 'تم تقديم طلبك بنجاح، وحُفظ وهو بانتظار المراجعة. تابع مراحله من تفاصيل الطلب.';
+
+        $this->notify($request->citizen, 'request:'.$request->id.':submitted', 'submitted', 'تم تقديم طلبك', $body, $request->id, email: true);
         if ($request->service_snapshot['workflow_rules']['appointment']['required'] ?? false) {
             $this->notify($request->citizen, 'request:'.$request->id.':appointment', 'appointment_required', 'راجع موعد الخدمة', 'تتطلب خدمتك موعدًا بالحالة المحددة. راجع المواعيد ومتطلبات الطلب.', $request->id);
         }
