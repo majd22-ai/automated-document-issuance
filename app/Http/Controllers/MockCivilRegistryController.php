@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\Integrations\LocalCivilRegistryProvider;
 use App\Services\MockCivilRegistry;
 use App\Services\Oversight\AuditTrail;
 use App\Services\Registration\MockCivilSystems;
@@ -46,6 +47,17 @@ class MockCivilRegistryController extends Controller
         $profile = $registry->profile($person, $request->user());
         $record = DB::table('mock_civil_persons')->where('id', $person)->first(['fixture_key', 'reference_photo']);
         $profile['portraitAvailable'] = $record && $portraits->viewableImage($record) !== null;
+        if ($request->header('X-Operations-Tools') === 'registry') {
+            $profile['civilSummary'] = array_intersect_key($profile, array_flip(['person', 'members', 'card', 'birth', 'civilDocuments']));
+            $profile['civilSummary']['portrait_url'] = $profile['portraitAvailable']
+                ? route('admin.mock-systems.portrait', $person, false) : null;
+            if (LocalCivilRegistryProvider::canSimulate($request->user())) {
+                $profile['civilSummary']['export_url'] = route('integrations.civil-registry-demo.export', $person, false);
+                if ($profile['portraitAvailable']) {
+                    $profile['civilSummary']['portrait_url'] = route('integrations.civil-registry-demo.portrait', $person, false);
+                }
+            }
+        }
         $audit->record('mock_civil_registry.view', 'mock_civil_person', $person, $request->user());
 
         return $this->page($request, 'admin.mock-civil-registry.show', $profile);

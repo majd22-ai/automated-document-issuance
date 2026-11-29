@@ -11,7 +11,7 @@ class CivilRecordWordExport
     public function build(array $record, ?array $image, bool $accountFields, ?User $account): string
     {
         $person = $record['person'];
-        $roles = ['father' => 'أب', 'mother' => 'أم', 'son' => 'ابن', 'daughter' => 'ابنة', 'child' => 'فرد في الأسرة'];
+        $roles = ['father' => 'أب', 'mother' => 'أم', 'son' => 'ابن', 'daughter' => 'ابنة', 'child' => 'فرد في الأسرة', 'brother' => 'أخ', 'sister' => 'أخت', 'sibling' => 'أخ أو أخت'];
         $states = ['active' => 'سارية', 'expired' => 'منتهية', 'inactive' => 'غير سارية', 'revoked' => 'ملغاة'];
         $rows = [
             'الاسم الكامل' => $person->name,

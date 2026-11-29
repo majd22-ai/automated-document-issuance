@@ -73,9 +73,6 @@
                 @endif
                 @if($fingerprint)
                     <button type="button" data-ops-view-button="fingerprint">محاكاة البصمة وإجراءات البطاقة</button>
-                    @if(\App\Services\FingerprintService::canUse($operator, 'can_approve'))
-                        <a href="{{ route('identity-workflow.administration.index') }}" target="_blank" rel="noopener noreferrer">المراجعة الإدارية التجريبية</a>
-                    @endif
                 @endif
                 @if($simulation)
                     <button type="button" data-ops-view-button="civil-check">محاكاة التحقق من السجل المدني</button>
@@ -94,14 +91,10 @@
                     <button type="button" data-ops-view-button="attestations">محاكاة إشعارات الجوال <span data-attestation-count aria-label="إشعارات غير مقروءة">0</span></button>
                 @endif
             </div>
-            @if($adminTools || $verify)
+            @if($verify)
                 <h3>الأنظمة المتكاملة</h3>
                 <div class="operations-tools-grid">
-                    @if($adminTools)
-                        <a href="{{ route('admin.integrations.index') }}" target="_blank" rel="noopener noreferrer">مراقبة التكامل الإلكتروني</a>
-                    @else
-                        <a href="{{ route('employee.verifications.index') }}" target="_blank" rel="noopener noreferrer">التحقق الإلكتروني للطلبات</a>
-                    @endif
+                    <a href="{{ route('employee.verifications.index') }}" target="_blank" rel="noopener noreferrer">التحقق الإلكتروني للطلبات</a>
                 </div>
             @endif
             @if(!$adminTools && !$verify && !$demoRegistry && !$fingerprint && !$simulation && !$attestations && !$activationRegistry && !$lostCardAccess && !$citizenPostal)

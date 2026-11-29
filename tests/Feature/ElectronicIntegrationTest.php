@@ -222,14 +222,12 @@ class ElectronicIntegrationTest extends TestCase
         app(ApprovalReadiness::class)->check($request);
     }
 
-    public function test_forged_results_and_provider_urls_are_rejected_and_admin_log_is_protected(): void
+    public function test_forged_results_and_provider_urls_are_rejected(): void
     {
-        [$citizen,$employee,$service,$request,$admin] = $this->fixtures();
+        [,$employee,$service,$request] = $this->fixtures();
         $this->configure($service);
         $body = ['kind' => 'identity', 'idempotency_key' => (string) Str::uuid(), 'status' => 'verified', 'url' => 'http://127.0.0.1'];
         $this->actingAs($employee)->postJson('/employee/applications/'.$request->id.'/verifications', $body)->assertUnprocessable();
-        $this->actingAs($citizen)->get('/admin/integrations')->assertForbidden();
-        $this->actingAs($admin)->get('/admin/integrations')->assertOk()->assertDontSee('TEST-SECRET')->assertDontSee('verification.example.test');
         Http::assertNothingSent();
     }
 

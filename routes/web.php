@@ -291,7 +291,6 @@ Route::middleware('auth')->prefix('identity-workflow')->name('identity-workflow.
     Route::get('/{form}/fingerprint', [IdentityWorkflowController::class, 'device'])->name('device');
     Route::post('/{form}/fingerprint', [IdentityWorkflowController::class, 'capture'])->middleware('throttle:10,1')->name('capture');
     Route::post('/{form}/manual-device-result', [IdentityWorkflowController::class, 'manual'])->middleware('throttle:10,1')->name('manual');
-    Route::get('/administration', [IdentityWorkflowController::class, 'administrationIndex'])->name('administration.index');
     Route::get('/{form}/administration', [IdentityWorkflowController::class, 'administrationShow'])->name('administration.show');
     Route::post('/{form}/administration', [IdentityWorkflowController::class, 'administrationDecide'])->name('administration.decide');
     Route::post('/{form}/requeue', [IdentityWorkflowController::class, 'requeue'])->name('administration.requeue');
@@ -515,7 +514,6 @@ Route::middleware(['auth', 'role:admin'])
         Route::patch('/services/{service}', [AdminGovernmentServiceController::class, 'update'])->name('services.update');
         Route::post('/services/{service}/assessments', [AdminGovernmentServiceController::class, 'assessment'])->name('services.assessments.store');
 
-        Route::get('/integrations', [ElectronicVerificationController::class, 'administration'])->name('integrations.index');
         Route::get('/reports', [OperationalReportController::class, 'index'])->name('reports.index');
         Route::get('/reports/export', [OperationalReportController::class, 'export'])->middleware('throttle:10,1')->name('reports.export');
 

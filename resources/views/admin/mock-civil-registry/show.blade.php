@@ -2,7 +2,7 @@
 @section('title', 'ملف المواطن التجريبي')
 @section('content')
 @php
-    $roles = ['father' => 'أب', 'mother' => 'أم', 'son' => 'ابن', 'daughter' => 'ابنة', 'child' => 'ابن أو ابنة'];
+    $roles = ['father' => 'أب', 'mother' => 'أم', 'son' => 'ابن', 'daughter' => 'ابنة', 'child' => 'ابن أو ابنة', 'brother' => 'أخ', 'sister' => 'أخت', 'sibling' => 'أخ أو أخت'];
     $civilStatuses = ['active' => 'سارية', 'expired' => 'منتهية', 'cancelled' => 'ملغاة', 'inactive' => 'غير سارية'];
 @endphp
 <section class="ops-section" aria-labelledby="profile-title" @if(!empty($toolsFragment)) data-ops-fragment="profile" @endif>
@@ -10,9 +10,11 @@
         <div class="ops-page-head">
             <a href="{{ route('admin.mock-civil-registry.index', [], false) }}">ملفات المواطنين التجريبية</a>
             <h1 id="profile-title">{{ $person->name }}</h1>
-            <p>قيد مدني تجريبي · {{ $person->complete ? 'مكتمل' : 'يحتاج مراجعة' }}</p>
+            @if(!isset($civilSummary))
+                <p>قيد مدني تجريبي · {{ $person->complete ? 'مكتمل' : 'يحتاج مراجعة' }}</p>
+            @endif
             @if(!empty($portraitAvailable))
-                <details>
+                <details @if(isset($civilSummary)) data-ops-civil-sections @endif>
                     <summary class="btn btn-outline">عرض الصورة</summary>
                     <div style="display:flex;align-items:flex-start;gap:.6rem;margin-block:.75rem;flex-wrap:wrap">
                         <img src="{{ route('admin.mock-systems.portrait', $person->id, false) }}"
@@ -28,7 +30,10 @@
                 </details>
             @endif
         </div>
-        <div class="ops-grid">
+        @isset($civilSummary)
+            <div data-ops-civil-summary="{{ json_encode($civilSummary, JSON_THROW_ON_ERROR) }}"></div>
+        @endisset
+        <div class="ops-grid" data-ops-civil-sections>
             <section class="card ops-card" data-registry-topic="civil">
                 <h2>البيانات الشخصية والمدنية</h2>
                 <dl>
@@ -79,7 +84,7 @@
             </section>
         </div>
 
-        <section class="card ops-card" data-registry-topic="documents">
+        <section class="card ops-card" data-registry-topic="documents" data-ops-civil-sections>
             <h2>الوثائق المدنية التجريبية</h2>
             <p>المصدر سجل المحاكاة المدنية.</p>
             @forelse($civilDocuments as $document)

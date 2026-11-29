@@ -342,8 +342,8 @@
     }
   }
 
-  function renderCivilRecords(container, records) {
-    const roles = { father: 'أب', mother: 'أم', son: 'ابن', daughter: 'ابنة', child: 'فرد في الأسرة' };
+  function renderCivilRecords(container, records, memberUrl = null) {
+    const roles = { father: 'أب', mother: 'أم', son: 'ابن', daughter: 'ابنة', child: 'فرد في الأسرة', brother: 'أخ', sister: 'أخت', sibling: 'أخ أو أخت' };
     const statuses = { active: 'سارية', expired: 'منتهية', inactive: 'غير سارية', revoked: 'ملغاة' };
     const element = (tag, value) => {
       const node = document.createElement(tag);
@@ -388,16 +388,24 @@
         const portrait = document.createElement('img');
         portrait.className = 'operations-civil-portrait';
         portrait.alt = 'صورة السجل التجريبي لـ ' + person.name;
-        portrait.addEventListener('load', () => { downloadLink.hidden = false; });
+        if (export_url) portrait.addEventListener('load', () => { downloadLink.hidden = false; });
         portrait.addEventListener('error', () => portrait.replaceWith(element('p', 'صورة السجل التجريبي غير متوفرة.')));
         portraitRow.append(portrait);
         portrait.src = portrait_url;
+      } else {
+        portraitRow.append(element('p', 'صورة السجل التجريبي غير متوفرة.'));
       }
       portraitRow.append(actions);
       article.append(portraitRow);
       article.append(details);
       for (const [label, items] of [
-        ['أفراد الأسرة', members.map(member => [member.name, roles[member.family_role]].filter(Boolean).join(' · '))],
+        ['أفراد الأسرة', members.map(member => {
+          const label = [member.name, roles[member.family_role]].filter(Boolean).join(' · ');
+          if (!memberUrl || member.id === person.id) return label;
+          const link = element('a', label);
+          link.href = memberUrl(member.id);
+          return link;
+        })],
         ['الوثائق المدنية التجريبية', civilDocuments.map(doc => [
           doc.document_type, doc.document_number, statuses[doc.status] ?? doc.status, doc.issued_place, doc.issued_at,
         ].filter(Boolean).join(' · '))],
@@ -408,7 +416,11 @@
           continue;
         }
         const list = document.createElement('ul');
-        list.append(...items.map(item => element('li', item)));
+      list.append(...items.map(item => {
+        const entry = document.createElement('li');
+        entry.append(item);
+        return entry;
+      }));
         article.append(list);
       }
       container.append(article);
@@ -597,6 +609,15 @@
     content.querySelectorAll('[data-registry-topic]').forEach(section => {
       section.hidden = topic !== 'directory' && section.dataset.registryTopic !== topic;
     });
+    const summary = content.querySelector('[data-ops-civil-summary]');
+    if (summary) {
+      const showSummary = topic === 'directory' || topic === 'civil';
+      summary.hidden = !showSummary;
+      content.querySelectorAll('[data-ops-civil-sections]').forEach(section => {
+        section.hidden = showSummary || (section.dataset.registryTopic && section.dataset.registryTopic !== topic);
+      });
+      content.querySelector('#profile-title').classList.toggle('operations-civil-profile-title', showSummary);
+    }
   }
 
   async function loadRegistry(url, focus = false) {
@@ -620,11 +641,15 @@
       const fragment = documentFragment.querySelector('[data-ops-fragment]');
       if (!fragment) throw new Error('Invalid registry response');
       if (pending !== controller) return;
+      const summary = fragment.querySelector('[data-ops-civil-summary]');
+      if (summary) {
+        renderCivilRecords(summary, [JSON.parse(summary.dataset.opsCivilSummary)], id => base.pathname + '/' + id);
+      }
       content.replaceChildren(fragment);
       status.textContent = '';
       updateTopic();
       if (focus && !panel.hidden && !registry.hidden && !content.hidden) {
-        const title = content.querySelector('h1');
+        const title = summary && !summary.hidden ? summary.querySelector('h3') : content.querySelector('h1');
         title?.setAttribute('tabindex', '-1');
         title?.focus();
       }
@@ -645,7 +670,7 @@
     topic = button.dataset.opsSection;
     status.textContent = '';
     updateTopic();
-    if (topic !== 'notifications' && (!content.firstElementChild || (['directory', 'civil'].includes(topic) && content.firstElementChild.dataset.opsFragment !== 'directory'))) {
+    if (topic !== 'notifications' && (!content.firstElementChild || (topic === 'directory' && content.firstElementChild.dataset.opsFragment !== 'directory'))) {
       loadRegistry(base);
     }
     if (topic === 'civil' && content.querySelector('[name=q]')) {

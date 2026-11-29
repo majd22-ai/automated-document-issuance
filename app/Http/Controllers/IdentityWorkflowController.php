@@ -92,13 +92,6 @@ class IdentityWorkflowController extends Controller
         return redirect()->route('identity-workflow.device', $form)->with('status', 'تم تسجيل نتيجة أدخلها الموظف يدويًا؛ لم ترد من تكامل آلي موثوق.');
     }
 
-    public function administrationIndex(Request $request, FingerprintService $service)
-    {
-        $forms = $service->scopedForms($request->user(), 'can_approve')->whereIn('status', ['pending_administrative_review', 'returned_to_staff', 'demo_completed', 'rejected', 'awaiting_data'])->with('application')->latest('id')->paginate(20);
-
-        return response()->view('identity-workflow.administration-index', compact('forms'))->header('Cache-Control', 'no-store, private');
-    }
-
     public function administrationShow(Request $request, IdentityCardForm $form, FingerprintService $service)
     {
         Gate::authorize('administer', $form);

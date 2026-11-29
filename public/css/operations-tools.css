@@ -35,6 +35,8 @@
 .operations-civil-portrait-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem}
 .operations-civil-portrait-actions .btn{padding:.35rem .65rem;font-size:.85rem;min-height:2rem}
 .operations-civil-portrait-actions a[hidden]{display:none}
+.operations-civil-profile-title{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.operations-tools [data-ops-civil-sections][hidden]{display:none}
 .operations-tools [data-ops-civil-records]>article{margin-block:1rem}
 .operations-tools [data-ops-suggestion-status]{margin:.25rem 0;font-size:.85rem}
 .operations-tools [data-ops-suggestion-status]:empty{display:none}
