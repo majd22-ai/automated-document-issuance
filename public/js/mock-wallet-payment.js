@@ -144,6 +144,81 @@
         codeBackdrop.classList.add('is-open');
     }
 
+    // إنشاء نافذة تأكيد الدفع وبيانات المشترك قبل الخصم
+    const confirmBackdrop = document.createElement('div');
+    confirmBackdrop.className = 'payment-modal-backdrop';
+    confirmBackdrop.id = 'mock-confirm-backdrop';
+    confirmBackdrop.style.zIndex = '10007';
+    confirmBackdrop.innerHTML = `
+        <div class="payment-modal-dialog" role="dialog" aria-modal="true" style="max-width:500px;text-align:right;">
+            <div class="payment-modal-header" style="background:#f8fafc;border-bottom:1px solid #e2e8f0;">
+                <h3 class="payment-modal-title" id="confirm-modal-title" style="color:#1e293b;font-size:1.05rem;">تأكيد بيانات المشترك وإتمام الدفع</h3>
+                <button type="button" class="payment-modal-close" data-close-confirm aria-label="إغلاق">✕</button>
+            </div>
+            <div class="payment-modal-body" id="confirm-modal-content" style="padding:1.5rem;">
+                <div style="text-align:center;margin-bottom:1.25rem;">
+                    <div style="display:inline-flex;align-items:center;justify-content:center;width:52px;height:52px;border-radius:50%;background:#e0f2fe;color:#0284c7;margin-bottom:0.75rem;">
+                        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                            <path d="M9 12l2 2 4-4"/>
+                        </svg>
+                    </div>
+                    <h4 style="margin:0 0 0.4rem 0;font-size:1.05rem;color:#0f172a;line-height:1.5;" id="confirm-question-title">
+                        هل فعلاً تود الدفع عن طريق كود شراء باسم المشترك؟
+                    </h4>
+                    <p style="margin:0;font-size:0.86rem;color:#64748b;">
+                        يرجى مراجعة بيانات المشترك المرتبطة برقم الهاتف للتأكد قبل خصم الرسوم:
+                    </p>
+                </div>
+
+                <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:1rem;margin-bottom:1.25rem;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:0.6rem;border-bottom:1px solid #e2e8f0;margin-bottom:0.6rem;">
+                        <span style="color:#64748b;font-size:0.85rem;">اسم المشترك المربوط بالرقم:</span>
+                        <strong style="color:#0f172a;font-size:0.95rem;" id="confirm-subscriber-name">-</strong>
+                    </div>
+                    <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:0.6rem;border-bottom:1px solid #e2e8f0;margin-bottom:0.6rem;">
+                        <span style="color:#64748b;font-size:0.85rem;">رقم هاتف المشترك:</span>
+                        <strong style="font-family:monospace;direction:ltr;color:#0369a1;font-size:1rem;" id="confirm-subscriber-phone">-</strong>
+                    </div>
+                    <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:0.6rem;border-bottom:1px solid #e2e8f0;margin-bottom:0.6rem;">
+                        <span style="color:#64748b;font-size:0.85rem;">محفظة السداد:</span>
+                        <div style="display:flex;align-items:center;gap:0.4rem;">
+                            <img id="confirm-wallet-logo" src="" style="width:20px;height:20px;object-fit:contain;">
+                            <strong style="color:#0f172a;font-size:0.9rem;" id="confirm-wallet-name">-</strong>
+                        </div>
+                    </div>
+                    <div style="display:flex;justify-content:space-between;align-items:center;">
+                        <span style="color:#64748b;font-size:0.85rem;">المبلغ المطلوب خصمه:</span>
+                        <strong style="color:#0284c7;font-size:1.1rem;" id="confirm-charge-amount">-</strong>
+                    </div>
+                </div>
+
+                <div class="payment-alert payment-alert-info" style="font-size:0.82rem;margin-bottom:1.25rem;line-height:1.6;">
+                    تأكيد: سيتم التحقق من كود الشراء المولد وخصم المبلغ المحدد من محفظة المشترك الموضح اسمه أعلاه.
+                </div>
+
+                <div style="display:flex;gap:0.75rem;">
+                    <button type="button" class="btn btn-primary" id="btn-modal-do-pay" style="flex:1;padding:0.65rem;font-weight:700;">
+                        نعم، تأكيد وخصم المبلغ
+                    </button>
+                    <button type="button" class="btn btn-outline" data-close-confirm style="flex:1;padding:0.65rem;">
+                        تراجع وتعديل
+                    </button>
+                </div>
+            </div>
+        </div>
+    `;
+    document.body.appendChild(confirmBackdrop);
+
+    function closeConfirmModal() {
+        confirmBackdrop.classList.remove('is-open');
+    }
+
+    confirmBackdrop.querySelectorAll('[data-close-confirm]').forEach(b => b.addEventListener('click', closeConfirmModal));
+    confirmBackdrop.addEventListener('click', (e) => {
+        if (e.target === confirmBackdrop) closeConfirmModal();
+    });
+
     function openHelpModal(wallet) {
         const titleEl = helpBackdrop.querySelector('#help-modal-title');
         const bodyEl = helpBackdrop.querySelector('#help-modal-content');
@@ -195,6 +270,7 @@
         backdrop.classList.remove('is-open');
         closeHelpModal();
         closeCodeModal();
+        closeConfirmModal();
     }
 
     backdrop.querySelector('[data-close-modal]').addEventListener('click', closeModal);
@@ -204,7 +280,9 @@
 
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
-            if (codeBackdrop.classList.contains('is-open')) {
+            if (confirmBackdrop.classList.contains('is-open')) {
+                closeConfirmModal();
+            } else if (codeBackdrop.classList.contains('is-open')) {
                 closeCodeModal();
             } else if (helpBackdrop.classList.contains('is-open')) {
                 closeHelpModal();
@@ -551,59 +629,84 @@
             }
         });
 
-        // تأكيد الدفع
-        payForm.addEventListener('submit', async (e) => {
+        // تأكيد الدفع: إظهار نافذة تأكيد بيانات المشترك قبل الخصم
+        payForm.addEventListener('submit', (e) => {
             e.preventDefault();
-            if (confirmBtn.disabled) return;
+            if (!phoneInput.value.trim() || !codeInput.value.trim()) return;
 
-            confirmBtn.disabled = true;
-            confirmBtn.textContent = 'جارٍ معالجة الدفع عبر البوابة...';
-            statusMsg.innerHTML = '';
+            const subscriberName = paymentData.subscriber_name || paymentData.citizen_name || 'صاحب الطلب';
+            const walletLabel = selectedWallet === 'jaib' ? 'محفظة جيب (Jaib)' : 'محفظة جوالي (Jawali)';
+            const walletLogo = selectedWallet === 'jaib' ? '/images/wallets/jaib-logo.png' : '/images/wallets/jawali-logo.png';
 
-            const idempotencyKey = 'IDEM-' + Date.now() + '-' + Math.random().toString(36).substr(2, 9);
+            confirmBackdrop.querySelector('#confirm-question-title').textContent =
+                `هل فعلاً تود الدفع عن طريق كود شراء باسم (${subscriberName})؟`;
+            confirmBackdrop.querySelector('#confirm-subscriber-name').textContent = subscriberName;
+            confirmBackdrop.querySelector('#confirm-subscriber-phone').textContent = phoneInput.value.trim();
+            confirmBackdrop.querySelector('#confirm-wallet-logo').src = walletLogo;
+            confirmBackdrop.querySelector('#confirm-wallet-name').textContent = walletLabel;
+            confirmBackdrop.querySelector('#confirm-charge-amount').textContent = `${paymentData.amount} ${paymentData.currency}`;
 
-            try {
-                const res = await fetch(`/citizen/applications/${currentAppId}/payment-verify`, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Accept': 'application/json',
-                        'X-CSRF-TOKEN': getCsrfToken(),
-                    },
-                    body: JSON.stringify({
-                        wallet_type: selectedWallet,
-                        payment_code: codeInput.value,
-                        phone: phoneInput.value,
-                        idempotency_key: idempotencyKey
-                    })
-                });
+            const doPayBtn = confirmBackdrop.querySelector('#btn-modal-do-pay');
+            doPayBtn.disabled = false;
+            doPayBtn.textContent = 'نعم، تأكيد وخصم المبلغ';
 
-                const data = await res.json();
+            doPayBtn.onclick = async () => {
+                doPayBtn.disabled = true;
+                doPayBtn.textContent = 'جارٍ التحقق والخصم...';
+                confirmBtn.disabled = true;
+                confirmBtn.textContent = 'جارٍ معالجة الدفع عبر البوابة...';
+                statusMsg.innerHTML = '';
 
-                if (res.ok && data.status === 'SUCCESS') {
-                    paymentData.is_paid = true;
-                    paymentData.successful_payment = {
-                        wallet: selectedWallet === 'jaib' ? 'محفظة جيب (Jaib)' : 'محفظة جوالي (Jawali)',
-                        transaction_reference: data.payment.transaction_reference,
-                        paid_at: data.payment.paid_at,
-                        amount: data.payment.amount + ' ' + data.payment.currency
-                    };
-                    renderSuccessView(paymentData.successful_payment);
-                } else {
-                    statusMsg.innerHTML = `
-                        <div class="payment-alert payment-alert-error">
-                            <strong>فشلت العملية (${escapeHtml(data.status || 'FAILED')}):</strong><br>
-                            ${escapeHtml(data.message || 'تعذر تأكيد الدفع')}
-                        </div>
-                    `;
+                const idempotencyKey = 'IDEM-' + Date.now() + '-' + Math.random().toString(36).substr(2, 9);
+
+                try {
+                    const res = await fetch(`/citizen/applications/${currentAppId}/payment-verify`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': getCsrfToken(),
+                        },
+                        body: JSON.stringify({
+                            wallet_type: selectedWallet,
+                            payment_code: codeInput.value.trim(),
+                            phone: phoneInput.value.trim(),
+                            idempotency_key: idempotencyKey
+                        })
+                    });
+
+                    const data = await res.json();
+
+                    if (res.ok && data.status === 'SUCCESS') {
+                        closeConfirmModal();
+                        paymentData.is_paid = true;
+                        paymentData.successful_payment = {
+                            wallet: selectedWallet === 'jaib' ? 'محفظة جيب (Jaib)' : 'محفظة جوالي (Jawali)',
+                            transaction_reference: data.payment.transaction_reference,
+                            paid_at: data.payment.paid_at,
+                            amount: data.payment.amount + ' ' + data.payment.currency
+                        };
+                        renderSuccessView(paymentData.successful_payment);
+                    } else {
+                        closeConfirmModal();
+                        statusMsg.innerHTML = `
+                            <div class="payment-alert payment-alert-error">
+                                <strong>فشلت العملية (${escapeHtml(data.status || 'FAILED')}):</strong><br>
+                                ${escapeHtml(data.message || 'تعذر تأكيد الدفع')}
+                            </div>
+                        `;
+                        confirmBtn.disabled = false;
+                        confirmBtn.textContent = 'تأكيد الدفع';
+                    }
+                } catch (err) {
+                    closeConfirmModal();
+                    statusMsg.innerHTML = '<div class="payment-alert payment-alert-error">خطأ في الاتصال بالخادم. حاول مجدداً.</div>';
                     confirmBtn.disabled = false;
                     confirmBtn.textContent = 'تأكيد الدفع';
                 }
-            } catch (err) {
-                statusMsg.innerHTML = '<div class="payment-alert payment-alert-error">خطأ في الاتصال بالخادم. حاول مجدداً.</div>';
-                confirmBtn.disabled = false;
-                confirmBtn.textContent = 'تأكيد الدفع';
-            }
+            };
+
+            confirmBackdrop.classList.add('is-open');
         });
     }
 

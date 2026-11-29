@@ -46,6 +46,12 @@ class MockWalletPaymentController extends Controller
             ];
         });
 
+        // اسم المشترك المربوط بالطلب والمحفظة
+        $subscriberName = $application->request_data['applicant_name']
+            ?? $application->identityCardForm?->data['applicant_name']
+            ?? $application->citizen?->name
+            ?? $request->user()->name;
+
         // موعد الحضور إن وجد مع تعليمات الزيارة
         $appointment = $application->appointments()->with('slot')->whereIn('status', ['booked', 'confirmed'])->latest('id')->first();
         $appointmentDetails = $appointment ? [
@@ -63,7 +69,8 @@ class MockWalletPaymentController extends Controller
             'request_id' => $application->id,
             'reference' => $application->reference,
             'service_name' => $application->service?->name ?? 'خدمة إصدار رسمي',
-            'citizen_name' => $application->citizen?->name ?? $request->user()->name,
+            'citizen_name' => $subscriberName,
+            'subscriber_name' => $subscriberName,
             'applicant_phone' => $registeredPhone,
             'request_status' => $application->statusLabel(),
             'next_step' => $nextStep,
