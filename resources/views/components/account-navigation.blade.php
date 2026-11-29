@@ -30,7 +30,3 @@
 </div>
 @if($inboxRoute)<a class="gov-nav-link" href="{{ route($inboxRoute) }}">الإشعارات <span class="gov-notification-count" aria-label="عدد الإشعارات غير المقروءة">{{ $account->unreadNotifications()->count() }}</span></a>@endif
 <a class="gov-nav-link" href="{{ route('profile.edit') }}"><x-icon name="user" /> الملف الشخصي</a>
-@if($account->role === 'citizen' && \App\Services\Postal\PostalCollections::citizenSimulationEnabled())
-<a class="gov-nav-link" href="{{ route('citizen.demo-postal.show') }}" data-ops-open="citizen-postal"
-   aria-controls="operations-tools">مكتب البريد التجريبي</a>
-@endif
