@@ -56,6 +56,73 @@
         if (e.target === helpBackdrop) closeHelpModal();
     });
 
+    // إنشاء نافذة منبثقة لعرض الكود التجريبي المولد من المحفظة مع إمكانية النسخ
+    const codeBackdrop = document.createElement('div');
+    codeBackdrop.className = 'payment-modal-backdrop';
+    codeBackdrop.id = 'mock-code-backdrop';
+    codeBackdrop.style.zIndex = '10006';
+    codeBackdrop.innerHTML = `
+        <div class="payment-modal-dialog" role="dialog" aria-modal="true" style="max-width:480px;text-align:center;">
+            <div class="payment-modal-header">
+                <h3 class="payment-modal-title" id="code-modal-title">كود الشراء التجريبي من داخل المحفظة</h3>
+                <button type="button" class="payment-modal-close" data-close-code aria-label="إغلاق">✕</button>
+            </div>
+            <div class="payment-modal-body" id="code-modal-content">
+                <div style="display:inline-flex;align-items:center;gap:0.5rem;background:#f8fafc;border:1px solid #e2e8f0;padding:0.4rem 0.85rem;border-radius:20px;font-size:0.85rem;font-weight:600;margin-bottom:1rem;">
+                    <img id="code-modal-wallet-img" src="/images/wallets/jaib-logo.png" style="width:22px;height:22px;object-fit:contain;">
+                    <span id="code-modal-wallet-name">محفظة جيب (Jaib)</span>
+                </div>
+
+                <div style="background:#f0f9ff;border:2px dashed #0284c7;border-radius:10px;padding:1.25rem 1rem;margin-bottom:1rem;">
+                    <span style="display:block;font-size:0.85rem;color:#64748b;margin-bottom:0.4rem;">كود الشراء الخاص بالعملية:</span>
+                    <div id="code-display-value" style="font-family:monospace;font-size:2.2rem;font-weight:700;letter-spacing:6px;color:#0284c7;user-select:all;" dir="ltr">------</div>
+                    <div style="margin-top:0.85rem;">
+                        <button type="button" class="btn btn-primary" id="btn-copy-code-val" style="padding:0.5rem 1.75rem;font-size:0.9rem;font-weight:600;">
+                            نسخ الكود
+                        </button>
+                    </div>
+                </div>
+
+                <p style="font-size:0.85rem;color:#475569;line-height:1.6;margin:0;">
+                    تم توليد كود الشراء بنجاح. انسخ الكود ثم أغلق هذه النافذة والصقه في حقل «كود الشراء»، وأدخل رقم هاتفك واضغط على «تأكيد الدفع».
+                </p>
+            </div>
+            <div style="padding:0.85rem 1.5rem;background:#f8fafc;border-top:1px solid #e2e8f0;text-align:center;">
+                <button type="button" class="btn btn-outline" data-close-code style="width:100%;">إغلاق النافذة</button>
+            </div>
+        </div>
+    `;
+    document.body.appendChild(codeBackdrop);
+
+    function closeCodeModal() {
+        codeBackdrop.classList.remove('is-open');
+    }
+
+    codeBackdrop.querySelectorAll('[data-close-code]').forEach(b => b.addEventListener('click', closeCodeModal));
+    codeBackdrop.addEventListener('click', (e) => {
+        if (e.target === codeBackdrop) closeCodeModal();
+    });
+
+    function openCodeModal(code, wallet) {
+        const imgEl = codeBackdrop.querySelector('#code-modal-wallet-img');
+        const nameEl = codeBackdrop.querySelector('#code-modal-wallet-name');
+        const valEl = codeBackdrop.querySelector('#code-display-value');
+        const copyBtn = codeBackdrop.querySelector('#btn-copy-code-val');
+
+        imgEl.src = wallet === 'jaib' ? '/images/wallets/jaib-logo.png' : '/images/wallets/jawali-logo.png';
+        nameEl.textContent = wallet === 'jaib' ? 'محفظة جيب (Jaib)' : 'محفظة جوالي (Jawali)';
+        valEl.textContent = code;
+
+        copyBtn.textContent = 'نسخ الكود';
+        copyBtn.onclick = () => {
+            navigator.clipboard.writeText(code);
+            copyBtn.textContent = 'تم النسخ ✓';
+            setTimeout(() => { copyBtn.textContent = 'نسخ الكود'; }, 2000);
+        };
+
+        codeBackdrop.classList.add('is-open');
+    }
+
     function openHelpModal(wallet) {
         const titleEl = helpBackdrop.querySelector('#help-modal-title');
         const bodyEl = helpBackdrop.querySelector('#help-modal-content');
@@ -106,6 +173,7 @@
     function closeModal() {
         backdrop.classList.remove('is-open');
         closeHelpModal();
+        closeCodeModal();
     }
 
     backdrop.querySelector('[data-close-modal]').addEventListener('click', closeModal);
@@ -114,8 +182,14 @@
     });
 
     document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && backdrop.classList.contains('is-open')) {
-            closeModal();
+        if (e.key === 'Escape') {
+            if (codeBackdrop.classList.contains('is-open')) {
+                closeCodeModal();
+            } else if (helpBackdrop.classList.contains('is-open')) {
+                closeHelpModal();
+            } else if (backdrop.classList.contains('is-open')) {
+                closeModal();
+            }
         }
     });
 
@@ -339,9 +413,9 @@
                     <div class="wallet-form-group">
                         <label>كود الشراء التجريبي (رمز التحقق)</label>
                         <div class="wallet-input-row">
-                            <input type="text" id="sim-code" class="form-control" placeholder="أدخل كود الشراء" maxlength="10" required>
+                            <input type="text" id="sim-code" class="form-control" placeholder="أدخل كود الشراء أو الصقه هنا" maxlength="10" required>
                             <button type="button" class="wallet-otp-btn" id="btn-request-otp">
-                                إرسال كود للمحفظة
+                                الكود التجريبي المولد من داخل المحفظة
                             </button>
                         </div>
                         <div style="display:flex;justify-content:space-between;align-items:center;margin-top:0.4rem;flex-wrap:wrap;gap:.4rem;">
@@ -377,10 +451,10 @@
             });
         }
 
-        // طلب كود جديد
+        // طلب كود جديد وعرضه في نافذة منبثقة للنسخ
         otpBtn.addEventListener('click', async () => {
             otpBtn.disabled = true;
-            otpBtn.textContent = 'جارٍ الإنشاء...';
+            otpBtn.textContent = 'جارٍ التوليد...';
             statusMsg.innerHTML = '';
 
             try {
@@ -398,11 +472,11 @@
                 });
                 const data = await res.json();
                 if (res.ok) {
-                    codeInput.value = data.payment_code;
+                    // فتح النافذة المنبثقة من وسط الشاشة لعرض الكود وإمكانية نسخه
+                    openCodeModal(data.payment_code, selectedWallet);
                     statusMsg.innerHTML = `
                         <div class="payment-alert payment-alert-info">
-                            ${escapeHtml(data.message)} <br>
-                            الكود المولّد: <strong>${escapeHtml(data.payment_code)}</strong> (تم إدراجه وتوجيهه لمحاكاة رسائل الجوال).
+                            تم توليد كود الشراء التجريبي بنجاح عبر ${escapeHtml(selectedWallet === 'jaib' ? 'محفظة جيب' : 'محفظة جوالي')}. يرجى نسخه من النافذة المنبثقة ولصقه في حقل «كود الشراء» أدناه لإتمام الدفع.
                         </div>
                     `;
                 } else {
@@ -412,7 +486,7 @@
                 statusMsg.innerHTML = '<div class="payment-alert payment-alert-error">خطأ في الاتصال بالسيرفر.</div>';
             } finally {
                 otpBtn.disabled = false;
-                otpBtn.textContent = 'إرسال كود للمحفظة';
+                otpBtn.textContent = 'الكود التجريبي المولد من داخل المحفظة';
             }
         });
 

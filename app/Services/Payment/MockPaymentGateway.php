@@ -41,18 +41,28 @@ class MockPaymentGateway
 
         $charge = $this->charges->ensure($request);
         if (!$charge) {
+            $charge = RequestCharge::where('citizen_service_request_id', $request->id)->first();
+        }
+        if (!$charge) {
             // إنشاء الالتزام المالي إذا كان الطلب يحمل رسوماً
             if ($request->service_fee && $request->service_fee > 0) {
-                $charge = (new \App\Models\RequestCharge)->forceFill([
-                    'user_id' => $request->user_id,
-                    'government_service_id' => $request->government_service_id,
-                    'citizen_service_request_id' => $request->id,
-                    'amount' => $request->service_fee,
-                    'currency' => $request->service_currency ?? 'ريال يمني',
-                    'status' => 'due',
-                    'invoice_number' => (string) random_int(10000000, 99999999),
-                ]);
-                $charge->save();
+                try {
+                    $charge = (new RequestCharge)->forceFill([
+                        'user_id' => $request->user_id,
+                        'government_service_id' => $request->government_service_id,
+                        'citizen_service_request_id' => $request->id,
+                        'amount' => $request->service_fee,
+                        'currency' => $request->service_currency ?? 'ريال يمني',
+                        'status' => 'due',
+                        'invoice_number' => (string) random_int(10000000, 99999999),
+                    ]);
+                    $charge->save();
+                } catch (\Illuminate\Database\QueryException $e) {
+                    $charge = RequestCharge::where('citizen_service_request_id', $request->id)->first();
+                    if (!$charge) {
+                        throw $e;
+                    }
+                }
             }
         }
 

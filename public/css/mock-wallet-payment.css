@@ -220,21 +220,36 @@
 .wallet-input-row {
     display: flex;
     gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.wallet-input-row .form-control {
+    flex: 1 1 180px;
 }
 
 .wallet-otp-btn {
+    flex: 0 0 auto;
     white-space: nowrap;
     padding: 0.5rem 0.85rem;
-    font-size: 0.85rem;
+    font-size: 0.82rem;
     border-radius: 6px;
-    background: #e2e8f0;
-    border: 1px solid #cbd5e1;
+    background: #e0f2fe;
+    border: 1px solid #7dd3fc;
+    color: #0369a1;
     cursor: pointer;
     font-weight: 600;
+    transition: all 0.2s ease;
 }
 
 .wallet-otp-btn:hover:not(:disabled) {
-    background: #cbd5e1;
+    background: #bae6fd;
+    color: #0284c7;
+    border-color: #38bdf8;
+}
+
+.wallet-otp-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
 }
 
 /* حالات التنبيه والنتيجة */
