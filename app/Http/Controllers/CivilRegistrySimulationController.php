@@ -7,6 +7,8 @@ use App\Services\MockCivilRegistry;
 use App\Services\Oversight\AuditTrail;
 use App\Services\Registration\MockCivilSystems;
 use App\Services\Registration\MockPortraits;
+use App\Services\Registration\CivilRecordWordExport;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -65,6 +67,29 @@ class CivilRegistrySimulationController extends Controller
         ]);
     }
 
+    public function export(Request $request, int $person, MockCivilRegistry $registry, MockPortraits $portraits, CivilRecordWordExport $word)
+    {
+        abort_unless(LocalCivilRegistryProvider::enabled() && MockCivilSystems::enabled(), 404);
+        abort_unless(LocalCivilRegistryProvider::canSimulate($request->user()), 403);
+        $record = $registry->simulationRecord($person);
+        abort_unless($record, 404);
+        $accountFields = $request->user()->role === 'admin';
+        $account = $accountFields ? User::where('mock_person_id', $person)->where('role', 'citizen')
+            ->first(['username', 'email', 'phone']) : null;
+        $portraitRecord = DB::table('mock_civil_persons')->find($person);
+        abort_unless($portraitRecord, 404);
+        $image = $portraits->viewableImage($portraitRecord);
+        $bytes = $word->build($record, $image, $accountFields, $account);
+        app(AuditTrail::class)->record('mock_civil_registry.export_docx', 'mock_civil_person', $person, $request->user());
+
+        return response($bytes, 200, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            'Content-Disposition' => 'attachment; filename="citizen-'.$person.'.docx"',
+            'Cache-Control' => 'no-store, private',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
     private function findRecord(string $input, bool $suggest, MockCivilRegistry $registry, LocalCivilRegistryProvider $provider): array
     {
         $term = preg_replace('/\s+/u', ' ', trim($input));
@@ -85,6 +110,7 @@ class CivilRegistrySimulationController extends Controller
         if ($records->isNotEmpty()) {
             return ['outcome' => 'match', 'civil_records' => $records->map(fn ($record) => $record + [
                 'portrait_url' => route('integrations.civil-registry-demo.portrait', $record['person']->id, false),
+                'export_url' => route('integrations.civil-registry-demo.export', $record['person']->id, false),
             ])];
         }
 

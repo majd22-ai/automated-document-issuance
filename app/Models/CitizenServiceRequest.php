@@ -132,9 +132,14 @@ class CitizenServiceRequest extends Model
                     $securityPending = $form->attestation?->security_required && $form->attestation->security_status === 'pending';
                     $form->forceFill(['status' => $securityPending ? 'pending_security_review' : 'pending_fingerprint_attendance',
                         'version' => $form->version + 1])->save();
-                    app(\App\Services\Identity\IdentityJourney::class)->notify($citizen, $locked, 'invoice:'.$charge->id, 'قبول مبدئي وفاتورة رسوم الهوية',
+                    $firstIssue = $locked->service_code === 'identity-first-issue' && $charge->status === 'due';
+                    app(\App\Services\Identity\IdentityJourney::class)->notify($citizen, $locked, 'invoice:'.$charge->id,
+                        $firstIssue ? 'تم قبول طلب إصدار البطاقة الشخصية' : 'قبول مبدئي وفاتورة رسوم الهوية',
+                        $firstIssue ? 'يرجى دفع رسوم الخدمة عبر الرقم '.$charge->invoice_number.' من أقرب مكتب بريد. للدفع داخل المنصة، افتح مكتب البريد التجريبي من المحاكاة والأنظمة المتكاملة.'
+                        :
                         'قُبل طلبك مبدئيًا. الفاتورة '.$charge->invoice_number.' بقيمة '.$charge->amount.' '.$charge->currency
-                        .($charge->status === 'due' ? '. افتح مكتب البريد التجريبي وسدد الفاتورة لعرض موعد الحضور.' : '. تابع موعد الحضور من صفحة الطلب.'));
+                        .($charge->status === 'due' ? '. افتح مكتب البريد التجريبي وسدد الفاتورة لعرض موعد الحضور.' : '. تابع موعد الحضور من الإشعارات.'),
+                        $firstIssue ? 'identity_first_issue_invoice' : ($locked->service_code === 'identity-first-issue' ? 'identity_first_issue_paid' : 'request_activity'));
                 }
                 $decision = $actions->save($locked, $actor, $action, $current->value, $visibleReason, $context, $report?->toArray(),
                     $next === ServiceRequestStatus::Accepted && \App\Services\Identity\IdentityJourney::applies($locked) ? ['initial_identity_review_version' => 1] : []);

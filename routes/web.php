@@ -27,6 +27,8 @@ use App\Http\Controllers\LocalPasswordRecoveryController;
 use App\Http\Controllers\NeighborhoodAttestationController;
 use App\Http\Controllers\NeighborhoodOfficialController;
 use App\Http\Controllers\OperationalReportController;
+use App\Http\Controllers\AdminMockPaymentController;
+use App\Http\Controllers\MockWalletPaymentController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RegistrationController;
 use App\Http\Controllers\RequestOperationsController;
@@ -65,6 +67,9 @@ Route::get('/integrations/civil-registry-demo', [CivilRegistrySimulationControll
 Route::get('/integrations/civil-registry-demo/{person}/portrait', [CivilRegistrySimulationController::class, 'portrait'])
     ->middleware(['auth', 'role:admin,employee', 'throttle:60,1'])->whereNumber('person')
     ->name('integrations.civil-registry-demo.portrait');
+Route::get('/integrations/civil-registry-demo/{person}/export', [CivilRegistrySimulationController::class, 'export'])
+    ->middleware(['auth', 'role:admin,employee', 'throttle:30,1'])->whereNumber('person')
+    ->name('integrations.civil-registry-demo.export');
 
 Route::middleware(['demo.registry.audit', 'role:employee'])
     ->prefix('employee/demo-civil-registry')->name('employee.demo-civil-registry.')
@@ -378,6 +383,11 @@ Route::middleware(['auth', 'role:citizen'])
 
         Route::get('/payments', [RequestOperationsController::class, 'payments'])->name('payments.index');
 
+        // مسارات محاكاة الدفع عبر المحافظ الإلكترونية
+        Route::get('/applications/{application}/payment-details', [MockWalletPaymentController::class, 'details'])->name('applications.payment-details');
+        Route::post('/applications/{application}/payment-otp', [MockWalletPaymentController::class, 'requestOtp'])->name('applications.payment-otp');
+        Route::post('/applications/{application}/payment-verify', [MockWalletPaymentController::class, 'verifyPayment'])->name('applications.payment-verify');
+
     });
 
 // =====================================================
@@ -414,6 +424,11 @@ Route::middleware(['auth', 'role:employee'])
         Route::post('/applications/{id}/charges', [RequestOperationsController::class, 'charge'])->name('applications.charges.store');
         Route::post('/applications/{id}/payments', [RequestOperationsController::class, 'payment'])->name('applications.payments.store');
         Route::get('/payments', [RequestOperationsController::class, 'payments'])->name('payments.index');
+
+        // مسارات محاكاة الدفع عبر المحافظ الإلكترونية
+        Route::get('/applications/{application}/payment-details', [MockWalletPaymentController::class, 'details'])->name('applications.payment-details');
+        Route::post('/applications/{application}/payment-otp', [MockWalletPaymentController::class, 'requestOtp'])->name('applications.payment-otp');
+        Route::post('/applications/{application}/payment-verify', [MockWalletPaymentController::class, 'verifyPayment'])->name('applications.payment-verify');
         Route::get('/attachments', [CitizenAttachmentController::class, 'employeeIndex'])->name('attachments.index');
         Route::patch('/attachments/{attachment}/review', [CitizenAttachmentController::class, 'review'])->name('attachments.review');
 
@@ -510,6 +525,9 @@ Route::middleware(['auth', 'role:admin'])
 
         Route::get('/audit-logs', [OperationalReportController::class, 'audit'])->name('audit-logs.index');
         Route::get('/audit-logs/export', [OperationalReportController::class, 'exportAudit'])->middleware('throttle:6,1')->name('audit-logs.export');
+
+        // إدارة عمليات الدفع والمحافظ الإلكترونية التجريبية
+        Route::get('/mock-payments', [AdminMockPaymentController::class, 'index'])->name('mock-payments.index');
 
     });
 

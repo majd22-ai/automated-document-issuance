@@ -1,0 +1,285 @@
+/* ============================================================
+   نظام الدفع والمحافظ الإلكترونية (Mock Wallet Payment Modal)
+   ============================================================ */
+
+.payment-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.65);
+    backdrop-filter: blur(4px);
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.25s ease, visibility 0.25s ease;
+}
+
+.payment-modal-backdrop.is-open {
+    opacity: 1;
+    visibility: visible;
+}
+
+.payment-modal-dialog {
+    background: #ffffff;
+    border-radius: 12px;
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+    width: 100%;
+    max-width: 540px;
+    border: 1px solid #e2e8f0;
+    transform: translateY(12px) scale(0.98);
+    transition: transform 0.25s ease;
+    overflow: hidden;
+    direction: rtl;
+    text-align: right;
+    font-family: inherit;
+}
+
+.payment-modal-backdrop.is-open .payment-modal-dialog {
+    transform: translateY(0) scale(1);
+}
+
+.payment-modal-header {
+    background: #f8fafc;
+    border-bottom: 1px solid #e2e8f0;
+    padding: 1.25rem 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.payment-modal-title {
+    margin: 0;
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: #1e293b;
+}
+
+.payment-modal-close {
+    background: transparent;
+    border: none;
+    font-size: 1.25rem;
+    color: #64748b;
+    cursor: pointer;
+    padding: 0.25rem 0.5rem;
+    border-radius: 6px;
+    line-height: 1;
+}
+
+.payment-modal-close:hover {
+    background: #e2e8f0;
+    color: #0f172a;
+}
+
+.payment-modal-body {
+    padding: 1.5rem;
+    max-height: calc(85vh - 120px);
+    overflow-y: auto;
+}
+
+/* بطاقة رقم السداد للبريد */
+.payment-postal-box {
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 1.25rem;
+    margin-block: 1rem;
+    text-align: center;
+}
+
+.payment-number-display {
+    font-family: monospace;
+    font-size: 1.45rem;
+    font-weight: 700;
+    color: #0f172a;
+    letter-spacing: 2px;
+    margin: 0.5rem 0;
+    direction: ltr;
+    display: inline-block;
+}
+
+.payment-copy-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.35rem 0.75rem;
+    font-size: 0.8rem;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    cursor: pointer;
+    margin-inline-start: 0.5rem;
+}
+
+.payment-copy-btn:hover {
+    background: #f8fafc;
+}
+
+/* شبكة اختيار المحافظ */
+.wallet-selection-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-block: 1.25rem;
+}
+
+.wallet-card-option {
+    border: 2px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 1.25rem 1rem;
+    text-align: center;
+    cursor: pointer;
+    background: #ffffff;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.wallet-card-option:hover {
+    border-color: #0284c7;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+}
+
+.wallet-card-option.is-active {
+    border-color: #0284c7;
+    background: #f0f9ff;
+}
+
+.wallet-logo-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 60px;
+    height: 60px;
+    border-radius: 12px;
+    margin-bottom: 0.5rem;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    padding: 6px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.wallet-logo-img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+}
+
+/* شاشة المحفظة والمحاكاة */
+.wallet-simulator-panel {
+    border-radius: 8px;
+    padding: 1.25rem;
+    margin-block: 1rem;
+    border: 1px solid #cbd5e1;
+    background: #fafafa;
+}
+
+.wallet-sim-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 0.75rem;
+    margin-bottom: 1rem;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.wallet-sim-badge {
+    font-size: 0.75rem;
+    padding: 0.2rem 0.5rem;
+    background: #fef08a;
+    color: #854d0e;
+    border-radius: 4px;
+    font-weight: 600;
+}
+
+.wallet-amount-callout {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    padding: 0.85rem 1rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+    font-weight: 600;
+}
+
+.wallet-form-group {
+    margin-bottom: 1rem;
+}
+
+.wallet-form-group label {
+    display: block;
+    margin-bottom: 0.35rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #334155;
+}
+
+.wallet-input-row {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.wallet-otp-btn {
+    white-space: nowrap;
+    padding: 0.5rem 0.85rem;
+    font-size: 0.85rem;
+    border-radius: 6px;
+    background: #e2e8f0;
+    border: 1px solid #cbd5e1;
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.wallet-otp-btn:hover:not(:disabled) {
+    background: #cbd5e1;
+}
+
+/* حالات التنبيه والنتيجة */
+.payment-alert {
+    padding: 0.85rem 1rem;
+    border-radius: 6px;
+    font-size: 0.88rem;
+    line-height: 1.6;
+    margin-block: 0.75rem;
+}
+
+.payment-alert-success {
+    background: #dcfce7;
+    border: 1px solid #86efac;
+    color: #166534;
+}
+
+.payment-alert-error {
+    background: #fee2e2;
+    border: 1px solid #fca5a5;
+    color: #991b1b;
+}
+
+.payment-alert-info {
+    background: #e0f2fe;
+    border: 1px solid #7dd3fc;
+    color: #0369a1;
+}
+
+.payment-receipt-box {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 1.25rem;
+    margin-top: 1rem;
+}
+
+.payment-receipt-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 0.35rem 0;
+    font-size: 0.88rem;
+    border-bottom: 1px dashed #e2e8f0;
+}
+
+.payment-receipt-row:last-child {
+    border-bottom: none;
+}

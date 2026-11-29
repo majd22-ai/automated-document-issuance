@@ -20,7 +20,7 @@ class CitizenUpdates
             $record->result === 'conflict' ? 'تحتاج بيانات ربط الهوية إلى مراجعة لدى الجهة المختصة. لم تُدمج حسابات ولم تعتمد الهوية.' : 'تم تفعيل حسابك إلى منصة الإصدار الآلي بنجاح. '.$citizen->accountStatusLabel().'. راجع صفحة حالة الحساب.', $record->citizen_service_request_id);
     }
 
-    private function notify(User $citizen, string $key, string $kind, string $title, string $body, ?int $request = null, ?int $document = null, bool $email = false): void
+    public function notify(User $citizen, string $key, string $kind, string $title, string $body, ?int $request = null, ?int $document = null, bool $email = false): void
     {
         if (! $citizen->is_active || $citizen->role !== 'citizen') {
             return;
@@ -42,6 +42,10 @@ class CitizenUpdates
 
     public function review(ReviewDecision $decision): void
     {
+        if ($decision->action === 'accept' && $decision->application->service_code === 'identity-first-issue'
+            && \App\Services\Identity\IdentityJourney::applies($decision->application)) {
+            return;
+        }
         $titles = ['start' => 'بدأت مراجعة طلبك', 'return' => 'طلبك يحتاج إلى استكمال', 'resubmit' => 'أعيد تقديم طلبك', 'accept' => 'تم قبول طلبك بعد المراجعة', 'reject' => 'تم رفض طلبك', 'approve' => 'تم اعتماد طلبك', 'completed' => 'اكتمل طلبك'];
         if (! isset($titles[$decision->action])) {
             return;

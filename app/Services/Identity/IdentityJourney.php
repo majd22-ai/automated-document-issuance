@@ -108,9 +108,9 @@ class IdentityJourney
             $reasons ? implode(' ', $reasons) : 'اكتملت أدلة الزيارة والسداد.', mandatory: $final)];
     }
 
-    public function notify(User $recipient, CitizenServiceRequest $request, string $key, string $title, string $body): void
+    public function notify(User $recipient, CitizenServiceRequest $request, string $key, string $title, string $body, string $kind = 'request_activity'): void
     {
-        $recipient->notifyNow(new CitizenActivity('identity-journey:'.$key, ['kind' => 'request_activity', 'title' => $title, 'body' => $body,
+        $recipient->notifyNow(new CitizenActivity('identity-journey:'.$key, ['kind' => $kind, 'title' => $title, 'body' => $body,
             'request_reference' => $request->reference, 'occurred_at' => now()->toIso8601String()], $request->id));
     }
 

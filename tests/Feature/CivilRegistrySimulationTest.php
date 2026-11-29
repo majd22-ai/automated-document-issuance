@@ -94,8 +94,12 @@ class CivilRegistrySimulationTest extends TestCase
         $photo = UploadedFile::fake()->image('lookup.jpg', 600, 600);
         Storage::disk('attachments')->put('mock-registry/portraits/lookup-fixture.jpg', file_get_contents($photo->getPathname()));
         $portraitUrl = route('integrations.civil-registry-demo.portrait', $person, false);
+        $exportUrl = route('integrations.civil-registry-demo.export', $person, false);
         $employee = $this->staff('employee');
-        User::factory()->create(['mock_person_id' => $person]);
+        $account = User::factory()->create([
+            'mock_person_id' => $person, 'username' => 'export-citizen',
+            'email' => 'export@example.test', 'phone' => '+967770012345',
+        ]);
         $url = '/integrations/civil-registry-demo';
         $this->actingAs($employee)->get('/employee/dashboard')->assertOk()
             ->assertSee('name="query"', false)->assertSee('data-civil-suggestions', false);
@@ -107,16 +111,59 @@ class CivilRegistrySimulationTest extends TestCase
                 ->assertJsonPath('civil_records.0.birth.number', 'MOCK-BIRTH-TEST')
                 ->assertJsonPath('civil_records.0.person.national_id', '99010000901')
                 ->assertJsonPath('civil_records.0.portrait_url', $portraitUrl)
+                ->assertJsonPath('civil_records.0.export_url', $exportUrl)
                 ->assertJsonMissingPath('civil_records.0.person.linked')
                 ->assertJsonMissingPath('civil_records.0.requests')
                 ->assertDontSee('private-not-for-lookup.jpg');
         }
         $this->get($portraitUrl)->assertOk()->assertHeader('Content-Type', 'image/jpeg');
+        $staffFile = $this->get($exportUrl)->assertOk()
+            ->assertHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document')
+            ->assertHeader('Cache-Control', 'no-store, private');
+        [$staffXml, $staffPhoto] = $this->readWordExport($staffFile->getContent());
+        $this->assertStringContainsString('MOCK-BIRTH-TEST', $staffXml);
+        $this->assertStringNotContainsString($account->username, $staffXml);
+        $this->assertStringNotContainsString($account->email, $staffXml);
+        $this->assertStringNotContainsString($account->phone, $staffXml);
+        $this->assertSame(file_get_contents($photo->getPathname()), $staffPhoto);
+        $this->assertDatabaseHas('audit_events', [
+            'event' => 'mock_civil_registry.export_docx', 'subject_id' => (string) $person, 'actor_id' => $employee->id,
+        ]);
+        [$adminXml, $adminPhoto] = $this->readWordExport($this->actingAs($this->staff())->get($exportUrl)->assertOk()->getContent());
+        $this->assertStringContainsString($account->username, $adminXml);
+        $this->assertStringContainsString($account->email, $adminXml);
+        $this->assertStringContainsString($account->phone, $adminXml);
+        $this->assertSame($staffPhoto, $adminPhoto);
         Storage::disk('attachments')->delete('mock-registry/portraits/lookup-fixture.jpg');
         $this->get($portraitUrl)->assertNotFound();
+        [$missingXml, $missingPhoto] = $this->readWordExport($this->get($exportUrl)->assertOk()->getContent());
+        $this->assertStringContainsString('الصورة الشخصية — لا يوجد', $missingXml);
+        $this->assertFalse($missingPhoto);
+        $this->actingAs($account)->get($exportUrl)->assertForbidden();
         $this->actingAs(User::factory()->create(['role' => 'employee']))
             ->postJson($url, ['query' => '99010000901'])->assertForbidden();
         $this->get($portraitUrl)->assertForbidden();
+        $this->get($exportUrl)->assertForbidden();
+    }
+
+    private function readWordExport(string $content): array
+    {
+        $path = tempnam(sys_get_temp_dir(), 'word-test-');
+        file_put_contents($path, $content);
+        try {
+            $zip = new \ZipArchive;
+            $this->assertTrue($zip->open($path));
+            try {
+                $document = $zip->getFromName('word/document.xml');
+                $this->assertInstanceOf(\SimpleXMLElement::class, simplexml_load_string($document));
+
+                return [$document, $zip->getFromName('word/media/portrait.jpg')];
+            } finally {
+                $zip->close();
+            }
+        } finally {
+            unlink($path);
+        }
     }
 
     public function test_production_refuses_even_when_flag_enabled(): void

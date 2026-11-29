@@ -11,6 +11,7 @@
       ['صلاحيات الخدمات','admin.review-permissions.index','admin.review-permissions.*'],
       ['الخدمات والمتطلبات','admin.services.index','admin.services.*'],
       ['التقارير والإحصاءات','admin.reports.index','admin.reports.*'],
+      ['عمليات الدفع التجريبية','admin.mock-payments.index','admin.mock-payments.*'],
       ['سجل العمليات','admin.audit-logs.index','admin.audit-logs.*'],
     ];
   } else {

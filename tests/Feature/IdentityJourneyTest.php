@@ -194,7 +194,10 @@ class IdentityJourneyTest extends TestCase
         $this->assertSame($accept['visit_center'], $slot->center);
         $charge = $request->charge()->sole();
         $page = route('citizen.applications.show', $request->id);
-        $this->actingAs($owner)->get($page)->assertOk()->assertDontSee($slot->center)->assertSee('مكتب البريد التجريبي');
+        $inbox = route('citizen.notifications.index');
+        $this->assertMatchesRegularExpression('/^[0-9]{8}$/', $charge->invoice_number);
+        $this->actingAs($owner)->get($page)->assertRedirect($inbox);
+        $this->get($inbox)->assertOk()->assertDontSee($slot->center)->assertSee($charge->invoice_number);
         $payment = ['invoice' => $charge->invoice_number, 'operation_token' => (string) Str::uuid()];
         $this->actingAs(User::factory()->create())->postJson(route('citizen.demo-postal.pay'), $payment)->assertUnprocessable();
         $this->actingAs($owner)->postJson(route('citizen.demo-postal.pay'), $payment)->assertOk()
@@ -205,11 +208,15 @@ class IdentityJourneyTest extends TestCase
         $this->get($panelUrl)->assertOk()->assertSee('data-ops-view="citizen-postal"', false)
             ->assertSee('سند الدفع التجريبي')->assertDontSee($slot->center);
         $notice = $owner->notifications()->where('data->title', 'تم دفع رسوم إصدار بطاقة شخصية')->sole();
-        $this->assertStringContainsString($owner->name, $notice->data['body']);
-        $this->assertStringContainsString($slot->center, $notice->data['body']);
+        $this->assertStringNotContainsString($slot->center, $notice->data['body']);
         $this->postJson(route('citizen.demo-postal.pay'), $payment)->assertOk();
         $this->assertDatabaseCount('postal_collections', 1);
-        $this->get($page)->assertOk()->assertSee($slot->center);
+        $this->get($page)->assertRedirect($inbox);
+        $visitUrl = route('citizen.notifications.index', ['visit' => $notice->id]);
+        $this->post(route('citizen.notifications.open', $notice->id))->assertRedirect($visitUrl);
+        $this->get($visitUrl)->assertOk()->assertSee($slot->center)->assertSee('identity-visit-details')
+            ->assertSee('أجرِ فحص الدم داخل المصلحة')->assertSee('بصمات الأصابع والوجه');
+        $this->actingAs(User::factory()->create())->get($visitUrl)->assertNotFound();
         $this->travelTo($slot->starts_at->addMinute());
         app(FingerprintService::class)->securityPaper($staff, $form->fresh(), [
             'version' => $form->fresh()->version, 'evidence_reference' => 'DEMO-SECURITY',
@@ -469,7 +476,8 @@ class IdentityJourneyTest extends TestCase
     {
         [$owner, $staff, , $request] = $this->acceptAndPay();
         $this->actingAs($staff)->get(route('employee.applications.review', $request->id))->assertOk()->assertSee('ملف معاملة الهوية')->assertSee($request->charge->invoice_number)->assertDontSee('citizen-files/');
-        $this->actingAs($owner)->get(route('citizen.applications.show', $request->id))->assertOk()->assertSee($request->charge->invoice_number)->assertDontSee('citizen-files/');
+        $this->actingAs($owner)->get(route('citizen.applications.show', $request->id))->assertRedirect(route('citizen.notifications.index'));
+        $this->get(route('citizen.notifications.index'))->assertOk()->assertSee($request->charge->invoice_number)->assertDontSee('citizen-files/');
     }
 
     public function test_disabled_collector_cannot_confirm_cash(): void

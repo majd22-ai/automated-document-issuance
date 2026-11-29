@@ -4,11 +4,14 @@
 @if($identityInvoice)<p>الفاتورة <bdi>{{ $identityInvoice->invoice_number }}</bdi> — {{ $identityInvoice->amount }} {{ $identityInvoice->currency }} — {{ $identityInvoice->statusLabel() }}</p>
 @if($identityInvoice->postalCollection)<p>سند البريد <bdi>{{ $identityInvoice->postalCollection->receipt_reference }}</bdi></p>
 @elseif($identityInvoice->status==='due')
-    @if(auth()->user()->role === 'citizen' && $application->service_code === 'identity-first-issue' && \App\Services\Postal\PostalCollections::citizenSimulationEnabled())
-        <a class="btn btn-primary" href="{{ route('citizen.demo-postal.show', ['invoice' => $identityInvoice->invoice_number]) }}"
-           data-ops-open="citizen-postal" data-ops-postal-invoice="{{ $identityInvoice->invoice_number }}"
-           aria-controls="operations-tools">الدفع في مكتب البريد التجريبي</a>
-    @else<p>تُستكمل إجراءات الحضور بعد تأكيد السداد البريدي.</p>@endif
+    <div style="display:flex;gap:.6rem;flex-wrap:wrap;align-items:center;margin-block:.75rem">
+        <button type="button" class="btn btn-primary" data-open-payment-modal="{{ $application->id }}">تفاصيل الدفع والمحفظة</button>
+        @if(auth()->user()->role === 'citizen' && $application->service_code === 'identity-first-issue' && \App\Services\Postal\PostalCollections::citizenSimulationEnabled())
+            <a class="btn btn-outline" href="{{ route('citizen.demo-postal.show', ['invoice' => $identityInvoice->invoice_number]) }}"
+               data-ops-open="citizen-postal" data-ops-postal-invoice="{{ $identityInvoice->invoice_number }}"
+               aria-controls="operations-tools">الدفع في مكتب البريد التجريبي</a>
+        @endif
+    </div>
 @endif
 @else<p>تصدر الفاتورة عند القبول المبدئي للطلب.</p>@endif
 @if(auth()->user()->role !== 'citizen' || app(\App\Services\Identity\IdentityJourney::class)->paid($application))

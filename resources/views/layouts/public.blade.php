@@ -39,7 +39,11 @@
   <script src="{{ asset('js/portal-theme.js') }}?v={{ filemtime(public_path('js/portal-theme.js')) }}"
           defer></script>
 
-  @auth<link rel="stylesheet" href="{{ asset('css/notification-toast.css') }}?v={{ filemtime(public_path('css/notification-toast.css')) }}">@endauth
+  @auth
+    <link rel="stylesheet" href="{{ asset('css/notification-toast.css') }}?v={{ filemtime(public_path('css/notification-toast.css')) }}">
+    <link rel="stylesheet" href="{{ asset('css/mock-wallet-payment.css') }}?v={{ filemtime(public_path('css/mock-wallet-payment.css')) }}">
+    <script src="{{ asset('js/mock-wallet-payment.js') }}?v={{ filemtime(public_path('js/mock-wallet-payment.js')) }}" defer></script>
+  @endauth
   @stack('styles')
   @if($operationsWorkspace || request()->routeIs('citizen.dashboard'))
   <link rel="stylesheet" href="{{ asset('css/operations-workspace.css') }}?v={{ filemtime(public_path('css/operations-workspace.css')) }}">
@@ -138,7 +142,7 @@
   @include('components.public-footer')
 
   @stack('scripts')
-  @if($operationsWorkspace && auth()->user()->role === 'admin')
+  @if($operationsWorkspace)
     <script src="{{ asset('js/portrait-copy.js') }}?v={{ filemtime(public_path('js/portrait-copy.js')) }}" defer></script>
   @endif
   @if($operationsWorkspace)<script src="{{ asset('js/operations-workspace.js') }}?v={{ filemtime(public_path('js/operations-workspace.js')) }}" defer></script>@endif

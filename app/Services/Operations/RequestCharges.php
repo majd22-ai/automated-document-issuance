@@ -45,9 +45,19 @@ class RequestCharges
                 throw ValidationException::withMessages(['charge' => 'بيانات رسم الطلب التاريخية غير مكتملة؛ لا يمكن افتراض رسوم.']);
             }
             $charge = (new RequestCharge)->forceFill(['user_id' => $application->user_id, 'government_service_id' => $application->government_service_id, 'citizen_service_request_id' => $application->id, 'amount' => $amount, 'currency' => $application->service_currency, 'status' => $amount === '0.00' ? 'not_required' : 'due', 'source_reference' => $application->service_snapshot['source_reference'] ?? null]);
-            if ($journey) { $charge->forceFill(['invoice_number' => 'INV-'.\Illuminate\Support\Str::ulid()]); }
+            if ($journey) {
+                $invoice = 'INV-'.\Illuminate\Support\Str::ulid();
+                if ($application->service_code === 'identity-first-issue') {
+                    do {
+                        $invoice = (string) random_int(10000000, 99999999);
+                    } while (RequestCharge::where('invoice_number', $invoice)->exists());
+                }
+                $charge->forceFill(['invoice_number' => $invoice]);
+            }
             $charge->save();
-            app(CitizenUpdates::class)->charge($charge);
+            if (! ($journey && $application->service_code === 'identity-first-issue')) {
+                app(CitizenUpdates::class)->charge($charge);
+            }
 
             return $charge;
         });

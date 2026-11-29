@@ -26,8 +26,13 @@ class CitizenDemoPostalController extends Controller
     {
         $this->authorizeSimulation($request);
         $data = $request->validate(['invoice' => ['required', 'string', 'max:50'], 'operation_token' => ['required', 'uuid'], 'amount' => ['missing']]);
+        $invoice = str_replace(
+            preg_split('//u', '٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹', -1, PREG_SPLIT_NO_EMPTY),
+            str_split('01234567890123456789'),
+            strtoupper(trim($data['invoice']))
+        );
         $charge = RequestCharge::where('user_id', $request->user()->id)
-            ->where('invoice_number', strtoupper(trim($data['invoice'])))
+            ->where('invoice_number', $invoice)
             ->whereHas('application', fn ($query) => $query->where('service_code', 'identity-first-issue'))->first();
         if (! $charge || ! IdentityJourney::applies($charge->application)) {
             throw ValidationException::withMessages(['invoice' => 'أدخل رقم فاتورة إصدار بطاقة مرتبط بحسابك.']);

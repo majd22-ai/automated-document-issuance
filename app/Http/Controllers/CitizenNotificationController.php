@@ -7,13 +7,31 @@ use Illuminate\Support\Facades\Gate;
 
 class CitizenNotificationController extends Controller
 {
+    private function isVisitNotice($notification): bool
+    {
+        return ($notification->data['kind'] ?? null) === 'identity_first_issue_paid'
+            || in_array($notification->data['title'] ?? null, ['تم دفع رسوم إصدار بطاقة شخصية', 'تم قبول طلبك وتأكيد السداد'], true);
+    }
+
     public function index(Request $request)
     {
-        $filters = $request->validate(['read' => ['nullable', 'in:read,unread'], 'page' => ['sometimes', 'integer', 'min:1']]);
+        $filters = $request->validate(['read' => ['nullable', 'in:read,unread'], 'page' => ['sometimes', 'integer', 'min:1'],
+            'visit' => ['sometimes', 'uuid']]);
         $notifications = $request->user()->notifications()->when(($filters['read'] ?? null) === 'read', fn ($q) => $q->whereNotNull('read_at'))->when(($filters['read'] ?? null) === 'unread', fn ($q) => $q->whereNull('read_at'))->latest('created_at')->latest('id')->paginate(20)->withQueryString();
         $unread = $request->user()->unreadNotifications()->count();
 
-        return response()->view('citizen.notifications.index', compact('notifications', 'unread'))->header('Cache-Control', 'no-store, private');
+        $visit = null;
+        $visitApplication = null;
+        if (isset($filters['visit'])) {
+            $notice = $request->user()->notifications()->findOrFail($filters['visit']);
+            abort_unless($notice->request_id && $this->isVisitNotice($notice), 404);
+            $visitApplication = $request->user()->serviceRequests()->where('service_code', 'identity-first-issue')->findOrFail($notice->request_id);
+            abort_unless(app(\App\Services\Identity\IdentityJourney::class)->paid($visitApplication), 404);
+            $visit = $visitApplication->appointments()->whereIn('status', ['booked', 'confirmed', 'completed'])
+                ->with('slot')->latest('id')->first()?->slot;
+        }
+
+        return response()->view('citizen.notifications.index', compact('notifications', 'unread', 'visit', 'visitApplication'))->header('Cache-Control', 'no-store, private');
     }
 
     public function read(Request $request, string $id)
@@ -71,6 +89,24 @@ class CitizenNotificationController extends Controller
         $document = $notification->document_id ? $request->user()->documents()->findOrFail($notification->document_id) : null;
         if ($application) {
             Gate::authorize('track', $application);
+            if ($application->service_code === 'identity-first-issue' && \App\Services\Identity\IdentityJourney::applies($application)) {
+                if ($this->isVisitNotice($notification) && app(\App\Services\Identity\IdentityJourney::class)->paid($application)) {
+                    $notification->markAsRead();
+
+                    return redirect()->route('citizen.notifications.index', ['visit' => $notification->id]);
+                }
+                if (($notification->data['kind'] ?? null) === 'identity_first_issue_invoice' && $application->charge?->status === 'due'
+                    && \App\Services\Postal\PostalCollections::citizenSimulationEnabled()) {
+                    $notification->markAsRead();
+
+                    return redirect()->route('citizen.demo-postal.show', ['invoice' => $application->charge->invoice_number]);
+                }
+                if ($application->status === 'requires_correction' && ! $document) {
+                    $notification->markAsRead();
+
+                    return redirect()->route('citizen.identity-card.show', $application->identityCardForm);
+                }
+            }
         }
         if ($document) {
             Gate::authorize('view', $document);

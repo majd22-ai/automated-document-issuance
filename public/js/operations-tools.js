@@ -350,7 +350,7 @@
       node.textContent = value;
       return node;
     };
-    for (const { person, birth, card, portrait_url, members = [], civilDocuments = [] } of records) {
+    for (const { person, birth, card, portrait_url, export_url, members = [], civilDocuments = [] } of records) {
       const article = document.createElement('article');
       article.className = 'card ops-card';
       const details = document.createElement('dl');
@@ -364,14 +364,24 @@
         details.append(element('dt', label), element('dd', value || 'غير مسجل'));
       }
       article.append(element('h3', person.name));
+      const portraitRow = document.createElement('div');
+      portraitRow.className = 'operations-civil-portrait-row';
       if (portrait_url) {
         const portrait = document.createElement('img');
         portrait.className = 'operations-civil-portrait';
         portrait.alt = 'صورة السجل التجريبي لـ ' + person.name;
         portrait.addEventListener('error', () => portrait.replaceWith(element('p', 'صورة السجل التجريبي غير متوفرة.')));
+        portraitRow.append(portrait);
         portrait.src = portrait_url;
-        article.append(portrait);
       }
+      if (export_url) {
+        const exportLink = element('a', 'تصدير البيانات');
+        exportLink.className = 'btn btn-outline';
+        exportLink.href = export_url;
+        exportLink.download = '';
+        portraitRow.append(exportLink);
+      }
+      article.append(portraitRow);
       article.append(details);
       for (const [label, items] of [
         ['أفراد الأسرة', members.map(member => [member.name, roles[member.family_role]].filter(Boolean).join(' · '))],
@@ -640,7 +650,7 @@
   });
   content.addEventListener('click', event => {
     const link = event.target.closest('a[href]');
-    if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
+    if (!link || link.hasAttribute('download') || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
     const target = new URL(link.href, location.origin);
     if (target.origin !== base.origin || (target.pathname !== base.pathname && !target.pathname.startsWith(base.pathname + '/'))) return;
     event.preventDefault();

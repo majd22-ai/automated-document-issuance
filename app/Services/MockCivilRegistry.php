@@ -71,6 +71,13 @@ class MockCivilRegistry
             ->select('person.name')->distinct()->orderBy('person.name')->pluck('person.name');
     }
 
+    public function simulationRecord(int $id): ?array
+    {
+        $person = $this->civilPeopleQuery()->where('person.id', $id)->first();
+
+        return $person ? $this->civilProfile($person) : null;
+    }
+
     private function matchName(Builder $query, string $name, bool $exact = false): Builder
     {
         $name = strtr($name, self::NAME_REPLACEMENTS);

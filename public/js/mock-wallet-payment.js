@@ -1,0 +1,457 @@
+/**
+ * mock-wallet-payment.js
+ * نظام محاكاة تفاصيل الطلب والدفع المدمج عبر النوافذ المنبثقة
+ */
+(() => {
+    'use strict';
+
+    let currentAppId = null;
+    let paymentData = null;
+    let selectedWallet = 'jaib';
+
+    const backdrop = document.createElement('div');
+    backdrop.className = 'payment-modal-backdrop';
+    backdrop.id = 'mock-payment-backdrop';
+    backdrop.innerHTML = `
+        <div class="payment-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="pay-modal-title" style="max-width:620px;">
+            <div class="payment-modal-header">
+                <h3 class="payment-modal-title" id="pay-modal-title">تفاصيل ومتابعة الطلب</h3>
+                <button type="button" class="payment-modal-close" data-close-modal aria-label="إغلاق">✕</button>
+            </div>
+            <div class="payment-modal-body" id="pay-modal-content">
+                <div style="text-align:center;padding:2rem;">جارٍ تحميل تفاصيل الطلب...</div>
+            </div>
+        </div>
+    `;
+    document.body.appendChild(backdrop);
+
+    const contentArea = backdrop.querySelector('#pay-modal-content');
+    const modalTitle = backdrop.querySelector('#pay-modal-title');
+
+    function closeModal() {
+        backdrop.classList.remove('is-open');
+    }
+
+    backdrop.querySelector('[data-close-modal]').addEventListener('click', closeModal);
+    backdrop.addEventListener('click', (e) => {
+        if (e.target === backdrop) closeModal();
+    });
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && backdrop.classList.contains('is-open')) {
+            closeModal();
+        }
+    });
+
+    /**
+     * فتح المودال وجلب تفاصيل الطلب والخط الزمني والرسم
+     */
+    window.openPaymentModal = async function(appId) {
+        currentAppId = appId;
+        modalTitle.textContent = 'تفاصيل ومتابعة الطلب';
+        backdrop.classList.add('is-open');
+        contentArea.innerHTML = '<div style="text-align:center;padding:2rem;color:#64748b;">جارٍ تحميل تفاصيل المعاملة والرسوم...</div>';
+
+        try {
+            const endpoint = `/citizen/applications/${appId}/payment-details`;
+            const res = await fetch(endpoint, {
+                headers: { 'Accept': 'application/json' },
+                credentials: 'same-origin'
+            });
+            if (!res.ok) throw new Error('تعذر تحميل بيانات الطلب');
+            paymentData = await res.json();
+            renderIntegratedView();
+        } catch (err) {
+            contentArea.innerHTML = `
+                <div class="payment-alert payment-alert-error">
+                    تعذر جلب تفاصيل هذا الطلب حالياً. يرجى إعادة المحاولة لاحقاً.
+                </div>
+            `;
+        }
+    };
+
+    /**
+     * عرض الواجهة المدمجة الشاملة: بيانات الطلب + الخط الزمني + خيارات السداد
+     */
+    function renderIntegratedView() {
+        modalTitle.textContent = 'تفاصيل ومتابعة الطلب';
+
+        // قسم الخط الزمني بصيغة أنيقة ومختصرة
+        let timelineHtml = '';
+        if (paymentData.timeline && paymentData.timeline.length > 0) {
+            timelineHtml = `
+                <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:1rem;margin-block:1rem;">
+                    <h4 style="margin:0 0 .6rem 0;font-size:.95rem;color:#334155;">الخط الزمني للمعاملة</h4>
+                    <ol style="margin:0;padding-inline-start:1.2rem;font-size:.85rem;color:#475569;">
+                        ${paymentData.timeline.map(item => `
+                            <li style="margin-bottom:.4rem;">
+                                <strong>${escapeHtml(item.action_label)}</strong>
+                                <span style="color:#64748b;font-size:.78rem;margin-inline-start:.4rem;" dir="ltr">(${escapeHtml(item.occurred_at)})</span>
+                                ${item.public_reason ? `<div style="color:#64748b;font-size:.8rem;margin-top:.15rem;">${escapeHtml(item.public_reason)}</div>` : ''}
+                            </li>
+                        `).join('')}
+                    </ol>
+                </div>
+            `;
+        }
+
+        // تفاصيل الموعد إن وجد
+        let appointmentHtml = '';
+        if (paymentData.appointment) {
+            appointmentHtml = `
+                <div class="payment-alert payment-alert-info" style="margin-block:0.75rem;">
+                    <strong>موعد الحضور:</strong> ${escapeHtml(paymentData.appointment.date_time)} — ${escapeHtml(paymentData.appointment.center)}
+                </div>
+            `;
+        }
+
+        // تفاصيل الدفع والرسوم
+        let feeSectionHtml = '';
+        if (paymentData.is_paid) {
+            feeSectionHtml = `
+                <div class="payment-alert payment-alert-success" style="margin-top:1rem;">
+                    <strong>حالة الرسوم:</strong> تم سداد الرسوم بنجاح.
+                    ${paymentData.successful_payment ? `<br><small>المرجع: ${escapeHtml(paymentData.successful_payment.transaction_reference)} (${escapeHtml(paymentData.successful_payment.wallet)})</small>` : ''}
+                </div>
+            `;
+        } else if (paymentData.has_fee) {
+            feeSectionHtml = `
+                <div class="payment-postal-box" style="margin-top:1rem;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.6rem;">
+                        <span style="font-weight:600;color:#334155;">رسوم الخدمة المستحقة:</span>
+                        <span style="font-size:1.15rem;font-weight:700;color:#0284c7;">${escapeHtml(paymentData.amount)} ${escapeHtml(paymentData.currency)}</span>
+                    </div>
+
+                    <p style="margin:0 0 0.4rem 0;font-size:0.85rem;color:#475569;">
+                        للسداد نقداً عبر مكاتب البريد، زود الموظف برقم السداد:
+                    </p>
+                    <div style="margin-bottom:0.75rem;">
+                        <span class="payment-number-display" id="display-payment-num">${escapeHtml(paymentData.payment_number)}</span>
+                        <button type="button" class="payment-copy-btn" id="btn-copy-num">نسخ الرقم</button>
+                    </div>
+
+                    <div style="border-top:1px dashed #cbd5e1;padding-top:.85rem;margin-top:.75rem;">
+                        <button type="button" class="btn btn-primary" id="btn-goto-wallet" style="width:100%;padding:0.65rem;font-weight:600;">
+                            دفع إلكتروني عبر المحفظة (جيب / جوالي)
+                        </button>
+                    </div>
+                </div>
+            `;
+        } else {
+            feeSectionHtml = `<p style="font-size:0.85rem;color:#64748b;margin-top:1rem;">الخدمة لا تتطلب رسوماً مالية أو لم تصدر رسومها بعد.</p>`;
+        }
+
+        contentArea.innerHTML = `
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem;background:#f1f5f9;border-radius:8px;padding:.85rem;font-size:.88rem;">
+                <div>
+                    <span style="color:#64748b;display:block;font-size:.78rem;">اسم الخدمة</span>
+                    <strong>${escapeHtml(paymentData.service_name)}</strong>
+                </div>
+                <div>
+                    <span style="color:#64748b;display:block;font-size:.78rem;">رقم الطلب</span>
+                    <bdi style="font-family:monospace;font-weight:700;">${escapeHtml(paymentData.reference)}</bdi>
+                </div>
+                <div>
+                    <span style="color:#64748b;display:block;font-size:.78rem;">المرحلة الحالية</span>
+                    <span style="color:#0284c7;font-weight:600;">${escapeHtml(paymentData.request_status)}</span>
+                </div>
+                <div>
+                    <span style="color:#64748b;display:block;font-size:.78rem;">الخطوة التالية</span>
+                    <span style="font-size:.82rem;">${escapeHtml(paymentData.next_step)}</span>
+                </div>
+            </div>
+
+            ${appointmentHtml}
+            ${timelineHtml}
+            ${feeSectionHtml}
+        `;
+
+        const copyBtn = contentArea.querySelector('#btn-copy-num');
+        if (copyBtn) {
+            copyBtn.addEventListener('click', () => {
+                navigator.clipboard.writeText(paymentData.payment_number);
+                copyBtn.textContent = 'تم النسخ ✓';
+                setTimeout(() => { copyBtn.textContent = 'نسخ الرقم'; }, 2000);
+            });
+        }
+
+        const walletBtn = contentArea.querySelector('#btn-goto-wallet');
+        if (walletBtn) {
+            walletBtn.addEventListener('click', renderWalletSelectionView);
+        }
+    }
+
+    /**
+     * عرض واجهة اختيار المحفظة الإلكترونية
+     */
+    function renderWalletSelectionView() {
+        modalTitle.textContent = 'السداد عبر المحفظة الإلكترونية';
+        contentArea.innerHTML = `
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;">
+                <h4 style="margin:0;font-size:1.05rem;">اختر المحفظة الإلكترونية</h4>
+                <button type="button" class="btn btn-outline" id="btn-back-init" style="font-size:0.8rem;padding:0.25rem 0.5rem;">← العودة للتفاصيل</button>
+            </div>
+            <p style="font-size:0.85rem;color:#64748b;margin:0 0 1rem 0;">
+                حدد المحفظة للمتابعة إلى شاشة المحاكاة وتأكيد السداد.
+            </p>
+
+            <div class="wallet-selection-grid">
+                <div class="wallet-card-option ${selectedWallet === 'jaib' ? 'is-active' : ''}" data-wallet="jaib">
+                    <span class="wallet-logo-badge">
+                        <img src="/images/wallets/jaib-logo.png" alt="جيب" class="wallet-logo-img">
+                    </span>
+                    <p style="margin:0;font-size:0.9rem;font-weight:700;color:#1e293b;">محفظة جيب</p>
+                    <small style="color:#64748b;">Jaib Wallet</small>
+                </div>
+                <div class="wallet-card-option ${selectedWallet === 'jawali' ? 'is-active' : ''}" data-wallet="jawali">
+                    <span class="wallet-logo-badge">
+                        <img src="/images/wallets/jawali-logo.png" alt="جوالي" class="wallet-logo-img">
+                    </span>
+                    <p style="margin:0;font-size:0.9rem;font-weight:700;color:#1e293b;">محفظة جوالي</p>
+                    <small style="color:#64748b;">Jawali Wallet</small>
+                </div>
+            </div>
+
+            <div id="wallet-form-container"></div>
+        `;
+
+        contentArea.querySelector('#btn-back-init').addEventListener('click', renderIntegratedView);
+
+        contentArea.querySelectorAll('.wallet-card-option').forEach(card => {
+            card.addEventListener('click', () => {
+                contentArea.querySelectorAll('.wallet-card-option').forEach(c => c.classList.remove('is-active'));
+                card.classList.add('is-active');
+                selectedWallet = card.dataset.wallet;
+                renderWalletForm();
+            });
+        });
+
+        renderWalletForm();
+    }
+
+    /**
+     * عرض نموذج محاكاة الدفع الخاص بالمحفظة
+     */
+    function renderWalletForm() {
+        const formContainer = contentArea.querySelector('#wallet-form-container');
+        const walletName = selectedWallet === 'jaib' ? 'محفظة جيب (Jaib)' : 'محفظة جوالي (Jawali)';
+        const logoSrc = selectedWallet === 'jaib' ? '/images/wallets/jaib-logo.png' : '/images/wallets/jawali-logo.png';
+
+        formContainer.innerHTML = `
+            <div class="wallet-simulator-panel">
+                <div class="wallet-sim-banner">
+                    <div style="display:flex;align-items:center;gap:.6rem;">
+                        <img src="${logoSrc}" alt="${walletName}" style="width:28px;height:28px;object-fit:contain;border-radius:4px;">
+                        <span style="font-weight:700;color:#1e293b;">${walletName}</span>
+                    </div>
+                    <span class="wallet-sim-badge">بيئة محاكاة تجريبية</span>
+                </div>
+
+                <div class="wallet-amount-callout">
+                    <span>المبلغ المطلوب:</span>
+                    <span style="color:#0284c7;font-size:1.1rem;">${escapeHtml(paymentData.amount)} ${escapeHtml(paymentData.currency)}</span>
+                </div>
+
+                <div id="sim-status-msg"></div>
+
+                <form id="wallet-pay-form">
+                    <div class="wallet-form-group">
+                        <label>رقم هاتف المشترك التجريبي</label>
+                        <input type="tel" id="sim-phone" class="form-control" value="770000000" required>
+                    </div>
+
+                    <div class="wallet-form-group">
+                        <label>كود الشراء التجريبي (رمز التحقق)</label>
+                        <div class="wallet-input-row">
+                            <input type="text" id="sim-code" class="form-control" placeholder="أدخل كود الشراء" maxlength="10" required>
+                            <button type="button" class="wallet-otp-btn" id="btn-request-otp">
+                                إرسال كود للمحفظة
+                            </button>
+                        </div>
+                        <small style="color:#64748b;display:block;margin-top:0.35rem;">
+                            اضغط "إرسال كود للمحفظة" أو تجربة أكواد الاختبار (999999 للفشل، 888888 للمنتهي).
+                        </small>
+                    </div>
+
+                    <div style="margin-top:1.25rem;">
+                        <button type="submit" class="btn btn-primary" id="btn-confirm-pay" style="width:100%;padding:0.65rem;">
+                            تأكيد الدفع
+                        </button>
+                    </div>
+                </form>
+            </div>
+        `;
+
+        const phoneInput = formContainer.querySelector('#sim-phone');
+        const codeInput = formContainer.querySelector('#sim-code');
+        const otpBtn = formContainer.querySelector('#btn-request-otp');
+        const statusMsg = formContainer.querySelector('#sim-status-msg');
+        const payForm = formContainer.querySelector('#wallet-pay-form');
+        const confirmBtn = formContainer.querySelector('#btn-confirm-pay');
+
+        // طلب كود جديد
+        otpBtn.addEventListener('click', async () => {
+            otpBtn.disabled = true;
+            otpBtn.textContent = 'جارٍ الإنشاء...';
+            statusMsg.innerHTML = '';
+
+            try {
+                const res = await fetch(`/citizen/applications/${currentAppId}/payment-otp`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': getCsrfToken(),
+                    },
+                    body: JSON.stringify({
+                        wallet_type: selectedWallet,
+                        phone: phoneInput.value
+                    })
+                });
+                const data = await res.json();
+                if (res.ok) {
+                    codeInput.value = data.payment_code;
+                    statusMsg.innerHTML = `
+                        <div class="payment-alert payment-alert-info">
+                            ${escapeHtml(data.message)} <br>
+                            الكود المولّد: <strong>${escapeHtml(data.payment_code)}</strong> (تم إدراجه وتوجيهه لمحاكاة رسائل الجوال).
+                        </div>
+                    `;
+                } else {
+                    statusMsg.innerHTML = `<div class="payment-alert payment-alert-error">${escapeHtml(data.message || 'تعذر توليد كود التحقق')}</div>`;
+                }
+            } catch (err) {
+                statusMsg.innerHTML = '<div class="payment-alert payment-alert-error">خطأ في الاتصال بالسيرفر.</div>';
+            } finally {
+                otpBtn.disabled = false;
+                otpBtn.textContent = 'إرسال كود للمحفظة';
+            }
+        });
+
+        // تأكيد الدفع
+        payForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (confirmBtn.disabled) return;
+
+            confirmBtn.disabled = true;
+            confirmBtn.textContent = 'جارٍ معالجة الدفع عبر البوابة...';
+            statusMsg.innerHTML = '';
+
+            const idempotencyKey = 'IDEM-' + Date.now() + '-' + Math.random().toString(36).substr(2, 9);
+
+            try {
+                const res = await fetch(`/citizen/applications/${currentAppId}/payment-verify`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': getCsrfToken(),
+                    },
+                    body: JSON.stringify({
+                        wallet_type: selectedWallet,
+                        payment_code: codeInput.value,
+                        phone: phoneInput.value,
+                        idempotency_key: idempotencyKey
+                    })
+                });
+
+                const data = await res.json();
+
+                if (res.ok && data.status === 'SUCCESS') {
+                    paymentData.is_paid = true;
+                    paymentData.successful_payment = {
+                        wallet: selectedWallet === 'jaib' ? 'محفظة جيب (Jaib)' : 'محفظة جوالي (Jawali)',
+                        transaction_reference: data.payment.transaction_reference,
+                        paid_at: data.payment.paid_at,
+                        amount: data.payment.amount + ' ' + data.payment.currency
+                    };
+                    renderSuccessView(paymentData.successful_payment);
+                } else {
+                    statusMsg.innerHTML = `
+                        <div class="payment-alert payment-alert-error">
+                            <strong>فشلت العملية (${escapeHtml(data.status || 'FAILED')}):</strong><br>
+                            ${escapeHtml(data.message || 'تعذر تأكيد الدفع')}
+                        </div>
+                    `;
+                    confirmBtn.disabled = false;
+                    confirmBtn.textContent = 'تأكيد الدفع';
+                }
+            } catch (err) {
+                statusMsg.innerHTML = '<div class="payment-alert payment-alert-error">خطأ في الاتصال بالخادم. حاول مجدداً.</div>';
+                confirmBtn.disabled = false;
+                confirmBtn.textContent = 'تأكيد الدفع';
+            }
+        });
+    }
+
+    /**
+     * عرض شاشة نجاح الدفع والإيصال
+     */
+    function renderSuccessView(payment) {
+        modalTitle.textContent = 'تأكيد سداد الرسوم';
+        contentArea.innerHTML = `
+            <div class="payment-alert payment-alert-success" style="text-align:center;">
+                <h4 style="margin:0 0 0.5rem 0;font-size:1.15rem;">تم دفع رسوم الخدمة بنجاح</h4>
+                <p style="margin:0;font-size:0.9rem;">
+                    تم تأكيد عملية السداد الخاصة بطلبك وتحديث حالة الفاتورة إلى مدفوع.
+                </p>
+            </div>
+
+            <div class="payment-receipt-box">
+                <div class="payment-receipt-row">
+                    <span>حالة الدفع:</span>
+                    <strong style="color:#166534;">مدفوع</strong>
+                </div>
+                <div class="payment-receipt-row">
+                    <span>طريقة الدفع:</span>
+                    <span>${escapeHtml(payment?.wallet || 'المحفظة الإلكترونية')}</span>
+                </div>
+                <div class="payment-receipt-row">
+                    <span>رقم العملية (المرجع):</span>
+                    <bdi style="font-family:monospace;font-weight:700;">${escapeHtml(payment?.transaction_reference || '—')}</bdi>
+                </div>
+                <div class="payment-receipt-row">
+                    <span>المبلغ المدفوع:</span>
+                    <strong>${escapeHtml(payment?.amount || paymentData.amount + ' ' + paymentData.currency)}</strong>
+                </div>
+                <div class="payment-receipt-row">
+                    <span>تاريخ ووقت الدفع:</span>
+                    <span dir="ltr">${escapeHtml(payment?.paid_at || new Date().toLocaleString())}</span>
+                </div>
+            </div>
+
+            <div style="margin-top:1.5rem;text-align:center;">
+                <button type="button" class="btn btn-outline" id="btn-close-final" style="width:100%;padding:0.65rem;">
+                    إغلاق وتحديث
+                </button>
+            </div>
+        `;
+
+        contentArea.querySelector('#btn-close-final').addEventListener('click', () => {
+            closeModal();
+            location.reload();
+        });
+    }
+
+    function getCsrfToken() {
+        return document.querySelector('meta[name="csrf-token"]')?.content || '';
+    }
+
+    function escapeHtml(str) {
+        if (!str) return '';
+        const div = document.createElement('div');
+        div.textContent = str;
+        return div.innerHTML;
+    }
+
+    // ربط أي زر يحمل السمة data-open-payment-modal
+    document.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-open-payment-modal]');
+        if (btn) {
+            e.preventDefault();
+            const appId = btn.dataset.openPaymentModal;
+            if (appId) window.openPaymentModal(appId);
+        }
+    });
+
+})();

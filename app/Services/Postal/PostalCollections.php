@@ -78,11 +78,11 @@ class PostalCollections
                     .($appointment ? '. موعد حضورك '.$appointment->starts_at->setTimezone(config('operations.timezone'))->format('Y-m-d H:i').' في '.$appointment->center.'.' : '. سيحدد الموظف موعد حضورك.');
                 $firstIssue = $request->service_code === 'identity-first-issue';
                 $citizenBody = $firstIssue
-                    ? 'تم دفع رسوم إصدار بطاقة شخصية للمستفيد '.$request->citizen->name.'. مرجع الطلب '.$request->reference.'. '.$body
-                        .($appointment ? ' أحضر أصول الوثائق لاستكمال إجراءات البطاقة في المركز.' : '')
+                    ? 'تم دفع رسوم خدمة إصدار بطاقتك الشخصية. يرجى الحضور إلى مصلحة الأحوال المدنية لاستكمال الإجراءات التي تتطلب حضورك. اضغط «فتح التفاصيل» لعرض الموعد وتعليمات الزيارة.'
                     : $body;
                 $journey->notify($request->citizen, $request, 'postal:'.$receipt->id,
-                    $firstIssue ? 'تم دفع رسوم إصدار بطاقة شخصية' : 'تأكيد سداد رسوم الهوية', $citizenBody);
+                    $firstIssue ? 'تم دفع رسوم إصدار بطاقة شخصية' : 'تأكيد سداد رسوم الهوية', $citizenBody,
+                    $firstIssue ? 'identity_first_issue_paid' : 'request_activity');
                 $staff = $request->assignee;
                 if ($staff?->is_active && $staff->role === 'employee' && $staff->canReviewService($request->government_service_id, 'can_review')) {
                     $journey->notify($staff, $request, 'postal:'.$receipt->id, 'تم سداد طلب مسند إليك', $body);

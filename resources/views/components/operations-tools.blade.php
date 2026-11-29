@@ -123,6 +123,26 @@
                 <div data-ops-registry-content></div>
                 <div data-ops-notifications hidden>
                     <p>رموز التسجيل تُعالج داخل مسار التسجيل. سجل المواطن لا يعرض رموز التحقق أو حالة محاولة التسجيل الفردية.</p>
+                    
+                    {{-- عرض أكواد دفع المحافظ الإلكترونية المرسلة --}}
+                    @php($mockWalletCodes = session('mock_wallet_codes', []))
+                    <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:1rem;margin-block:1rem">
+                        <h4 style="margin:0 0 .5rem 0;font-size:.95rem">أكواد شراء المحافظ الإلكترونية (رسائل الجوال التجريبية)</h4>
+                        @if(empty($mockWalletCodes))
+                            <p style="font-size:.85rem;color:#64748b;margin:0">لم يتم إرسال أكواد دفع حديثة. اضغط "إرسال كود للمحفظة" من نافذة الدفع.</p>
+                        @else
+                            <ul style="margin:0;padding-inline-start:1.2rem;font-size:.85rem">
+                                @foreach(array_reverse($mockWalletCodes) as $mCode)
+                                    <li style="margin-bottom:.4rem">
+                                        محفظة <strong>{{ $mCode['wallet'] === 'jaib' ? 'جيب' : 'جوالي' }}</strong>:
+                                        كود الشراء: <bdi style="font-family:monospace;font-weight:700;color:#0284c7;font-size:1.05rem">{{ $mCode['code'] }}</bdi>
+                                        (الهاتف: {{ $mCode['phone'] }} - المبلغ: {{ $mCode['amount'] }} - الوقت: {{ $mCode['created_at'] }})
+                                    </li>
+                                @endforeach
+                            </ul>
+                        @endif
+                    </div>
+
                     @if($attestations)
                         <button type="button" class="btn btn-outline" data-ops-view-button="attestations">عرض إشعارات المصادقة التجريبية</button>
                     @endif
