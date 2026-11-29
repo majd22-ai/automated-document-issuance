@@ -126,13 +126,13 @@ class MockWalletPaymentTest extends TestCase
     public function test_successful_payment_with_jawali(): void
     {
         $gateway = app(MockPaymentGateway::class);
-        $payment = $gateway->generatePaymentCode($this->application, $this->citizen, 'jawali', '779876543');
+        $payment = $gateway->generatePaymentCode($this->application, $this->citizen, 'jawali', '771234567');
 
         $response = $this->actingAs($this->citizen)
             ->postJson(route('citizen.applications.payment-verify', $this->application), [
                 'wallet_type' => 'jawali',
                 'payment_code' => $payment->payment_code,
-                'phone' => '779876543',
+                'phone' => '771234567',
             ]);
 
         $response->assertOk()
@@ -141,6 +141,75 @@ class MockWalletPaymentTest extends TestCase
             ]);
 
         $this->assertSame('paid', $this->charge->fresh()->status);
+    }
+
+    public function test_payment_fails_when_phone_does_not_match_applicant(): void
+    {
+        $gateway = app(MockPaymentGateway::class);
+        $payment = $gateway->generatePaymentCode($this->application, $this->citizen, 'jaib', '771234567');
+
+        $response = $this->actingAs($this->citizen)
+            ->postJson(route('citizen.applications.payment-verify', $this->application), [
+                'wallet_type' => 'jaib',
+                'payment_code' => $payment->payment_code,
+                'phone' => '770000000', // رقم مختلف عن رقم صاحب الطلب
+            ]);
+
+        $response->assertStatus(422)
+            ->assertJson([
+                'status' => 'FAILED',
+            ]);
+        $this->assertStringContainsString('غير مطابق لرقم هاتف صاحب الطلب', $response->json('message'));
+    }
+
+    public function test_payment_fails_when_amount_in_code_is_less_than_required_fee(): void
+    {
+        $gateway = app(MockPaymentGateway::class);
+        // توليد كود بمبلغ 2000 بينما الرسوم المطلوبة 3500
+        $payment = $gateway->generatePaymentCode($this->application, $this->citizen, 'jaib', '771234567', '2000.00');
+
+        $response = $this->actingAs($this->citizen)
+            ->postJson(route('citizen.applications.payment-verify', $this->application), [
+                'wallet_type' => 'jaib',
+                'payment_code' => $payment->payment_code,
+                'phone' => '771234567',
+            ]);
+
+        $response->assertStatus(422)
+            ->assertJson([
+                'status' => 'FAILED',
+            ]);
+        $this->assertStringContainsString('أقل من إجمالي الرسوم المستحقة', $response->json('message'));
+        $this->assertSame('due', $this->charge->fresh()->status);
+    }
+
+    public function test_appointment_and_visit_instructions_are_generated_upon_successful_payment(): void
+    {
+        $gateway = app(MockPaymentGateway::class);
+        $payment = $gateway->generatePaymentCode($this->application, $this->citizen, 'jaib', '771234567', '3500.00');
+
+        $this->actingAs($this->citizen)
+            ->postJson(route('citizen.applications.payment-verify', $this->application), [
+                'wallet_type' => 'jaib',
+                'payment_code' => $payment->payment_code,
+                'phone' => '771234567',
+            ])
+            ->assertOk();
+
+        // فحص وجود حجز موعد الحضور للمواطن
+        $this->assertDatabaseHas('citizen_appointments', [
+            'citizen_service_request_id' => $this->application->id,
+            'status' => 'booked',
+        ]);
+
+        // فحص استجابة تفاصيل الطلب والموعد
+        $details = $this->actingAs($this->citizen)
+            ->getJson(route('citizen.applications.payment-details', $this->application))
+            ->assertOk();
+
+        $this->assertTrue($details->json('is_paid'));
+        $this->assertNotNull($details->json('appointment'));
+        $this->assertNotEmpty($details->json('appointment.instructions'));
     }
 
     public function test_payment_failure_with_incorrect_code(): void

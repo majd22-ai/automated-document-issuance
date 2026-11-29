@@ -29,6 +29,12 @@ class MockWalletPaymentController extends Controller
         // رقم السداد المخصص للطلب
         $paymentNumber = $charge?->invoice_number ?? ('PAY-' . str_pad((string) $application->id, 8, '0', STR_PAD_LEFT));
 
+        // رقم الهاتف المسجل لصاحب الطلب
+        $registeredPhone = $application->request_data['phone']
+            ?? $application->identityCardForm?->data['phone']
+            ?? $application->citizen?->phone
+            ?? $request->user()->phone;
+
         // جلب الخط الزمني والخطوة التالية
         $timelineService = app(\App\Services\Tracking\ApplicationTimeline::class);
         $nextStep = $timelineService->nextAction($application);
@@ -40,11 +46,17 @@ class MockWalletPaymentController extends Controller
             ];
         });
 
-        // موعد الحضور إن وجد
-        $appointment = $application->appointments()->with('slot')->whereIn('status', ['booked', 'confirmed'])->first();
+        // موعد الحضور إن وجد مع تعليمات الزيارة
+        $appointment = $application->appointments()->with('slot')->whereIn('status', ['booked', 'confirmed'])->latest('id')->first();
         $appointmentDetails = $appointment ? [
             'date_time' => $appointment->slot?->starts_at->setTimezone(config('operations.timezone'))->format('Y-m-d H:i'),
             'center' => $appointment->slot?->center,
+            'instructions' => [
+                'مراجعة مصلحة الأحوال المدنية في الموعد المحدد وإحضار أصول الوثائق والمستندات.',
+                'إجراء فحص فصيلة الدم داخل المصلحة وتسليم النتيجة للموظف المختص.',
+                'تسجيل بصمات أصابع اليد والتقاط الصورة الحيوية للوجه على أجهزة الأحوال المدنية.',
+                'استلام البطاقة الشخصية الخاصة بك بعد اعتمادها وطباعتها.'
+            ]
         ] : null;
 
         return response()->json([
@@ -52,6 +64,7 @@ class MockWalletPaymentController extends Controller
             'reference' => $application->reference,
             'service_name' => $application->service?->name ?? 'خدمة إصدار رسمي',
             'citizen_name' => $application->citizen?->name ?? $request->user()->name,
+            'applicant_phone' => $registeredPhone,
             'request_status' => $application->statusLabel(),
             'next_step' => $nextStep,
             'timeline' => $timelineRows,
@@ -81,13 +94,15 @@ class MockWalletPaymentController extends Controller
         $validated = $request->validate([
             'wallet_type' => ['required', 'string', 'in:jaib,jawali'],
             'phone' => ['nullable', 'string', 'max:20'],
+            'amount' => ['nullable', 'numeric', 'min:0.01'],
         ]);
 
         $payment = $this->gateway->generatePaymentCode(
             $application,
             $request->user(),
             $validated['wallet_type'],
-            $validated['phone'] ?? null
+            $validated['phone'] ?? null,
+            isset($validated['amount']) ? (string) $validated['amount'] : null
         );
 
         // حفظ الكود في session لربطه مع محاكاة رسائل الجوال
@@ -106,6 +121,8 @@ class MockWalletPaymentController extends Controller
             'ok' => true,
             'message' => 'تم إنشاء كود الدفع بنجاح وإرساله لمحاكاة رسائل الجوال.',
             'payment_code' => $payment->payment_code, // يرسل أيضاً في الاستجابة للمعاينة السريعة
+            'amount' => $payment->amount,
+            'currency' => $payment->currency,
             'expires_at' => $payment->code_expires_at?->toIso8601String(),
         ]);
     }

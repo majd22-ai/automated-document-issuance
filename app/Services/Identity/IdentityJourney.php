@@ -36,6 +36,16 @@ class IdentityJourney
         if ($charge->amount === '0.00' && $charge->status === 'not_required') {
             return true;
         }
+        if ($charge->status === 'paid') {
+            // التحقق من السداد الإلكتروني المعتمد عبر محفظة جيب أو جوالي
+            $walletPayment = \App\Models\MockWalletPayment::where('citizen_service_request_id', $request->id)
+                ->where('status', \App\Services\Payment\MockPaymentGateway::STATUS_SUCCESS)
+                ->latest('id')
+                ->first();
+            if ($walletPayment && $walletPayment->amount === $charge->amount && $walletPayment->currency === $charge->currency) {
+                return true;
+            }
+        }
         $receipt = $charge->postalCollection;
 
         return $charge->status === 'paid' && $receipt && $receipt->amount === $charge->amount && $receipt->currency === $charge->currency

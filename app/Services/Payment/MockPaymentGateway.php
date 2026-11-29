@@ -25,6 +25,16 @@ class MockPaymentGateway
         private CitizenUpdates $updates
     ) {}
 
+    public static function normalizePhone(?string $phone): string
+    {
+        if (!$phone) {
+            return '';
+        }
+        $digits = preg_replace('/\D+/', '', $phone);
+        $digits = preg_replace('/^(?:00967|967)/', '', $digits);
+        return ltrim($digits, '0');
+    }
+
     /**
      * إنشاء جلسة / كود دفع تجريبي للمحفظة
      */
@@ -32,7 +42,8 @@ class MockPaymentGateway
         CitizenServiceRequest $request,
         User $user,
         string $walletType,
-        ?string $phone = null
+        ?string $phone = null,
+        ?string $amount = null
     ): MockWalletPayment {
         $walletType = strtolower($walletType);
         if (!in_array($walletType, ['jaib', 'jawali'], true)) {
@@ -79,6 +90,17 @@ class MockPaymentGateway
         $prefix = strtoupper($walletType === 'jaib' ? 'JB' : 'JW');
         $transactionReference = $prefix . '-' . date('Ymd') . '-' . strtoupper(Str::random(8));
 
+        // رقم الهاتف المسجل لصاحب الطلب
+        $registeredPhone = $request->request_data['phone']
+            ?? $request->identityCardForm?->data['phone']
+            ?? $request->citizen?->phone
+            ?? $user->phone;
+
+        // المبلغ المُعتمد داخل كود الشراء (افتراضياً كامل رسوم الخدمة، أو المبلغ الذي حدده المواطن)
+        $codeAmount = ($amount && is_numeric($amount) && (float) $amount > 0)
+            ? number_format((float) $amount, 2, '.', '')
+            : $charge->amount;
+
         return DB::transaction(function () use (
             $request,
             $charge,
@@ -86,7 +108,9 @@ class MockPaymentGateway
             $walletType,
             $paymentCode,
             $transactionReference,
-            $phone
+            $phone,
+            $registeredPhone,
+            $codeAmount
         ) {
             // إبطال أي أكواد معلقة سابقة لنفس الطلب والمحفظة
             MockWalletPayment::where('citizen_service_request_id', $request->id)
@@ -100,8 +124,8 @@ class MockPaymentGateway
                 'wallet_type' => $walletType,
                 'transaction_reference' => $transactionReference,
                 'payment_code' => $paymentCode,
-                'phone_number' => $phone ?? $user->phone ?? '770000000',
-                'amount' => $charge->amount,
+                'phone_number' => $phone ?? $registeredPhone ?? '770000000',
+                'amount' => $codeAmount,
                 'currency' => $charge->currency,
                 'status' => self::STATUS_PENDING,
                 'code_expires_at' => now()->addMinutes(15),
@@ -139,6 +163,23 @@ class MockPaymentGateway
                 'status' => self::STATUS_ALREADY_USED,
                 'message' => 'هذا الطلب تم سداد رسومه مسبقاً ولا يمكن دفعها مجدداً.',
             ];
+        }
+
+        // 1. التحقق من مطابقة رقم الهاتف لرقم هاتف صاحب الطلب المسجل
+        $registeredPhone = $request->request_data['phone']
+            ?? $request->identityCardForm?->data['phone']
+            ?? $request->citizen?->phone
+            ?? $request->user?->phone;
+
+        if ($registeredPhone) {
+            $cleanInput = self::normalizePhone($phone);
+            $cleanExpected = self::normalizePhone($registeredPhone);
+            if ($cleanInput !== $cleanExpected) {
+                return [
+                    'status' => self::STATUS_FAILED,
+                    'message' => "فشل التحقق: رقم هاتف المحفظة المُدخل ({$phone}) غير مطابق لرقم هاتف صاحب الطلب المسجل في المنصة ({$registeredPhone}).",
+                ];
+            }
         }
 
         // سيناريوهات الاختبار المباشرة بناءً على كود الدفع المُدخل
@@ -208,6 +249,19 @@ class MockPaymentGateway
             ];
         }
 
+        // 2. التحقق من كفاية مبلغ كود الشراء المولد (إذا كان أقل من رسوم الخدمة يرفض)
+        if ((float) $payment->amount < (float) $charge->amount) {
+            $payment->update([
+                'status' => self::STATUS_FAILED,
+                'failure_reason' => "مبلغ كود الشراء ({$payment->amount} {$payment->currency}) أقل من رسوم الخدمة المطلوبة ({$charge->amount} {$charge->currency}).",
+            ]);
+            return [
+                'status' => self::STATUS_FAILED,
+                'message' => "فشل الدفع: قيمة كود الشراء المُولد ({$payment->amount} {$payment->currency}) أقل من إجمالي الرسوم المستحقة للخدمة ({$charge->amount} {$charge->currency}). يرجى توليد كود شراء بالمبلغ المطلوب كاملاً.",
+                'payment' => $payment,
+            ];
+        }
+
         // تنفيذ الدفع الناجح ذرياً (Atomic Transaction)
         return DB::transaction(function () use ($payment, $charge, $request, $phone, $idempotencyKey) {
             $paidAt = now();
@@ -230,20 +284,62 @@ class MockPaymentGateway
                 'status' => 'paid',
             ])->save();
 
+            // جدولة موعد الحضور لمصلحة الأحوال المدنية تلقائياً إن لم يكن هناك موعد سابق
+            $appointment = $request->appointments()->whereIn('status', ['booked', 'confirmed'])->with('slot')->latest('id')->first();
+            if (!$appointment) {
+                $start = now()->addDays(3)->setTime(9, 30, 0);
+                if ($start->isFriday()) {
+                    $start = $start->addDays(2);
+                } elseif ($start->isSaturday()) {
+                    $start = $start->addDay();
+                }
+                $end = $start->copy()->addMinutes(30);
+                $center = !empty($request->request_data['residence_district'])
+                    ? "مصلحة الأحوال المدنية والسجل المدني - فرع {$request->request_data['residence_district']}"
+                    : "مصلحة الأحوال المدنية والسجل المدني - المركز الرئيسي";
+
+                $slot = (new \App\Models\AppointmentSlot)->forceFill([
+                    'government_service_id' => $request->government_service_id,
+                    'center' => $center,
+                    'starts_at' => $start->utc(),
+                    'ends_at' => $end->utc(),
+                    'capacity' => 1,
+                    'created_by' => $request->user_id,
+                    'is_active' => true,
+                ]);
+                $slot->save();
+
+                (new \App\Models\CitizenAppointment)->forceFill([
+                    'user_id' => $request->user_id,
+                    'government_service_id' => $request->government_service_id,
+                    'citizen_service_request_id' => $request->id,
+                    'appointment_slot_id' => $slot->id,
+                    'status' => 'booked',
+                    'active_request_key' => $request->id,
+                    'recorded_by' => $request->user_id,
+                ])->save();
+            }
+
             // إرسال إشعار للمواطن
             $walletName = $payment->wallet_type === 'jaib' ? 'محفظة جيب' : 'محفظة جوالي';
+            $isIdentity = in_array($request->service_code, ['identity-first-issue', 'identity-renewal'], true);
+            $title = $isIdentity ? 'تم دفع رسوم إصدار بطاقة شخصية' : 'تم دفع رسوم الخدمة بنجاح';
+            $body = $isIdentity
+                ? "تم دفع رسوم الخدمة بنجاح عبر {$walletName} (مرجع العملية: {$payment->transaction_reference}). يرجى الحضور إلى مصلحة الأحوال المدنية لإجراء فحص الدم وتسجيل بصمات اليد والوجه واستلام البطاقة."
+                : "تم دفع رسوم الخدمة بنجاح عبر {$walletName}، وتم تأكيد عملية السداد الخاصة بطلبك (مرجع العملية: {$payment->transaction_reference}).";
+
             $this->updates->notify(
                 $request->citizen,
                 'payment:' . $payment->id . ':success',
-                'payment_success',
-                'تم دفع رسوم الخدمة بنجاح',
-                "تم دفع رسوم الخدمة بنجاح عبر {$walletName}، وتم تأكيد عملية السداد الخاصة بطلبك (مرجع العملية: {$payment->transaction_reference}).",
+                $isIdentity ? 'identity_first_issue_paid' : 'payment_success',
+                $title,
+                $body,
                 $request->id
             );
 
             return [
                 'status' => self::STATUS_SUCCESS,
-                'message' => 'تم دفع رسوم الخدمة بنجاح، وتم تأكيد عملية السداد الخاصة بطلبك.',
+                'message' => 'تم دفع رسوم الخدمة بنجاح، وتم تأكيد عملية السداد وتحديد موعد حضورك لاستكمال الإجراءات.',
                 'payment' => $payment,
             ];
         });
