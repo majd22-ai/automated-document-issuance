@@ -34,7 +34,7 @@
     panel.style.setProperty('--ops-tools-width', width + 'px');
     handle.setAttribute('aria-valuemin', String(Math.round(min / full * 100)));
     handle.setAttribute('aria-valuenow', String(Math.round(width / full * 100)));
-    sizeButton.textContent = width === full ? 'نصف الشاشة' : 'ملء الشاشة';
+    sizeButton.textContent = (widthMode === 'full' || width >= full - 40) ? 'نصف الشاشة' : 'ملء الشاشة';
   }
 
   function showView(name, focus = true) {
@@ -143,7 +143,10 @@
       close();
     }
   });
-  sizeButton.addEventListener('click', () => setWidth(panel.getBoundingClientRect().width >= window.innerWidth - 1 ? 'half' : 'full'));
+  sizeButton.addEventListener('click', () => {
+    const isFull = widthMode === 'full' || sizeButton.textContent.includes('نصف') || panel.getBoundingClientRect().width >= (window.innerWidth - 40);
+    setWidth(isFull ? 'half' : 'full');
+  });
   window.addEventListener('resize', () => setWidth(widthMode, panel.getBoundingClientRect().width));
   handle.addEventListener('pointerdown', event => {
     if (event.button !== 0 || drag) return;
