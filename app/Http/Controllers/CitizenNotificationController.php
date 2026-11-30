@@ -16,22 +16,32 @@ class CitizenNotificationController extends Controller
     public function index(Request $request)
     {
         $filters = $request->validate(['read' => ['nullable', 'in:read,unread'], 'page' => ['sometimes', 'integer', 'min:1'],
-            'visit' => ['sometimes', 'uuid']]);
+            'visit' => ['sometimes', 'uuid'], 'card' => ['sometimes', 'uuid', 'prohibits:visit']]);
         $notifications = $request->user()->notifications()->when(($filters['read'] ?? null) === 'read', fn ($q) => $q->whereNotNull('read_at'))->when(($filters['read'] ?? null) === 'unread', fn ($q) => $q->whereNull('read_at'))->latest('created_at')->latest('id')->paginate(20)->withQueryString();
         $unread = $request->user()->unreadNotifications()->count();
+        $firstIssueRequestIds = $request->user()->serviceRequests()->where('service_code', 'identity-first-issue')
+            ->whereIn('id', $notifications->getCollection()->pluck('request_id')->filter()->unique())->pluck('id')->flip();
 
         $visit = null;
         $visitApplication = null;
+        $issuedCard = null;
+        if (isset($filters['card'])) {
+            $notice = $request->user()->notifications()->findOrFail($filters['card']);
+            abort_unless(($notice->data['kind'] ?? null) === 'identity_first_issue_issued' && $notice->document_id, 404);
+            $issuedCard = $request->user()->documents()->findOrFail($notice->document_id);
+            Gate::authorize('view', $issuedCard);
+        }
         if (isset($filters['visit'])) {
             $notice = $request->user()->notifications()->findOrFail($filters['visit']);
             abort_unless($notice->request_id && $this->isVisitNotice($notice), 404);
             $visitApplication = $request->user()->serviceRequests()->where('service_code', 'identity-first-issue')->findOrFail($notice->request_id);
-            abort_unless(app(\App\Services\Identity\IdentityJourney::class)->paid($visitApplication), 404);
+            abort_unless(in_array($visitApplication->status, ['accepted', 'approved', 'processing', 'completed'], true)
+                && app(\App\Services\Identity\IdentityJourney::class)->paid($visitApplication), 404);
             $visit = $visitApplication->appointments()->whereIn('status', ['booked', 'confirmed', 'completed'])
                 ->with('slot')->latest('id')->first()?->slot;
         }
 
-        return response()->view('citizen.notifications.index', compact('notifications', 'unread', 'visit', 'visitApplication'))->header('Cache-Control', 'no-store, private');
+        return response()->view('citizen.notifications.index', compact('notifications', 'unread', 'visit', 'visitApplication', 'firstIssueRequestIds', 'issuedCard'))->header('Cache-Control', 'no-store, private');
     }
 
     public function read(Request $request, string $id)
@@ -90,7 +100,8 @@ class CitizenNotificationController extends Controller
         if ($application) {
             Gate::authorize('track', $application);
             if ($application->service_code === 'identity-first-issue' && \App\Services\Identity\IdentityJourney::applies($application)) {
-                if ($this->isVisitNotice($notification) && app(\App\Services\Identity\IdentityJourney::class)->paid($application)) {
+                if ($this->isVisitNotice($notification) && in_array($application->status, ['accepted', 'approved', 'processing', 'completed'], true)
+                    && app(\App\Services\Identity\IdentityJourney::class)->paid($application)) {
                     $notification->markAsRead();
 
                     return redirect()->route('citizen.notifications.index', ['visit' => $notification->id]);
@@ -111,6 +122,11 @@ class CitizenNotificationController extends Controller
         if ($document) {
             Gate::authorize('view', $document);
             abort_if($application && $document->citizen_service_request_id !== $application->id, 404);
+            if (($notification->data['kind'] ?? null) === 'identity_first_issue_issued') {
+                $notification->markAsRead();
+
+                return redirect()->route('citizen.notifications.index', ['card' => $notification->id]);
+            }
         }
         abort_unless($document || $application, 404);
         $notification->markAsRead();

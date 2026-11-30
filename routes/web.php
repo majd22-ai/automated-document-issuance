@@ -26,6 +26,7 @@ use App\Http\Controllers\EmployeePasswordController;
 use App\Http\Controllers\GovernmentServiceController;
 use App\Http\Controllers\IdentityAttestationController;
 use App\Http\Controllers\IdentityCardFormController;
+use App\Http\Controllers\IdentityDocumentPreviewController;
 use App\Http\Controllers\IdentityWorkflowController;
 use App\Http\Controllers\LocalPasswordRecoveryController;
 use App\Http\Controllers\NeighborhoodAttestationController;
@@ -295,11 +296,12 @@ Route::middleware('auth')->prefix('identity-workflow')->name('identity-workflow.
     Route::get('/{form}/fingerprint', [IdentityWorkflowController::class, 'device'])->name('device');
     Route::post('/{form}/fingerprint', [IdentityWorkflowController::class, 'capture'])->middleware('throttle:10,1')->name('capture');
     Route::post('/{form}/manual-device-result', [IdentityWorkflowController::class, 'manual'])->middleware('throttle:10,1')->name('manual');
-    Route::get('/administration', [IdentityWorkflowController::class, 'administrationIndex'])->name('administration.index');
     Route::get('/{form}/administration', [IdentityWorkflowController::class, 'administrationShow'])->name('administration.show');
     Route::post('/{form}/administration', [IdentityWorkflowController::class, 'administrationDecide'])->name('administration.decide');
     Route::post('/{form}/requeue', [IdentityWorkflowController::class, 'requeue'])->name('administration.requeue');
     Route::get('/{form}/print', [IdentityWorkflowController::class, 'print'])->name('print');
+    Route::post('/{form}/simulated-card', [IdentityWorkflowController::class, 'issueSimulatedCard'])->middleware('throttle:10,1')->name('simulated-card.issue');
+    Route::get('/{form}/simulated-card', [IdentityWorkflowController::class, 'simulatedCard'])->name('simulated-card.show');
 });
 Route::get('/residence/districts/{district}/officials', [NeighborhoodOfficialController::class, 'officials'])->middleware(['auth', 'throttle:60,1'])->name('residence.officials');
 
@@ -381,6 +383,7 @@ Route::middleware(['auth', 'role:citizen'])
         Route::get('/documents', [CitizenDataController::class, 'documents'])->name('documents.index');
         Route::get('/documents/{id}', [DocumentIssuanceController::class, 'show'])->name('documents.show');
         Route::get('/documents/{id}/download', [DocumentIssuanceController::class, 'download'])->name('documents.download');
+        Route::get('/documents/{id}/identity-card.pdf', [DocumentIssuanceController::class, 'identityCardPdf'])->middleware('throttle:12,1')->name('documents.identity-card.pdf');
         Route::post('/documents/{id}/delivery', [DocumentIssuanceController::class, 'choose'])->name('documents.delivery.choose');
 
         Route::get('/notifications', [CitizenNotificationController::class, 'index'])->name('notifications.index');
@@ -441,6 +444,9 @@ Route::middleware(['auth', 'role:employee'])
         Route::patch('/attachments/{attachment}/review', [CitizenAttachmentController::class, 'review'])->name('attachments.review');
 
         Route::get('/applications/{id}/review', [ApplicationReviewController::class, 'show'])->name('applications.review');
+        Route::get('/applications/{application}/document-preview', [IdentityDocumentPreviewController::class, 'show'])->name('applications.document-preview');
+        Route::post('/applications/{application}/document-preview/status', [IdentityDocumentPreviewController::class, 'updateStatus'])->name('applications.document-preview.status');
+        Route::get('/applications/{application}/document-preview/pdf', [IdentityDocumentPreviewController::class, 'downloadPdf'])->name('applications.document-preview.pdf');
         Route::post('/applications/{id}/identity-step', [ApplicationReviewController::class, 'identityStep'])->middleware('throttle:30,1')->name('applications.identity-step');
         Route::post('/applications/{id}/decisions', [ApplicationReviewController::class, 'decide'])->middleware('throttle:30,1')->name('applications.decisions');
         Route::post('/applications/{id}/assignment', [ApplicationReviewController::class, 'assign'])->name('applications.assignment');
@@ -523,7 +529,6 @@ Route::middleware(['auth', 'role:admin'])
         Route::patch('/services/{service}', [AdminGovernmentServiceController::class, 'update'])->name('services.update');
         Route::post('/services/{service}/assessments', [AdminGovernmentServiceController::class, 'assessment'])->name('services.assessments.store');
 
-        Route::get('/integrations', [ElectronicVerificationController::class, 'administration'])->name('integrations.index');
         Route::get('/reports', [OperationalReportController::class, 'index'])->name('reports.index');
         Route::get('/reports/export', [OperationalReportController::class, 'export'])->middleware('throttle:10,1')->name('reports.export');
 

@@ -56,6 +56,169 @@
         if (e.target === helpBackdrop) closeHelpModal();
     });
 
+    // إنشاء نافذة منبثقة لعرض الكود التجريبي المولد من المحفظة مع إمكانية النسخ
+    const codeBackdrop = document.createElement('div');
+    codeBackdrop.className = 'payment-modal-backdrop';
+    codeBackdrop.id = 'mock-code-backdrop';
+    codeBackdrop.style.zIndex = '10006';
+    codeBackdrop.innerHTML = `
+        <div class="payment-modal-dialog" role="dialog" aria-modal="true" style="max-width:480px;text-align:center;">
+            <div class="payment-modal-header">
+                <h3 class="payment-modal-title" id="code-modal-title">كود الشراء التجريبي من داخل المحفظة</h3>
+                <button type="button" class="payment-modal-close" data-close-code aria-label="إغلاق">✕</button>
+            </div>
+            <div class="payment-modal-body" id="code-modal-content">
+                <div style="display:inline-flex;align-items:center;gap:0.5rem;background:#f8fafc;border:1px solid #e2e8f0;padding:0.4rem 0.85rem;border-radius:20px;font-size:0.85rem;font-weight:600;margin-bottom:1rem;">
+                    <img id="code-modal-wallet-img" src="/images/wallets/jaib-logo.png" style="width:22px;height:22px;object-fit:contain;">
+                    <span id="code-modal-wallet-name">محفظة جيب (Jaib)</span>
+                </div>
+
+                <div style="background:#f0f9ff;border:2px dashed #0284c7;border-radius:10px;padding:1.25rem 1rem;margin-bottom:1rem;">
+                    <span style="display:block;font-size:0.85rem;color:#64748b;margin-bottom:0.4rem;">كود الشراء الخاص بالعملية:</span>
+                    <div id="code-display-value" style="font-family:monospace;font-size:2.2rem;font-weight:700;letter-spacing:6px;color:#0284c7;user-select:all;" dir="ltr">------</div>
+                    <div id="code-amount-badge" style="display:inline-block;background:#e0f2fe;color:#0369a1;font-weight:700;font-size:0.85rem;padding:0.25rem 0.75rem;border-radius:6px;margin-top:0.4rem;">
+                        مبلغ كود الشراء: <span id="code-display-amount">3500.00 ريال يمني</span>
+                    </div>
+                    <div id="code-amount-warning" style="display:none;margin-top:0.6rem;font-size:0.82rem;padding:0.5rem 0.75rem;" class="payment-alert payment-alert-error"></div>
+                    <div style="margin-top:0.85rem;">
+                        <button type="button" class="btn btn-primary" id="btn-copy-code-val" style="padding:0.5rem 1.75rem;font-size:0.9rem;font-weight:600;">
+                            نسخ الكود
+                        </button>
+                    </div>
+                </div>
+
+                <p style="font-size:0.85rem;color:#475569;line-height:1.6;margin:0;">
+                    تم توليد كود الشراء بنجاح. انسخ الكود ثم أغلق هذه النافذة والصقه في حقل «كود الشراء»، وأدخل رقم هاتفك واضغط على «تأكيد الدفع».
+                </p>
+            </div>
+            <div style="padding:0.85rem 1.5rem;background:#f8fafc;border-top:1px solid #e2e8f0;text-align:center;">
+                <button type="button" class="btn btn-outline" data-close-code style="width:100%;">إغلاق النافذة</button>
+            </div>
+        </div>
+    `;
+    document.body.appendChild(codeBackdrop);
+
+    function closeCodeModal() {
+        codeBackdrop.classList.remove('is-open');
+    }
+
+    codeBackdrop.querySelectorAll('[data-close-code]').forEach(b => b.addEventListener('click', closeCodeModal));
+    codeBackdrop.addEventListener('click', (e) => {
+        if (e.target === codeBackdrop) closeCodeModal();
+    });
+
+    function openCodeModal(code, wallet, amount, currency) {
+        const imgEl = codeBackdrop.querySelector('#code-modal-wallet-img');
+        const nameEl = codeBackdrop.querySelector('#code-modal-wallet-name');
+        const valEl = codeBackdrop.querySelector('#code-display-value');
+        const amountEl = codeBackdrop.querySelector('#code-display-amount');
+        const warningEl = codeBackdrop.querySelector('#code-amount-warning');
+        const copyBtn = codeBackdrop.querySelector('#btn-copy-code-val');
+
+        imgEl.src = wallet === 'jaib' ? '/images/wallets/jaib-logo.png' : '/images/wallets/jawali-logo.png';
+        nameEl.textContent = wallet === 'jaib' ? 'محفظة جيب (Jaib)' : 'محفظة جوالي (Jawali)';
+        valEl.textContent = code;
+
+        const codeAmount = amount || paymentData.amount;
+        const codeCurrency = currency || paymentData.currency;
+        if (amountEl) {
+            amountEl.textContent = `${codeAmount} ${codeCurrency}`;
+        }
+
+        if (warningEl) {
+            if (parseFloat(codeAmount) < parseFloat(paymentData.amount)) {
+                warningEl.style.display = 'block';
+                warningEl.textContent = `تنبيه: قيمة كود الشراء (${codeAmount} ${codeCurrency}) أقل من الرسوم المطلوبة (${paymentData.amount} ${paymentData.currency})، وستقوم بوابة الدفع برفض العملية.`;
+            } else {
+                warningEl.style.display = 'none';
+            }
+        }
+
+        copyBtn.textContent = 'نسخ الكود';
+        copyBtn.onclick = () => {
+            navigator.clipboard.writeText(code);
+            copyBtn.textContent = 'تم النسخ ✓';
+            setTimeout(() => { copyBtn.textContent = 'نسخ الكود'; }, 2000);
+        };
+
+        codeBackdrop.classList.add('is-open');
+    }
+
+    // إنشاء نافذة تأكيد الدفع وبيانات المشترك قبل الخصم
+    const confirmBackdrop = document.createElement('div');
+    confirmBackdrop.className = 'payment-modal-backdrop';
+    confirmBackdrop.id = 'mock-confirm-backdrop';
+    confirmBackdrop.style.zIndex = '10007';
+    confirmBackdrop.innerHTML = `
+        <div class="payment-modal-dialog" role="dialog" aria-modal="true" style="max-width:500px;text-align:right;">
+            <div class="payment-modal-header" style="background:#f8fafc;border-bottom:1px solid #e2e8f0;">
+                <h3 class="payment-modal-title" id="confirm-modal-title" style="color:#1e293b;font-size:1.05rem;">تأكيد بيانات المشترك وإتمام الدفع</h3>
+                <button type="button" class="payment-modal-close" data-close-confirm aria-label="إغلاق">✕</button>
+            </div>
+            <div class="payment-modal-body" id="confirm-modal-content" style="padding:1.5rem;">
+                <div style="text-align:center;margin-bottom:1.25rem;">
+                    <div style="display:inline-flex;align-items:center;justify-content:center;width:52px;height:52px;border-radius:50%;background:#e0f2fe;color:#0284c7;margin-bottom:0.75rem;">
+                        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                            <path d="M9 12l2 2 4-4"/>
+                        </svg>
+                    </div>
+                    <h4 style="margin:0 0 0.4rem 0;font-size:1.05rem;color:#0f172a;line-height:1.5;" id="confirm-question-title">
+                        هل فعلاً تود الدفع عن طريق كود شراء باسم المشترك؟
+                    </h4>
+                    <p style="margin:0;font-size:0.86rem;color:#64748b;">
+                        يرجى مراجعة بيانات المشترك المرتبطة برقم الهاتف للتأكد قبل خصم الرسوم:
+                    </p>
+                </div>
+
+                <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:1rem;margin-bottom:1.25rem;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:0.6rem;border-bottom:1px solid #e2e8f0;margin-bottom:0.6rem;">
+                        <span style="color:#64748b;font-size:0.85rem;">اسم المشترك المربوط بالرقم:</span>
+                        <strong style="color:#0f172a;font-size:0.95rem;" id="confirm-subscriber-name">-</strong>
+                    </div>
+                    <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:0.6rem;border-bottom:1px solid #e2e8f0;margin-bottom:0.6rem;">
+                        <span style="color:#64748b;font-size:0.85rem;">رقم هاتف المشترك:</span>
+                        <strong style="font-family:monospace;direction:ltr;color:#0369a1;font-size:1rem;" id="confirm-subscriber-phone">-</strong>
+                    </div>
+                    <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:0.6rem;border-bottom:1px solid #e2e8f0;margin-bottom:0.6rem;">
+                        <span style="color:#64748b;font-size:0.85rem;">محفظة السداد:</span>
+                        <div style="display:flex;align-items:center;gap:0.4rem;">
+                            <img id="confirm-wallet-logo" src="" style="width:20px;height:20px;object-fit:contain;">
+                            <strong style="color:#0f172a;font-size:0.9rem;" id="confirm-wallet-name">-</strong>
+                        </div>
+                    </div>
+                    <div style="display:flex;justify-content:space-between;align-items:center;">
+                        <span style="color:#64748b;font-size:0.85rem;">المبلغ المطلوب خصمه:</span>
+                        <strong style="color:#0284c7;font-size:1.1rem;" id="confirm-charge-amount">-</strong>
+                    </div>
+                </div>
+
+                <div class="payment-alert payment-alert-info" style="font-size:0.82rem;margin-bottom:1.25rem;line-height:1.6;">
+                    تأكيد: سيتم التحقق من كود الشراء المولد وخصم المبلغ المحدد من محفظة المشترك الموضح اسمه أعلاه.
+                </div>
+
+                <div style="display:flex;gap:0.75rem;">
+                    <button type="button" class="btn btn-primary" id="btn-modal-do-pay" style="flex:1;padding:0.65rem;font-weight:700;">
+                        نعم، تأكيد وخصم المبلغ
+                    </button>
+                    <button type="button" class="btn btn-outline" data-close-confirm style="flex:1;padding:0.65rem;">
+                        تراجع وتعديل
+                    </button>
+                </div>
+            </div>
+        </div>
+    `;
+    document.body.appendChild(confirmBackdrop);
+
+    function closeConfirmModal() {
+        confirmBackdrop.classList.remove('is-open');
+    }
+
+    confirmBackdrop.querySelectorAll('[data-close-confirm]').forEach(b => b.addEventListener('click', closeConfirmModal));
+    confirmBackdrop.addEventListener('click', (e) => {
+        if (e.target === confirmBackdrop) closeConfirmModal();
+    });
+
     function openHelpModal(wallet) {
         const titleEl = helpBackdrop.querySelector('#help-modal-title');
         const bodyEl = helpBackdrop.querySelector('#help-modal-content');
@@ -106,6 +269,8 @@
     function closeModal() {
         backdrop.classList.remove('is-open');
         closeHelpModal();
+        closeCodeModal();
+        closeConfirmModal();
     }
 
     backdrop.querySelector('[data-close-modal]').addEventListener('click', closeModal);
@@ -114,8 +279,16 @@
     });
 
     document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && backdrop.classList.contains('is-open')) {
-            closeModal();
+        if (e.key === 'Escape') {
+            if (confirmBackdrop.classList.contains('is-open')) {
+                closeConfirmModal();
+            } else if (codeBackdrop.classList.contains('is-open')) {
+                closeCodeModal();
+            } else if (helpBackdrop.classList.contains('is-open')) {
+                closeHelpModal();
+            } else if (backdrop.classList.contains('is-open')) {
+                closeModal();
+            }
         }
     });
 
@@ -171,12 +344,37 @@
             `;
         }
 
-        // تفاصيل الموعد إن وجد
+        // تفاصيل الموعد والزيارة لمصلحة الأحوال المدنية إن وجد
         let appointmentHtml = '';
         if (paymentData.appointment) {
+            const instructions = paymentData.appointment.instructions || [
+                'مراجعة مصلحة الأحوال المدنية في الموعد المحدد وإحضار أصول الوثائق والمستندات.',
+                'إجراء فحص فصيلة الدم داخل المصلحة وتسليم النتيجة للموظف المختص.',
+                'تسجيل بصمات أصابع اليد والتقاط الصورة الحيوية للوجه على أجهزة الأحوال المدنية.',
+                'استلام البطاقة الشخصية الخاصة بك بعد اعتمادها وطباعتها.'
+            ];
             appointmentHtml = `
-                <div class="payment-alert payment-alert-info" style="margin-block:0.75rem;">
-                    <strong>موعد الحضور:</strong> ${escapeHtml(paymentData.appointment.date_time)} — ${escapeHtml(paymentData.appointment.center)}
+                <div style="background:#f0fdf4;border:1px solid #86efac;border-radius:8px;padding:1rem;margin-block:1rem;">
+                    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.65rem;">
+                        <h4 style="margin:0;font-size:.95rem;color:#166534;font-weight:700;">موعد الحضور إلى مصلحة الأحوال المدنية</h4>
+                        <span style="font-size:0.75rem;background:#dcfce7;color:#15803d;padding:0.2rem 0.55rem;border-radius:4px;font-weight:600;">موعد مؤكد</span>
+                    </div>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:.6rem;background:#ffffff;border:1px solid #bbf7d0;border-radius:6px;padding:.85rem;margin-bottom:.85rem;font-size:.85rem;">
+                        <div>
+                            <span style="color:#64748b;display:block;font-size:.78rem;margin-bottom:0.2rem;">تاريخ ووقت الحضور</span>
+                            <strong style="color:#166534;font-size:0.95rem;">${escapeHtml(paymentData.appointment.date_time)}</strong>
+                        </div>
+                        <div>
+                            <span style="color:#64748b;display:block;font-size:.78rem;margin-bottom:0.2rem;">المركز المعتمد للزيارة</span>
+                            <strong style="color:#166534;font-size:0.9rem;">${escapeHtml(paymentData.appointment.center)}</strong>
+                        </div>
+                    </div>
+                    <div style="font-size:.84rem;color:#334155;">
+                        <strong style="display:block;margin-bottom:.4rem;color:#166534;">تعليمات وإجراءات الزيارة المطلوبة:</strong>
+                        <ol style="margin:0;padding-inline-start:1.3rem;line-height:1.85;">
+                            ${instructions.map(item => `<li>${escapeHtml(item)}</li>`).join('')}
+                        </ol>
+                    </div>
                 </div>
             `;
         }
@@ -332,16 +530,30 @@
 
                 <form id="wallet-pay-form">
                     <div class="wallet-form-group">
-                        <label>رقم هاتف المشترك التجريبي</label>
-                        <input type="tel" id="sim-phone" class="form-control" value="770000000" required>
+                        <label>رقم هاتف المحفظة (الخاص بصاحب الطلب)</label>
+                        <input type="tel" id="sim-phone" class="form-control" value="${escapeHtml(paymentData.applicant_phone || '')}" placeholder="أدخل رقم هاتف صاحب الطلب المسجل" required>
+                        <small style="color:#64748b;display:block;margin-top:0.25rem;">
+                            الرقم المسجل في المنصة: <strong>${escapeHtml(paymentData.applicant_phone || 'غير محدد')}</strong> (تتحقق البوابة من مطابقة الرقم).
+                        </small>
+                    </div>
+
+                    <div class="wallet-form-group">
+                        <label>مبلغ كود الشراء في المحفظة (${escapeHtml(paymentData.currency)})</label>
+                        <div style="position:relative;">
+                            <input type="number" id="sim-amount" class="form-control" value="${escapeHtml(paymentData.amount)}" step="100" min="1" required>
+                            <span style="position:absolute;left:10px;top:50%;transform:translateY(-50%);color:#64748b;font-size:0.85rem;pointer-events:none;">${escapeHtml(paymentData.currency)}</span>
+                        </div>
+                        <small style="color:#64748b;display:block;margin-top:0.25rem;">
+                            الرسوم المستحقة: <strong>${escapeHtml(paymentData.amount)} ${escapeHtml(paymentData.currency)}</strong> (إذا كان مبلغ الكود أقل من الرسوم سترفض البوابة العملية).
+                        </small>
                     </div>
 
                     <div class="wallet-form-group">
                         <label>كود الشراء التجريبي (رمز التحقق)</label>
                         <div class="wallet-input-row">
-                            <input type="text" id="sim-code" class="form-control" placeholder="أدخل كود الشراء" maxlength="10" required>
+                            <input type="text" id="sim-code" class="form-control" placeholder="أدخل كود الشراء أو الصقه هنا" maxlength="10" required>
                             <button type="button" class="wallet-otp-btn" id="btn-request-otp">
-                                إرسال كود للمحفظة
+                                الكود التجريبي المولد من داخل المحفظة
                             </button>
                         </div>
                         <div style="display:flex;justify-content:space-between;align-items:center;margin-top:0.4rem;flex-wrap:wrap;gap:.4rem;">
@@ -377,10 +589,10 @@
             });
         }
 
-        // طلب كود جديد
+        // طلب كود جديد وعرضه في نافذة منبثقة للنسخ
         otpBtn.addEventListener('click', async () => {
             otpBtn.disabled = true;
-            otpBtn.textContent = 'جارٍ الإنشاء...';
+            otpBtn.textContent = 'جارٍ التوليد...';
             statusMsg.innerHTML = '';
 
             try {
@@ -393,16 +605,17 @@
                     },
                     body: JSON.stringify({
                         wallet_type: selectedWallet,
-                        phone: phoneInput.value
+                        phone: phoneInput.value,
+                        amount: formContainer.querySelector('#sim-amount')?.value
                     })
                 });
                 const data = await res.json();
                 if (res.ok) {
-                    codeInput.value = data.payment_code;
+                    // فتح النافذة المنبثقة من وسط الشاشة لعرض الكود وإمكانية نسخه
+                    openCodeModal(data.payment_code, selectedWallet, data.amount, data.currency);
                     statusMsg.innerHTML = `
                         <div class="payment-alert payment-alert-info">
-                            ${escapeHtml(data.message)} <br>
-                            الكود المولّد: <strong>${escapeHtml(data.payment_code)}</strong> (تم إدراجه وتوجيهه لمحاكاة رسائل الجوال).
+                            تم توليد كود الشراء التجريبي بنجاح بمبلغ <strong>${escapeHtml(data.amount)} ${escapeHtml(data.currency)}</strong>. يرجى نسخه من النافذة المنبثقة ولصقه في حقل «كود الشراء» أدناه لإتمام الدفع.
                         </div>
                     `;
                 } else {
@@ -412,63 +625,88 @@
                 statusMsg.innerHTML = '<div class="payment-alert payment-alert-error">خطأ في الاتصال بالسيرفر.</div>';
             } finally {
                 otpBtn.disabled = false;
-                otpBtn.textContent = 'إرسال كود للمحفظة';
+                otpBtn.textContent = 'الكود التجريبي المولد من داخل المحفظة';
             }
         });
 
-        // تأكيد الدفع
-        payForm.addEventListener('submit', async (e) => {
+        // تأكيد الدفع: إظهار نافذة تأكيد بيانات المشترك قبل الخصم
+        payForm.addEventListener('submit', (e) => {
             e.preventDefault();
-            if (confirmBtn.disabled) return;
+            if (!phoneInput.value.trim() || !codeInput.value.trim()) return;
 
-            confirmBtn.disabled = true;
-            confirmBtn.textContent = 'جارٍ معالجة الدفع عبر البوابة...';
-            statusMsg.innerHTML = '';
+            const subscriberName = paymentData.subscriber_name || paymentData.citizen_name || 'صاحب الطلب';
+            const walletLabel = selectedWallet === 'jaib' ? 'محفظة جيب (Jaib)' : 'محفظة جوالي (Jawali)';
+            const walletLogo = selectedWallet === 'jaib' ? '/images/wallets/jaib-logo.png' : '/images/wallets/jawali-logo.png';
 
-            const idempotencyKey = 'IDEM-' + Date.now() + '-' + Math.random().toString(36).substr(2, 9);
+            confirmBackdrop.querySelector('#confirm-question-title').textContent =
+                `هل فعلاً تود الدفع عن طريق كود شراء باسم (${subscriberName})؟`;
+            confirmBackdrop.querySelector('#confirm-subscriber-name').textContent = subscriberName;
+            confirmBackdrop.querySelector('#confirm-subscriber-phone').textContent = phoneInput.value.trim();
+            confirmBackdrop.querySelector('#confirm-wallet-logo').src = walletLogo;
+            confirmBackdrop.querySelector('#confirm-wallet-name').textContent = walletLabel;
+            confirmBackdrop.querySelector('#confirm-charge-amount').textContent = `${paymentData.amount} ${paymentData.currency}`;
 
-            try {
-                const res = await fetch(`/citizen/applications/${currentAppId}/payment-verify`, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Accept': 'application/json',
-                        'X-CSRF-TOKEN': getCsrfToken(),
-                    },
-                    body: JSON.stringify({
-                        wallet_type: selectedWallet,
-                        payment_code: codeInput.value,
-                        phone: phoneInput.value,
-                        idempotency_key: idempotencyKey
-                    })
-                });
+            const doPayBtn = confirmBackdrop.querySelector('#btn-modal-do-pay');
+            doPayBtn.disabled = false;
+            doPayBtn.textContent = 'نعم، تأكيد وخصم المبلغ';
 
-                const data = await res.json();
+            doPayBtn.onclick = async () => {
+                doPayBtn.disabled = true;
+                doPayBtn.textContent = 'جارٍ التحقق والخصم...';
+                confirmBtn.disabled = true;
+                confirmBtn.textContent = 'جارٍ معالجة الدفع عبر البوابة...';
+                statusMsg.innerHTML = '';
 
-                if (res.ok && data.status === 'SUCCESS') {
-                    paymentData.is_paid = true;
-                    paymentData.successful_payment = {
-                        wallet: selectedWallet === 'jaib' ? 'محفظة جيب (Jaib)' : 'محفظة جوالي (Jawali)',
-                        transaction_reference: data.payment.transaction_reference,
-                        paid_at: data.payment.paid_at,
-                        amount: data.payment.amount + ' ' + data.payment.currency
-                    };
-                    renderSuccessView(paymentData.successful_payment);
-                } else {
-                    statusMsg.innerHTML = `
-                        <div class="payment-alert payment-alert-error">
-                            <strong>فشلت العملية (${escapeHtml(data.status || 'FAILED')}):</strong><br>
-                            ${escapeHtml(data.message || 'تعذر تأكيد الدفع')}
-                        </div>
-                    `;
+                const idempotencyKey = 'IDEM-' + Date.now() + '-' + Math.random().toString(36).substr(2, 9);
+
+                try {
+                    const res = await fetch(`/citizen/applications/${currentAppId}/payment-verify`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': getCsrfToken(),
+                        },
+                        body: JSON.stringify({
+                            wallet_type: selectedWallet,
+                            payment_code: codeInput.value.trim(),
+                            phone: phoneInput.value.trim(),
+                            idempotency_key: idempotencyKey
+                        })
+                    });
+
+                    const data = await res.json();
+
+                    if (res.ok && data.status === 'SUCCESS') {
+                        closeConfirmModal();
+                        paymentData.is_paid = true;
+                        paymentData.successful_payment = {
+                            wallet: selectedWallet === 'jaib' ? 'محفظة جيب (Jaib)' : 'محفظة جوالي (Jawali)',
+                            transaction_reference: data.payment.transaction_reference,
+                            paid_at: data.payment.paid_at,
+                            amount: data.payment.amount + ' ' + data.payment.currency
+                        };
+                        renderSuccessView(paymentData.successful_payment);
+                    } else {
+                        closeConfirmModal();
+                        statusMsg.innerHTML = `
+                            <div class="payment-alert payment-alert-error">
+                                <strong>فشلت العملية (${escapeHtml(data.status || 'FAILED')}):</strong><br>
+                                ${escapeHtml(data.message || 'تعذر تأكيد الدفع')}
+                            </div>
+                        `;
+                        confirmBtn.disabled = false;
+                        confirmBtn.textContent = 'تأكيد الدفع';
+                    }
+                } catch (err) {
+                    closeConfirmModal();
+                    statusMsg.innerHTML = '<div class="payment-alert payment-alert-error">خطأ في الاتصال بالخادم. حاول مجدداً.</div>';
                     confirmBtn.disabled = false;
                     confirmBtn.textContent = 'تأكيد الدفع';
                 }
-            } catch (err) {
-                statusMsg.innerHTML = '<div class="payment-alert payment-alert-error">خطأ في الاتصال بالخادم. حاول مجدداً.</div>';
-                confirmBtn.disabled = false;
-                confirmBtn.textContent = 'تأكيد الدفع';
-            }
+            };
+
+            confirmBackdrop.classList.add('is-open');
         });
     }
 

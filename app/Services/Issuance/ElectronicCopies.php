@@ -27,7 +27,9 @@ class ElectronicCopies
                 }
                 $identityPhoto = 'data:'.$photo->mime_type.';base64,'.base64_encode(Storage::disk('attachments')->get($photo->storage_path));
             }
-            $html = view('documents.copies.'.$document->document_type_code, compact('document', 'identityPhoto'))->render();
+            $template = $identityPhoto && $document->application?->service_code === 'identity-first-issue'
+                ? 'identity-card' : $document->document_type_code;
+            $html = view('documents.copies.'.$template, compact('document', 'identityPhoto'))->render();
             if (! Storage::disk('documents')->put($path, $html)) {
                 throw new \RuntimeException('Document storage unavailable');
             }

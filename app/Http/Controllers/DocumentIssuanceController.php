@@ -89,6 +89,25 @@ class DocumentIssuanceController extends Controller
         return response($bytes, 200, ['Content-Type' => 'text/html; charset=UTF-8', 'Content-Disposition' => 'attachment; filename="internal-document-'.$document->id.'.html"', 'Cache-Control' => 'no-store, private', 'X-Content-Type-Options' => 'nosniff', 'Content-Security-Policy' => "sandbox; default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'", 'Referrer-Policy' => 'no-referrer']);
     }
 
+    public function identityCardPdf(Request $request, string $id)
+    {
+        $document = $request->user()->documents()->findOrFail($id);
+        Gate::authorize('view', $document);
+        abort_unless($document->document_type_code === 'identity' && $document->application?->service_code === 'identity-first-issue'
+            && isset($document->holder_snapshot['identity_card_photo']), 404);
+        $html = $document->copies()->latest('id')->first()?->contents();
+        abort_if($html === null, 409, 'نسخة البطاقة غير متوفرة أو تالفة.');
+        $bytes = app('dompdf.wrapper')->setOption(['isRemoteEnabled' => false, 'defaultFont' => 'DejaVu Sans'])
+            ->loadHTML($html)->setPaper([0, 0, 280, 190])->output();
+
+        return response($bytes, 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="identity-card-'.$document->id.'.pdf"',
+            'Cache-Control' => 'no-store, private',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
     public function deliveries(Request $request)
     {
         $filters = $request->validate(['status' => ['nullable', Rule::in(array_keys(DocumentDelivery::LABELS))], 'page' => ['sometimes', 'integer', 'min:1']]);

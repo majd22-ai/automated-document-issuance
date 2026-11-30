@@ -152,14 +152,17 @@ class CitizenServiceRequest extends Model
                     $securityPending = $form->attestation?->security_required && $form->attestation->security_status === 'pending';
                     $form->forceFill(['status' => $securityPending ? 'pending_security_review' : 'pending_fingerprint_attendance',
                         'version' => $form->version + 1])->save();
-                    $firstIssue = $locked->service_code === 'identity-first-issue' && $charge->status === 'due';
+                    $firstIssue = $locked->service_code === 'identity-first-issue';
+                    $postalInvoice = $firstIssue && $charge->status === 'due';
                     app(\App\Services\Identity\IdentityJourney::class)->notify($citizen, $locked, 'invoice:'.$charge->id,
-                        $firstIssue ? 'تم قبول طلب إصدار البطاقة الشخصية' : 'قبول مبدئي وفاتورة رسوم الهوية',
-                        $firstIssue ? 'يرجى دفع رسوم الخدمة عبر الرقم '.$charge->invoice_number.' من أقرب مكتب بريد. للدفع داخل المنصة، افتح مكتب البريد التجريبي من المحاكاة والأنظمة المتكاملة.'
-                        :
-                        'قُبل طلبك مبدئيًا. الفاتورة '.$charge->invoice_number.' بقيمة '.$charge->amount.' '.$charge->currency
-                        .($charge->status === 'due' ? '. افتح مكتب البريد التجريبي وسدد الفاتورة لعرض موعد الحضور.' : '. تابع موعد الحضور من الإشعارات.'),
-                        $firstIssue ? 'identity_first_issue_invoice' : ($locked->service_code === 'identity-first-issue' ? 'identity_first_issue_paid' : 'request_activity'));
+                        $firstIssue ? ($postalInvoice ? 'تم قبول طلب إصدار البطاقة الشخصية' : 'تم قبول طلبك وتأكيد السداد') : 'قبول مبدئي وفاتورة رسوم الهوية',
+                        match (true) {
+                            $postalInvoice => 'يرجى دفع رسوم الخدمة عبر الرقم '.$charge->invoice_number.' من أقرب مكتب بريد. للدفع داخل المنصة، افتح مكتب البريد التجريبي من المحاكاة والأنظمة المتكاملة.',
+                            $firstIssue => 'تم قبول طلبك، ويمكنك فتح التفاصيل لعرض موعد الحضور وتعليمات الزيارة.',
+                            default => 'قُبل طلبك مبدئيًا. الفاتورة '.$charge->invoice_number.' بقيمة '.$charge->amount.' '.$charge->currency
+                                .($charge->status === 'due' ? '. افتح مكتب البريد التجريبي وسدد الفاتورة لعرض موعد الحضور.' : '. تابع موعد الحضور من الإشعارات.'),
+                        },
+                        $postalInvoice ? 'identity_first_issue_invoice' : ($firstIssue ? 'identity_first_issue_paid' : 'request_activity'));
                 }
                 if ($next === ServiceRequestStatus::Accepted && $locked->service_code === 'license-first-issue' && $locked->service_fee !== null) {
                     app(\App\Services\Operations\RequestCharges::class)->ensure($locked);
@@ -199,6 +202,11 @@ class CitizenServiceRequest extends Model
     public function identityCardForm()
     {
         return $this->hasOne(IdentityCardForm::class);
+    }
+
+    public function identityDocumentReview()
+    {
+        return $this->hasOne(IdentityDocumentReview::class);
     }
 
     public function appointments(): HasMany

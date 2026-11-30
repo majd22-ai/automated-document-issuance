@@ -178,6 +178,7 @@ class MockCivilRegistryTest extends TestCase
         $this->actingAs(User::factory()->create(['role' => 'admin']))
             ->get(route('admin.mock-civil-registry.show', $person), $headers)
             ->assertOk()->assertSee('عرض الصورة')
+            ->assertSee('data-ops-civil-summary=', false)
             ->assertSee(route('admin.mock-systems.portrait', $person, false))
             ->assertDontSee('mock-registry/portrait.png');
         $this->get(route('admin.mock-civil-registry.show', $missing), $headers)->assertOk()->assertDontSee('عرض الصورة');

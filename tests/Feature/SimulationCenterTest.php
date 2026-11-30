@@ -50,7 +50,7 @@ class SimulationCenterTest extends TestCase
             ->assertDontSee('id="sim-drawer-toggle"', false)
             ->assertSee('data-ops-registry="'.route('admin.mock-civil-registry.index', [], false).'"', false)
             ->assertSee('data-ops-section="documents"', false)
-            ->assertSee('href="'.route('admin.integrations.index').'"', false)
+            ->assertDontSee('/admin/integrations', false)
             ->assertDontSee('href="'.route('admin.simulations.index').'"', false)
             ->assertDontSee('href="'.route('admin.mock-civil-registry.index').'"', false)
             ->assertDontSee('href="'.route('admin.mock-systems.index').'"', false);
@@ -64,7 +64,7 @@ class SimulationCenterTest extends TestCase
             ->assertSee('id="operations-tools"', false)
             ->assertDontSee('data-ops-registry=', false)
             ->assertDontSee('data-ops-view="demo"', false)
-            ->assertDontSee('href="'.route('admin.integrations.index').'"', false);
+            ->assertDontSee('/admin/integrations', false);
 
         $employee->forceFill(['can_access_demo_civil_registry' => true])->save();
         $this->get('/employee/dashboard')->assertOk()
@@ -89,15 +89,15 @@ class SimulationCenterTest extends TestCase
         config(['identity_card.fingerprint.simulation_enabled' => true, 'civil_registry_demo.enabled' => true]);
         $this->actingAs(User::factory()->create(['role' => 'admin']))->get('/admin/dashboard')
             ->assertOk()->assertSee('data-ops-view-button="fingerprint"', false)
-            ->assertSee('href="'.route('identity-workflow.administration.index').'"', false)
+            ->assertDontSee('/identity-workflow/administration', false)
             ->assertSee('data-ops-view="civil-check"', false)
             ->assertDontSee('id="sim-civil-modal"', false);
+        $this->get('/identity-workflow/administration')->assertNotFound();
     }
 
-    public function test_integration_monitoring_opens_the_panel(): void
+    public function test_removed_integration_settings_are_unavailable_to_admin(): void
     {
         $this->actingAs(User::factory()->create(['role' => 'admin']))->get('/admin/integrations')
-            ->assertOk()->assertSee('فتح لوحة المحاكاة')
-            ->assertSee('سجل العمليات المنقح');
+            ->assertNotFound();
     }
 }

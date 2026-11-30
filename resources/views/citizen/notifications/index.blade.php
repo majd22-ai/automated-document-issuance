@@ -6,15 +6,33 @@
 <form method="POST" action="{{ route('citizen.notifications.read-all') }}">@csrf<button class="btn btn-outline">تعليم الكل كمقروء</button></form>
 @forelse($notifications as $notification)<article class="card" style="padding:1.5rem;margin-block:1rem"><h2>{{ is_string($notification->data['title']??null)?$notification->data['title']:'إشعار في حسابك' }}</h2><p>{{ $notification->read_at?'مقروء':'جديد' }} — {{ $notification->created_at->format('Y-m-d H:i') }}</p><p>{{ is_string($notification->data['body']??null)?$notification->data['body']:'' }}</p>
 <div style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;">
-@if($notification->request_id)
+@if($notification->request_id && !$firstIssueRequestIds->has($notification->request_id) && !$notification->document_id)
     {{-- فتح التفاصيل يفتح مباشرة النافذة المنبثقة المدمجة الشاملة --}}
     <button type="button" class="btn btn-primary" data-open-payment-modal="{{ $notification->request_id }}">فتح التفاصيل</button>
-@elseif($notification->document_id || isset($notification->data['identity_form_id']) || in_array($notification->data['kind']??'', ['account_status','employee_account','employee_permission','attachment_update'], true))
+@elseif($notification->request_id || $notification->document_id || isset($notification->data['identity_form_id']) || in_array($notification->data['kind']??'', ['account_status','employee_account','employee_permission','attachment_update'], true))
     <form method="POST" action="{{ route('citizen.notifications.open',$notification->id) }}" style="display:inline">@csrf<button class="btn btn-primary">فتح التفاصيل</button></form>
 @endif
 @if(!$notification->read_at)<form method="POST" action="{{ route('citizen.notifications.read',$notification->id) }}" style="display:inline">@csrf<button class="btn btn-outline">تعليم كمقروء</button></form>@endif
 </div>
 </article>@empty<p>لا توجد إشعارات مطابقة في حسابك.</p>@endforelse{{ $notifications->links() }}</div></section>
+@if($issuedCard)
+    <dialog id="issued-identity-card" aria-labelledby="issued-identity-title"
+            style="width:min(32rem,calc(100vw - 2rem));padding:1.5rem;border:1px solid #b5cbd2;border-radius:.65rem">
+        <h2 id="issued-identity-title">تم إصدار بطاقتك بنجاح</h2>
+        <p>رقم البطاقة <bdi>{{ $issuedCard->document_number }}</bdi></p>
+        <a class="btn btn-primary" href="{{ route('citizen.documents.identity-card.pdf', $issuedCard) }}">تنزيل البطاقة PDF</a>
+        <a class="btn btn-outline" href="{{ route('citizen.notifications.index') }}" autofocus>إغلاق</a>
+    </dialog>
+    <script>
+        const issuedIdentityCard = document.getElementById('issued-identity-card');
+        issuedIdentityCard.showModal();
+        issuedIdentityCard.addEventListener('close', () => {
+            const url = new URL(location.href);
+            url.searchParams.delete('card');
+            history.replaceState(history.state, '', url);
+        });
+    </script>
+@endif
 @if($visitApplication)
     <dialog id="identity-visit-details" aria-labelledby="identity-visit-title"
             style="width:min(38rem,calc(100vw - 2rem));max-height:calc(100dvh - 2rem);padding:1.5rem;border:1px solid #b5cbd2;border-radius:.65rem">

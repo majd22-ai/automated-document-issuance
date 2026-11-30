@@ -39,7 +39,6 @@
 - `GET /employee/verifications`
 - `GET /employee/applications/{id}/verifications`
 - `POST /employee/applications/{id}/verifications`، محدود إلى 10 طلبات في الدقيقة.
-- `GET /admin/integrations`
 
 الواجهة عربية RTL، وتعرض المصدر والحالة والصلاحية والتاريخ دون أسرار. عُدلت صفحات تفاصيل الطلب والخدمة والمنح وروابط اللوحات لدمجها. يجب التمييز بين النتيجة التاريخية المحفوظة وصلاحية التحقق الحالية.
 
@@ -62,7 +61,7 @@
 
 ## الملفات الأساسية
 
-الملفات الجديدة: العقد والتعداد ونموذج المحاولة، مجلد `app/Services/Integrations`، المتحكم وForm Request، الإعداد والترحيل المذكوران، `resources/views/verifications` ومكونات حالة/قواعد التكامل وصفحة `admin/integrations`، واختبارات الميزة والتزامن ومحول وعامل الاختبار.
+الملفات الجديدة: العقد والتعداد ونموذج المحاولة، مجلد `app/Services/Integrations`، المتحكم وForm Request، الإعداد والترحيل المذكوران، `resources/views/verifications` ومكونات حالة/قواعد التكامل، واختبارات الميزة والتزامن ومحول وعامل الاختبار.
 
 الملفات المعدلة: نماذج المستخدم والخدمة والطلب والصلاحيات، سياسة الطلب، طلب حفظ الخدمة ومتحكم المنح، `ServiceEligibility` و`ReviewSnapshot` و`IssueDocuments` و`LocalAttachmentEvidenceSource`، المسارات والواجهات القائمة المرتبطة بها، و`.env.example`. لا تمثل التغييرات السابقة الخاصة بالمتطلب 10 جزءًا جديدًا من هذا التنفيذ.
 

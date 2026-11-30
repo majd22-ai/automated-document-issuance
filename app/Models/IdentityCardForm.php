@@ -85,6 +85,11 @@ class IdentityCardForm extends Model
         return $this->belongsTo(User::class, 'received_by');
     }
 
+    public function documentReview()
+    {
+        return $this->hasOne(IdentityDocumentReview::class);
+    }
+
     public function correctionIsOpen(): bool
     {
         return $this->correction_opened_at && $this->submitted_at && $this->status === 'awaiting_data' && $this->current_step <= 7;

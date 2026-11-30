@@ -31,6 +31,10 @@
 @if($initialIdentity && in_array($action, ['return', 'reject']))<details><summary>{{ $decisionTitle }}</summary>@endif
 <section class="card ops-card" style="padding:1.5rem;margin-block:1rem"><h2>{{ $decisionTitle }}</h2><form method="POST" action="{{ route('employee.applications.decisions',$application->id) }}">@csrf<input type="hidden" name="action" value="{{ $action }}"><input type="hidden" name="decision_token" value="{{ \Illuminate\Support\Str::uuid() }}"><input type="hidden" name="expected_version" value="{{ $application->review_version }}"><input type="hidden" name="expected_rules_version" value="{{ $application->service->rules_version }}"><input type="hidden" name="expected_fingerprint" value="{{ $fingerprint }}">
 @if($action === 'accept' && $initialIdentity && $application->service_code === 'identity-first-issue')
+    @php($existingVisit = app(\App\Services\Operations\AppointmentBookings::class)->existingForAcceptance($application)?->slot)
+    @if($existingVisit)
+        <p>موعد الحضور المسجل <bdi>{{ $existingVisit->starts_at->setTimezone(config('operations.timezone'))->format('Y-m-d H:i') }}</bdi> · {{ $existingVisit->center }}</p>
+    @else
     @php($visitSlots = \App\Models\AppointmentSlot::where('government_service_id', $application->government_service_id)->where('is_active', true)->where('starts_at', '>', now())->withCount(['bookings as reserved' => fn ($query) => $query->whereIn('status', ['booked', 'confirmed', 'completed', 'no_show'])])->orderBy('starts_at')->get()->filter(fn ($slot) => $slot->reserved < $slot->capacity))
     @if($visitSlots->isNotEmpty())
     <label for="accept-visit-slot">موعد الحضور</label>
@@ -46,6 +50,7 @@
         <label for="visit-center">مركز الحضور</label>
         <input id="visit-center" class="form-control" name="visit_center" value="{{ old('visit_center') }}" maxlength="150" required>
         <p>مدة الموعد 30 دقيقة بتوقيت {{ config('operations.timezone') }}.</p>
+    @endif
     @endif
     <p>يظهر الموعد للمواطن بعد تأكيد السداد.</p>
 @endif
@@ -71,5 +76,29 @@
 @foreach($application->deficiencies->where('status','awaiting_review') as $deficiency)
 <form class="card ops-card" style="padding:1.5rem;margin-block:1rem" method="POST" action="{{ route('employee.applications.deficiencies.resolve',[$application->id,$deficiency->id]) }}">@csrf<input type="hidden" name="expected_version" value="{{ $application->review_version }}"><input type="hidden" name="expected_rules_version" value="{{ $application->service->rules_version }}"><input type="hidden" name="expected_fingerprint" value="{{ $fingerprint }}"><h3>التحقق من استكمال: {{ $deficiency->description }}</h3><p>رد المواطن: {{ $deficiency->citizen_response }}</p><label for="resolve-{{ $deficiency->id }}" style="display:block;margin-block:1rem .4rem">ملاحظة التحقق الداخلية</label><input class="form-control" name="resolution_note" id="resolve-{{ $deficiency->id }}" minlength="3" maxlength="500" required><div style="margin-block-start:1rem"><button class="btn btn-outline">توثيق استكمال النقص</button></div></form>
 @endforeach @endcan
+
+@if(in_array($application->service_code, ['identity-first-issue', 'identity-renewal'], true)
+        && $application->identityCardForm
+        && in_array($application->status, ['accepted', 'approved'], true)
+        && $application->appointments()->whereIn('status', ['booked', 'confirmed', 'completed'])->exists())
+<div class="card ops-card" style="padding:1.5rem;margin-block:1.25rem;border-inline-start:4px solid var(--accent, #00897b);background:rgba(0,137,123,0.03);">
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1.25rem;">
+        <div>
+            <h3 style="margin:0 0 0.4rem;color:#0f3f38;font-size:1.15rem;display:flex;align-items:center;gap:0.5rem;">
+                <svg width="22" height="22" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V8a2 2 0 00-2-2h-5m-4 0V5a2 2 0 114 0v1m-4 0a2 2 0 104 0m-5 8a2 2 0 100-4 2 2 0 000 4zm0 0c1.306 0 2.417.835 2.83 2M9 14a3.001 3.001 0 00-2.83 2M15 11h3m-3 4h2"/></svg>
+                مراجعة ومعاينة وثيقة البطاقة الشخصية
+            </h3>
+            <p style="margin:0;color:var(--text-muted, #555);font-size:0.92rem;line-height:1.6;">تم اعتماد الطلب وحجز موعد الحضور للمواطن. يمكنك الآن الانتقال إلى صفحة مراجعة ومعاينة وجهي الوثيقة (PVC) والتحقق من صحة واكتمال البيانات قبل الطباعة النهائية.</p>
+        </div>
+        <div>
+            <a href="{{ route('employee.applications.document-preview', ['application' => $application->id, 'citizen_id' => $application->user_id]) }}" class="btn btn-primary" style="display:inline-flex;align-items:center;gap:0.5rem;font-size:1rem;font-weight:700;padding:0.75rem 1.5rem;box-shadow:0 2px 6px rgba(0,0,0,0.12);">
+                <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                مراجعة الوثيقة
+            </a>
+        </div>
+    </div>
+</div>
+@endif
+
 <a href="{{ route('employee.applications.index') }}">العودة إلى قائمة المراجعة</a></div></section>
 @endsection

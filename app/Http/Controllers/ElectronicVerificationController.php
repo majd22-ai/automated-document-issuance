@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StartVerificationRequest;
 use App\Models\CitizenServiceRequest;
-use App\Models\IntegrationAttempt;
 use App\Services\Integrations\IntegrationManager;
 use App\Services\Integrations\IntegrationRules;
 use Illuminate\Http\Request;
@@ -48,18 +47,5 @@ class ElectronicVerificationController extends Controller
         $manager->start($request->user(), $application, $data['kind'], $data['idempotency_key'], isset($data['target_document_id']) ? (int) $data['target_document_id'] : null);
 
         return redirect()->route('employee.verifications.show', $id)->with('status', 'حُفظت حالة محاولة التحقق. راجع النتيجة؛ الحفظ لا يعني نجاح التحقق.');
-    }
-
-    public function administration(Request $request, IntegrationManager $manager)
-    {
-        abort_unless($request->user()->role === 'admin' && $request->user()->is_active, 403);
-        $request->validate(['page' => ['sometimes', 'integer', 'min:1']]);
-        $providers = [];
-        foreach (config('integrations.providers', []) as $key => $settings) {
-            $providers[] = ['key' => $key, 'label' => $settings['label'] ?? $key, 'configured' => $manager->configured($key)];
-        }
-        $attempts = IntegrationAttempt::latest('created_at')->latest('id')->paginate(20);
-
-        return response()->view('admin.integrations', compact('providers', 'attempts'))->header('Cache-Control', 'no-store, private');
     }
 }

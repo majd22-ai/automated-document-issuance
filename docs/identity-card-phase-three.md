@@ -28,7 +28,7 @@ Migration: `database/migrations/2026_10_29_000003_complete_identity_trial_workfl
 - `app/Http/Controllers/IdentityWorkflowController.php`
 - `app/Http/Requests/IdentityWorkflowAction.php`
 - Migration المذكورة أعلاه.
-- `resources/views/identity-workflow/{reception,device,administration-index,administration-show,print}.blade.php`
+- `resources/views/identity-workflow/{reception,device,administration-show,print}.blade.php`
 - `public/css/identity-workflow.css`
 - `public/js/{identity-fingerprint-device,identity-print}.js`
 - `tests/Feature/IdentityFingerprintWorkflowTest.php`
@@ -52,7 +52,7 @@ php artisan serve --host=127.0.0.1 --port=8000
 2. العاقل المسجل والمخول يراجع طلب شهادة السكن من مساحة الموظف. لا تفتح للمواطن الخطوة السابعة حتى الموافقة؛ بعد ذلك يراجع الملخص ويقر بصحته ثم يقدم الطلب.
 3. بعد التقديم يراجع الموظف الصورة عبر المسار الموجود، ثم يدخل الموظف المخول بــ`can_review` إلى `/identity-workflow/reception` ويبحث بالمرجع ويفحص الوثائق ويسجل الحضور ومرجع الفحص.
 4. يفتح شاشة الجهاز، ويمكنه اختبار الفشل ثم إعادة المحاولة. كل محاولة مسجلة، ونجاح المحاكاة ينقل الطلب إلى المراجعة الإدارية.
-5. المدير أو الموظف المخول بــ`can_approve` يدخل `/identity-workflow/administration` ويتخذ القرار المناسب. طلب التصحيح يفتح المراحل للمواطن مع الاحتفاظ بالتاريخ، ويستلزم مصادقة جديدة للنسخة المعدلة.
+5. المدير أو الموظف المخول بــ`can_approve` يفتح المراجعة من تفاصيل الطلب ويتخذ القرار المناسب. طلب التصحيح يفتح المراحل للمواطن مع الاحتفاظ بالتاريخ، ويستلزم مصادقة جديدة للنسخة المعدلة.
 6. بعد اكتمال الشروط والاعتماد التجريبي تظهر الطباعة من تفاصيل الطلب. يعرض النموذج البيانات الفعلية والصورة والشهود والإقرار وأماكن التوقيع والمصادقة وإجراء الأمن وموظفي المعالجة ومصدر نتيجة البصمة.
 
 ## الاختبارات الفعلية

@@ -154,8 +154,28 @@ class MockCivilRegistry
 
     private function civilProfile(object $person): array
     {
-        $members = $person->family_id === null ? collect() : DB::table('mock_civil_persons')
-            ->where('family_id', $person->family_id)->orderBy('id')->get(['id', 'name', 'family_role']);
+        $members = collect();
+        $additionalFamilies = DB::table('mock_civil_families')->where('mother_person_id', $person->id)->pluck('id')->all();
+        foreach (array_unique(array_filter([$person->family_id, $person->origin_family_id, ...$additionalFamilies])) as $family) {
+            $linkedMother = DB::table('mock_civil_families')->where('id', $family)->value('mother_person_id');
+            $relatives = DB::table('mock_civil_persons')->where(function ($query) use ($family, $linkedMother) {
+                $query->where('family_id', $family)->orWhere('origin_family_id', $family);
+                if ($linkedMother) {
+                    $query->orWhere('id', $linkedMother);
+                }
+            })->orderBy('id')->get(['id', 'name', 'family_role', 'family_id']);
+            $birthFamily = $family === ($person->origin_family_id ?? (in_array($person->family_role, ['child', 'son', 'daughter'], true) ? $person->family_id : null));
+            foreach ($relatives as $relative) {
+                if ($relative->id !== $person->id && $relative->id !== $linkedMother && $birthFamily) {
+                    $relative->family_role = $relative->family_id !== $family
+                        ? (['father' => 'brother', 'mother' => 'sister'][$relative->family_role] ?? 'sibling')
+                        : (['son' => 'brother', 'daughter' => 'sister', 'child' => 'sibling'][$relative->family_role] ?? $relative->family_role);
+                }
+                unset($relative->family_id);
+                $members->push($relative);
+            }
+        }
+        $members = $members->unique('id')->values();
         $card = DB::table('mock_identity_cards')->where('person_id', $person->id)->first(['number', 'status']);
         $birth = DB::table('mock_birth_records')->where('person_id', $person->id)->first(['number']);
         $civilDocuments = DB::table('mock_civil_documents')->where('person_id', $person->id)->orderByDesc('id')
@@ -176,7 +196,7 @@ class MockCivilRegistry
         return DB::table('mock_civil_persons as person')
             ->leftJoin('mock_civil_families as family', 'family.id', '=', 'person.family_id')
             ->select('person.id', 'person.name', 'person.national_id', 'person.birth_date', 'person.birth_place',
-                'person.family_id', 'person.family_role', 'person.father_name', 'person.mother_name', 'person.complete',
+                'person.family_id', 'person.origin_family_id', 'person.family_role', 'person.father_name', 'person.mother_name', 'person.complete',
                 'family.reference as family_reference');
     }
 }

@@ -197,7 +197,13 @@ class IdentityJourneyTest extends TestCase
         $inbox = route('citizen.notifications.index');
         $this->assertMatchesRegularExpression('/^[0-9]{8}$/', $charge->invoice_number);
         $this->actingAs($owner)->get($page)->assertRedirect($inbox);
-        $this->get($inbox)->assertOk()->assertDontSee($slot->center)->assertSee($charge->invoice_number);
+        $this->get($inbox)->assertOk()->assertDontSee($slot->center)->assertSee($charge->invoice_number)
+            ->assertDontSee('data-open-payment-modal="'.$request->id.'"', false);
+        $this->postJson(route('citizen.applications.payment-otp', $request), ['wallet_type' => 'jaib'])
+            ->assertUnprocessable()->assertJsonValidationErrors('charge');
+        $invoiceNotice = $owner->notifications()->where('data->kind', 'identity_first_issue_invoice')->sole();
+        $this->post(route('citizen.notifications.open', $invoiceNotice->id))
+            ->assertRedirect(route('citizen.demo-postal.show', ['invoice' => $charge->invoice_number]));
         $payment = ['invoice' => $charge->invoice_number, 'operation_token' => (string) Str::uuid()];
         $this->actingAs(User::factory()->create())->postJson(route('citizen.demo-postal.pay'), $payment)->assertUnprocessable();
         $this->actingAs($owner)->postJson(route('citizen.demo-postal.pay'), $payment)->assertOk()
@@ -208,6 +214,7 @@ class IdentityJourneyTest extends TestCase
         $this->get($panelUrl)->assertOk()->assertSee('data-ops-view="citizen-postal"', false)
             ->assertSee('سند الدفع التجريبي')->assertDontSee($slot->center);
         $notice = $owner->notifications()->where('data->title', 'تم دفع رسوم إصدار بطاقة شخصية')->sole();
+        $this->get($inbox)->assertOk()->assertSee(route('citizen.notifications.open', $notice->id));
         $this->assertStringNotContainsString($slot->center, $notice->data['body']);
         $this->postJson(route('citizen.demo-postal.pay'), $payment)->assertOk();
         $this->assertDatabaseCount('postal_collections', 1);
@@ -218,17 +225,68 @@ class IdentityJourneyTest extends TestCase
             ->assertSee('أجرِ فحص الدم داخل المصلحة')->assertSee('بصمات الأصابع والوجه');
         $this->actingAs(User::factory()->create())->get($visitUrl)->assertNotFound();
         $this->travelTo($slot->starts_at->addMinute());
-        app(FingerprintService::class)->securityPaper($staff, $form->fresh(), [
-            'version' => $form->fresh()->version, 'evidence_reference' => 'DEMO-SECURITY',
-        ]);
-        app(FingerprintService::class)->arrive($staff, $form->fresh(), [
-            'version' => $form->fresh()->version, 'evidence_reference' => 'DEMO-ARRIVAL', 'identity_documents_checked' => true,
-        ]);
-        $endpoint = route('identity-workflow.evidence.simulate', $form);
-        $this->actingAs($staff)->postJson($endpoint, ['kind' => 'blood_result', 'blood_type' => 'O+', 'version' => $form->fresh()->version])->assertOk();
-        $this->postJson($endpoint, ['kind' => 'card_photo', 'version' => $form->fresh()->version])->assertOk();
+        $admin = User::factory()->create(['role' => 'admin']);
+        $print = route('identity-workflow.simulated-card.issue', $form);
+        $command = fn () => ['version' => $form->fresh()->version, 'operation_token' => (string) Str::uuid()];
+        $reception = route('identity-workflow.reception', ['reference' => $request->reference]);
+        $fragment = ['X-Operations-Tools' => 'fingerprint-reception'];
+        $this->actingAs($admin)->get($reception, $fragment)->assertOk()
+            ->assertSee('تم إجراء فحص الدم والمطابقة')->assertDontSee('الانتقال لجهاز البصمة');
+        $this->postJson($print, $command() + ['visit' => ['arrival' => '1']])
+            ->assertUnprocessable()->assertJsonValidationErrors('visit.face');
+        $cardUrl = route('identity-workflow.simulated-card.show', $form, false);
+        $confirm = ['visit' => ['arrival' => '1', 'blood' => '1', 'fingers' => '1', 'face' => '1']];
+        $this->postJson($print, $command() + $confirm)->assertUnprocessable()->assertJsonValidationErrors('requirements');
         $this->assertSame([], app(IdentityJourney::class)->evidenceReasons($form->fresh()));
+        $service->assessments()->create([
+            'user_id' => $owner->id, 'rules_version' => $service->rules_version,
+            'identity_verified' => true, 'conditions_met' => true, 'reviewed_by' => $staff->id,
+            'reviewed_at' => now(), 'verification_reference' => 'synthetic final assessment',
+        ]);
+        $this->postJson($print, $command() + $confirm)->assertOk()->assertJsonPath('card_url', $cardUrl);
+        $this->postJson($print, $command() + $confirm)->assertOk();
+        $document = $request->issuedDocument()->sole();
+        $this->get($reception, $fragment)->assertOk()->assertSee('عرض الوثيقة');
+        $this->get($cardUrl)->assertOk()->assertSee('بطاقة شخصية تجريبية')->assertSee($document->document_number)->assertSee('data:image/', false);
+        $this->actingAs($staff)->get($cardUrl)->assertForbidden();
+        $issued = $owner->notifications()->where('data->kind', 'identity_first_issue_issued')->sole();
+        $modal = route('citizen.notifications.index', ['card' => $issued->id]);
+        $pdf = route('citizen.documents.identity-card.pdf', $document);
+        $this->actingAs($owner)->post(route('citizen.notifications.open', $issued->id))->assertRedirect($modal);
+        $this->get($modal)->assertOk()->assertSee('issued-identity-card')->assertSee($pdf);
+        $download = $this->get($pdf)->assertOk()->assertHeader('Content-Type', 'application/pdf')->assertDownload();
+        $this->assertStringStartsWith('%PDF-', $download->getContent());
+        $this->actingAs(User::factory()->create())->get($pdf)->assertNotFound();
         $this->travelBack();
+    }
+
+    public function test_initial_acceptance_reuses_a_valid_existing_visit(): void
+    {
+        $this->withoutMiddleware(ValidateCsrfToken::class);
+        [$owner, $staff, $service, $request, $form] = $this->fixture();
+        $request = $request->transitionTo(ServiceRequestStatus::UnderReview, $staff);
+        $this->completeInitialEvidence($form, $staff);
+        $slot = (new AppointmentSlot)->forceFill([
+            'government_service_id' => $service->id, 'center' => 'الموعد المحجوز مسبقًا',
+            'starts_at' => now()->addHour(), 'ends_at' => now()->addHours(2),
+            'capacity' => 1, 'is_active' => true, 'created_by' => $staff->id,
+        ]);
+        $slot->save();
+        $request->appointments()->forceCreate([
+            'user_id' => $owner->id, 'government_service_id' => $service->id, 'appointment_slot_id' => $slot->id,
+            'status' => 'booked', 'active_request_key' => $request->id, 'recorded_by' => $owner->id,
+        ]);
+        $request = $request->fresh();
+        $this->actingAs($staff)->get(route('employee.applications.review', $request))
+            ->assertOk()->assertSee($slot->center);
+        $this->post(route('employee.applications.decisions', $request), [
+            'action' => 'accept', 'decision_token' => (string) Str::uuid(), 'expected_version' => $request->review_version,
+            'expected_rules_version' => $service->rules_version,
+            'expected_fingerprint' => app(\App\Services\Review\ReviewSnapshot::class)->fingerprint($request),
+        ])->assertSessionHasNoErrors()->assertRedirect();
+
+        $this->assertSame('accepted', $request->fresh()->status);
+        $this->assertSame($slot->id, $request->appointments()->sole()->appointment_slot_id);
     }
 
     public function test_forged_paid_state_does_not_allow_an_appointment(): void
