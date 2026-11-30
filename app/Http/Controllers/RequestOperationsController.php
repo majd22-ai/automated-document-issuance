@@ -34,10 +34,13 @@ class RequestOperationsController extends Controller
             $appointments = $appointments->take(0);
         }
         $examinations = $application->examinations()->latest('id')->limit(20)->get();
+        $drivingTests = $application->service_code === 'license-first-issue'
+            ? $application->drivingTestAttempts()->with('recorder')->latest('id')->limit(30)->get()
+            : collect();
         $charge = $application->charge()->with('payment')->first();
         $report = $eligibility->evaluate($application->citizen, $service, $application);
 
-        return response()->view('operations.request', compact('application', 'service', 'slots', 'appointments', 'examinations', 'charge', 'report'))->header('Cache-Control', 'no-store, private');
+        return response()->view('operations.request', compact('application', 'service', 'slots', 'appointments', 'examinations', 'drivingTests', 'charge', 'report'))->header('Cache-Control', 'no-store, private');
     }
 
     public function payments(Request $request)
@@ -47,7 +50,7 @@ class RequestOperationsController extends Controller
             Gate::authorize('searchCitizens', User::class);
         }
         $request->validate(['page' => ['sometimes', 'integer', 'min:1']]);
-        $charges = RequestCharge::with(['application', 'payment'])->when($employee, fn ($q) => $q->whereHas('application', fn ($q) => $q->whereIn('government_service_id', app(EmployeeWorkspace::class)->serviceIds($request->user(), ['can_review']))))->when(! $employee, fn ($q) => $q->where('user_id', $request->user()->id))->latest('id')->paginate(15);
+        $charges = RequestCharge::with(['application', 'payment'])->when($employee, fn ($q) => $q->whereHas('application', fn ($q) => $q->whereIn('government_service_id', app(EmployeeWorkspace::class)->serviceIds($request->user(), ['can_review', 'can_manage_finance']))))->when(! $employee, fn ($q) => $q->where('user_id', $request->user()->id))->latest('id')->paginate(15);
 
         return response()->view('operations.payments', compact('charges', 'employee'))->header('Cache-Control', 'no-store, private');
     }
@@ -56,6 +59,9 @@ class RequestOperationsController extends Controller
     {
         $application = CitizenServiceRequest::findOrFail($id);
         Gate::authorize('recordOperations', $application);
+        if ($application->service_code === 'license-first-issue') {
+            abort_unless($request->user()->canReviewService($application->government_service_id, 'can_manage_finance'), 403);
+        }
         $charges->ensure($application);
 
         return back()->with('status', 'تم التحقق من الرسم التاريخي للطلب؛ لا يُفترض مبلغ إذا كان غير مسجل.');

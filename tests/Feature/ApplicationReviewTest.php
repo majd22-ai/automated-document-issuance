@@ -42,11 +42,11 @@ class ApplicationReviewTest extends TestCase
         return $user;
     }
 
-    private function fixtures(array $extra = []): array
+    private function fixtures(array $extra = [], string $serviceCode = 'identity-first-issue'): array
     {
         $citizen = $this->user();
         $employee = $this->user('employee');
-        $service = GovernmentService::where('code', 'identity-first-issue')->firstOrFail();
+        $service = GovernmentService::where('code', $serviceCode)->firstOrFail();
         $service->update(array_merge(['is_active' => true, 'rules_approved' => true, 'source_reference' => 'TEST review policy'], $extra));
         $service->assessments()->create(['user_id' => $citizen->id, 'rules_version' => $service->rules_version, 'identity_verified' => true, 'conditions_met' => true, 'verification_reference' => 'TEST manual assessment', 'reviewed_by' => $this->user('admin')->id, 'reviewed_at' => now()]);
         $request = $citizen->serviceRequests()->create(['reference' => 'REVIEW-'.Str::uuid(), 'service_code' => $service->code, 'status' => 'submitted']);
@@ -127,7 +127,7 @@ class ApplicationReviewTest extends TestCase
 
     public function test_missing_requirement_blocks_acceptance_and_keeps_state_and_decisions_atomic(): void
     {
-        [$citizen,$reviewer,$service,$request] = $this->fixtures(['required_documents' => ['Required proof']]);
+        [$citizen,$reviewer,$service,$request] = $this->fixtures(['required_documents' => ['Required proof']], 'passport-first-issue');
         $this->decide($reviewer, $request, 'start');
         $this->decide($reviewer, $request, 'accept')->assertSessionHasErrors('requirements');
         $this->assertSame('under_review', $request->fresh()->status);

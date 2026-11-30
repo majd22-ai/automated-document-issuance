@@ -4,9 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Models\BirthCertificateDraft;
 use App\Models\GovernmentService;
+use App\Models\DrivingLicenseDraft;
 use App\Services\ServiceEligibility;
+use App\Services\Registration\MockCivilSystems;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 
 class GovernmentServiceController extends Controller
@@ -68,7 +71,15 @@ class GovernmentServiceController extends Controller
         $draft = $service->code === 'birth-certificate-first-issue'
             ? BirthCertificateDraft::where('user_id', $request->user()->id)->where('government_service_id', $service->id)->first()
             : null;
+        $draftData = [];
+        if ($service->code === 'license-first-issue') {
+            $draft = DrivingLicenseDraft::where('user_id', $request->user()->id)->where('government_service_id', $service->id)->first();
+            $draftData = $draft?->payload['data'] ?? [];
+        }
+        $civilIdentity = $service->code === 'license-first-issue' && MockCivilSystems::enabled() && $request->user()->mock_person_id
+            ? DB::table('mock_civil_persons')->where('id', $request->user()->mock_person_id)->first(['name', 'national_id', 'birth_date', 'birth_place'])
+            : null;
 
-        return response()->view('citizen.applications.create', compact('service', 'reasons', 'report', 'draft'), $reasons ? 422 : 200)->header('Cache-Control', 'no-store, private');
+        return response()->view('citizen.applications.create', compact('service', 'reasons', 'report', 'draft', 'draftData', 'civilIdentity'), $reasons ? 422 : 200)->header('Cache-Control', 'no-store, private');
     }
 }

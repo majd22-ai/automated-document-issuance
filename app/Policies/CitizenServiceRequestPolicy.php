@@ -108,6 +108,10 @@ class CitizenServiceRequestPolicy
 
     public function recordOperations(User $user, CitizenServiceRequest $application): bool
     {
-        return $user->canReviewService($application->government_service_id, 'can_review') && $this->operate($user, $application);
+        $licenseOperator = $application->service_code === 'license-first-issue'
+            && collect(['can_review', 'can_manage_medical', 'can_manage_tests', 'can_manage_finance'])
+                ->contains(fn ($ability) => $user->canReviewService($application->government_service_id, $ability));
+
+        return ($licenseOperator || $user->canReviewService($application->government_service_id, 'can_review')) && $this->operate($user, $application);
     }
 }

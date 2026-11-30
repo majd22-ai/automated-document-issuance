@@ -96,6 +96,49 @@ class ServiceRequestSubmissionTest extends TestCase
         $this->post('/citizen/services/'.$service->id.'/preview', ['data' => ['delivery_address' => ['bad']]])->assertSessionHasErrors('data.delivery_address');
     }
 
+    public function test_driving_license_request_requires_a_requested_license_class(): void
+    {
+        $citizen = $this->user();
+        $service = $this->ready($citizen, 'license-first-issue');
+        $url = '/citizen/services/'.$service->id.'/preview';
+
+        $this->actingAs($citizen)->post($url, ['data' => ['delivery_address' => 'محل السكن']])
+            ->assertSessionHasErrors('data.license_class');
+        $this->post($url, ['data' => ['delivery_address' => 'محل السكن', 'license_class' => 'الفئة المطلوبة']])
+            ->assertRedirect();
+    }
+
+    public function test_driving_license_draft_is_encrypted_partial_and_loaded_back_for_editing(): void
+    {
+        $citizen = $this->user();
+        $service = $this->ready($citizen, 'license-first-issue');
+        $response = $this->actingAs($citizen)->post(route('citizen.services.driving-license-draft.store', $service), [
+            'data' => ['city' => 'مدينة المسودة'], 'notes' => 'ملاحظة مسودة',
+        ]);
+        $response->assertRedirect(route('citizen.services.start', $service));
+        $this->assertDatabaseCount('driving_license_drafts', 1);
+        $stored = DB::table('driving_license_drafts')->value('payload');
+        $this->assertStringNotContainsString('مدينة المسودة', $stored);
+        $this->post(route('citizen.services.start', $service))->assertOk()->assertSee('مدينة المسودة');
+    }
+
+    public function test_driving_license_pdf_is_available_to_its_owner_after_submission(): void
+    {
+        $citizen = $this->user();
+        $service = $this->ready($citizen, 'license-first-issue');
+        $preview = $this->actingAs($citizen)->post('/citizen/services/'.$service->id.'/preview', [
+            'data' => ['delivery_address' => 'محل السكن', 'license_class' => 'الفئة المطلوبة'],
+        ]);
+        $token = basename(parse_url($preview->headers->get('Location'), PHP_URL_PATH));
+        $this->post('/citizen/services/'.$service->id.'/submit', ['preview_token' => $token, 'declaration' => '1']);
+        $application = $citizen->serviceRequests()->firstOrFail();
+
+        $this->get(route('citizen.applications.driving-license.pdf', $application->id))
+            ->assertOk()->assertHeader('Content-Type', 'application/pdf')
+            ->assertHeader('Cache-Control', 'no-store, private');
+        $this->actingAs($this->user())->get(route('citizen.applications.driving-license.pdf', $application->id))->assertNotFound();
+    }
+
     public function test_preview_is_owner_service_and_time_bound(): void
     {
         $owner = $this->user();

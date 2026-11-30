@@ -39,6 +39,10 @@ class MockPaymentGateway
             throw ValidationException::withMessages(['wallet' => 'نوع المحفظة غير مدعوم.']);
         }
 
+        if ($request->service_code === 'license-first-issue' && ! app(\App\Services\Operations\RequestPrerequisites::class)->paymentAvailable($request)) {
+            throw ValidationException::withMessages(['charge' => 'لم يصل طلب رخصة القيادة إلى مرحلة استحقاق الدفع.']);
+        }
+
         $charge = $this->charges->ensure($request);
         if (!$charge) {
             // إنشاء الالتزام المالي إذا كان الطلب يحمل رسوماً
@@ -57,6 +61,10 @@ class MockPaymentGateway
 
         if (!$charge || $charge->amount === '0.00') {
             throw ValidationException::withMessages(['charge' => 'لا توجد رسوم مستحقة لهذا الطلب.']);
+        }
+
+        if ($request->service_code === 'license-first-issue' && ! app(\App\Services\Operations\RequestPrerequisites::class)->paymentAvailable($request)) {
+            throw ValidationException::withMessages(['charge' => 'لم يصل طلب رخصة القيادة إلى مرحلة استحقاق الدفع.']);
         }
 
         if ($charge->status === 'paid') {
@@ -123,6 +131,9 @@ class MockPaymentGateway
         }
 
         $charge = $request->charge()->first();
+        if ($request->service_code === 'license-first-issue' && ! app(\App\Services\Operations\RequestPrerequisites::class)->paymentAvailable($request)) {
+            throw ValidationException::withMessages(['charge' => 'لم يصل طلب رخصة القيادة إلى مرحلة استحقاق الدفع.']);
+        }
         if (!$charge || $charge->status === 'paid') {
             return [
                 'status' => self::STATUS_ALREADY_USED,

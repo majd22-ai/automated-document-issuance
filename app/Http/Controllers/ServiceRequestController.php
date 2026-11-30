@@ -59,6 +59,9 @@ class ServiceRequestController extends Controller
         if ($service->code === 'birth-certificate-first-issue') {
             BirthCertificateDraft::where('user_id', $request->user()->id)->where('government_service_id', $service->id)->delete();
         }
+        if ($service->code === 'license-first-issue') {
+            \App\Models\DrivingLicenseDraft::where('user_id', $request->user()->id)->where('government_service_id', $service->id)->delete();
+        }
 
         return redirect()->route('citizen.applications.success', $application->id);
     }

@@ -1,6 +1,7 @@
 @extends('layouts.public')
 @section('title', 'بدء الخدمة - منصة الإصدار الآلي')
 @section('content')
+@php($draftData = $draftData ?? [])
 <section class="section"><div class="container"><div class="card" style="padding:1.5rem;">
   <h1>{{ $service->name }}</h1>
   @if($service->is_active && $service->rules_approved)<p><a class="btn btn-outline" href="{{ route('citizen.services.attachments.index', $service) }}">رفع الصور والمستندات ومعاينتها</a></p>@endif
@@ -17,11 +18,21 @@
     <p>مقدم الطلب: {{ auth()->user()->name }} — الرقم الوطني: {{ auth()->user()->nationalIdentity() }}</p>
     <form method="POST" action="{{ route('citizen.services.preview', $service) }}">
       @csrf
-      @if($service->code === 'birth-certificate-first-issue')
+      @if($service->code === 'license-first-issue')
+        @include('components.driving-license-fields')
+        @foreach($service->application_fields ?? [] as $field)
+          @unless(in_array($field['key'], ['license_class','city','residence_address','street','building_number','alternate_phone','social_status','education_level','blood_type','relative_one_name','relative_one_relation','relative_one_phone','relative_two_name','relative_two_relation','relative_two_phone'], true))
+            <div class="form-group"><label class="form-label" for="request-{{ $field['key'] }}">{{ $field['label'] }} {{ $field['required'] ? '(مطلوب)' : '(اختياري)' }}</label>
+              @if($field['type'] === 'textarea')<textarea class="form-control" id="request-{{ $field['key'] }}" name="data[{{ $field['key'] }}]" maxlength="{{ $field['max_length'] ?? 1000 }}" @required($field['required'])>{{ old('data.'.$field['key']) }}</textarea>
+              @else<input class="form-control" id="request-{{ $field['key'] }}" name="data[{{ $field['key'] }}]" type="{{ ['text'=>'text','integer'=>'number','date'=>'date'][$field['type']] }}" value="{{ old('data.'.$field['key']) }}" @required($field['required'])>@endif
+            </div>
+          @endunless
+        @endforeach
+      @elseif($service->code === 'birth-certificate-first-issue')
         @include('components.birth-certificate-fields')
       @else
       @foreach($service->application_fields ?? [] as $field)
-        @php($fieldValue = old('data.'.$field['key']))
+        @php($fieldValue = old('data.'.$field['key'], $draftData[$field['key']] ?? null))
         @php($fieldValue = is_scalar($fieldValue) ? $fieldValue : '')
         <div class="form-group"><label class="form-label" for="request-{{ $field['key'] }}">{{ $field['label'] }} {{ $field['required'] ? '(مطلوب)' : '(اختياري)' }}</label>
           @if($field['type'] === 'textarea')
@@ -33,7 +44,9 @@
       @endforeach
       @endif
       <div class="form-group"><label class="form-label" for="request-notes">ملاحظات الطلب (اختياري)</label><textarea class="form-control" id="request-notes" name="notes" maxlength="2000">{{ is_string(old('notes', $draft->payload['notes'] ?? '')) ? old('notes', $draft->payload['notes'] ?? '') : '' }}</textarea></div>
-      @if($service->code === 'birth-certificate-first-issue')
+      @if($service->code === 'license-first-issue')
+        <button type="submit" class="btn btn-outline" formaction="{{ route('citizen.services.driving-license-draft.store', $service) }}" formnovalidate>حفظ المسودة</button>
+      @elseif($service->code === 'birth-certificate-first-issue')
         <button type="submit" class="btn btn-outline" formaction="{{ route('citizen.birth-certificates.drafts.store') }}" formnovalidate>حفظ كمسودة</button>
       @endif
       <button type="submit" class="btn btn-primary">مراجعة ملخص الطلب</button>

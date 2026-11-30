@@ -38,6 +38,11 @@ class RequestCharge extends Model
         return $this->hasOne(ManualPayment::class);
     }
 
+    public function mockWalletPayments()
+    {
+        return $this->hasMany(MockWalletPayment::class, 'request_charge_id');
+    }
+
     public function statusLabel(): string
     {
         if ($this->invoice_number && $this->status === 'paid') { return 'مدفوعة — تحصيل بريدي تجريبي'; }

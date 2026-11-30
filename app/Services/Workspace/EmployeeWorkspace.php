@@ -9,7 +9,7 @@ use Illuminate\Support\Str;
 /** Uses only existing administrator-issued grants. Never grants a permission. */
 class EmployeeWorkspace
 {
-    public const OPERATIONAL = ['can_review', 'can_approve', 'can_assign', 'can_issue', 'can_deliver', 'can_verify'];
+    public const OPERATIONAL = ['can_review', 'can_approve', 'can_assign', 'can_issue', 'can_deliver', 'can_verify', 'can_manage_finance', 'can_manage_medical', 'can_manage_tests'];
 
     public function serviceIds(User $user, array $abilities = self::OPERATIONAL): array
     {
@@ -56,7 +56,7 @@ class EmployeeWorkspace
         if ($has(self::OPERATIONAL)) {
             $add('citizens', 'ملفات المواطنين', 'employee.citizens.index', 'employee.citizens.*', 'البيانات المرتبطة بخدماتك المسموحة فقط.');
         }
-        if ($has(['can_review'])) {
+        if ($has(['can_review', 'can_manage_finance', 'can_manage_medical', 'can_manage_tests'])) {
             $add('attachments', 'مراجعة المرفقات', 'employee.attachments.index', 'employee.attachments.*', 'الصور والمستندات الخاصة بخدمات المراجعة.');
             $add('appointments', 'المواعيد', 'employee.appointments.index', 'employee.appointments.*', 'الحجوزات والحضور ضمن خدماتك.');
             $add('slots', 'فترات الحجز', 'employee.appointment-slots.index', 'employee.appointment-slots.*', 'إتاحة الفترات والسعة لخدماتك.');
@@ -94,7 +94,7 @@ class EmployeeWorkspace
             str_starts_with($route, 'employee.identity-card.') => 'review',
             str_starts_with($route, 'employee.verifications.') => 'verification',
             str_starts_with($route, 'employee.documents.') => null,
-            in_array($route, ['employee.applications.operations', 'employee.applications.appointments.store', 'employee.applications.examinations.store', 'employee.applications.charges.store', 'employee.applications.payments.store'], true) => 'payments',
+            in_array($route, ['employee.applications.operations', 'employee.applications.appointments.store', 'employee.applications.examinations.store', 'employee.applications.driving-tests.store', 'employee.applications.charges.store', 'employee.applications.payments.store'], true) => 'payments',
             default => null,
         };
         $items = $this->modules($user);

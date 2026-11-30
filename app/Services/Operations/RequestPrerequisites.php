@@ -26,6 +26,13 @@ class RequestPrerequisites
         return $request && ($target === null || (self::RANK[$target->value] ?? -1) >= (self::RANK[$stage] ?? PHP_INT_MAX));
     }
 
+    public function paymentAvailable(CitizenServiceRequest $request): bool
+    {
+        $rank = self::RANK[$request->status] ?? -1;
+
+        return $rank >= self::RANK['accepted'];
+    }
+
     public function medicalDue(GovernmentService $service, ?CitizenServiceRequest $request, ?ServiceRequestStatus $target): bool
     {
         $stage = $this->rules($service, $request)['medical_stage'] ?? null;
@@ -71,11 +78,19 @@ class RequestPrerequisites
         $amount = $request ? $request->service_fee : $service->fee;
         $required = $rules['payment']['required'] ?? ($amount !== null && RequestCharges::money($amount) !== '0.00');
         if ($required) {
-            $due = $this->due($rules['payment']['stage'] ?? 'processing', $request, $target);
+            $due = $request?->service_code === 'license-first-issue' && $target === ServiceRequestStatus::Accepted
+                ? false
+                : $this->due($rules['payment']['stage'] ?? 'processing', $request, $target);
             $charge = $request?->charge;
             $receipt = $charge?->payment;
+            $walletReceipt = $charge?->mockWalletPayments()->where('status', \App\Services\Payment\MockPaymentGateway::STATUS_SUCCESS)->latest('id')->first();
             $zero = $charge && $charge->amount === '0.00' && $charge->status === 'not_required';
-            $paid = $charge && $charge->status === 'paid' && $receipt && $receipt->amount === $charge->amount && $receipt->currency === $charge->currency && $receipt->recorded_by && $receipt->recorded_at->lte(now()) && $receipt->paid_at->lte(today());
+            $manualPaid = $receipt && $receipt->amount === $charge?->amount && $receipt->currency === $charge?->currency
+                && $receipt->recorded_by && $receipt->recorded_at->lte(now()) && $receipt->paid_at->lte(today());
+            $walletPaid = $walletReceipt && $walletReceipt->amount === $charge?->amount && $walletReceipt->currency === $charge?->currency
+                && $walletReceipt->user_id === $request->user_id && $walletReceipt->citizen_service_request_id === $request->id
+                && ($walletReceipt->gateway_response['verified'] ?? false) === true && $walletReceipt->paid_at?->lte(now());
+            $paid = $charge && $charge->status === 'paid' && ($manualPaid || $walletPaid);
             $met = ($zero || $paid) && $charge->user_id === $request->user_id && $charge->government_service_id === $service->id && $charge->amount === $request->service_fee && $charge->currency === $request->service_currency;
             $checks[] = new RequirementResult('payment', 'سداد رسوم الطلب', $met ? State::Met : ($amount === null ? State::Unverifiable : State::Unmet), $met ? 'تم استيفاء السداد أو الرسوم الصفرية المسجلة.' : 'السداد غير مكتمل أو بيانات الرسوم غير متوفرة؛ راجع تفاصيل رسوم الطلب.', 'staff', $due);
         }

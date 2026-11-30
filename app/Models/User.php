@@ -59,7 +59,7 @@ class User extends Authenticatable
 
     public function canReviewService(?int $serviceId, string $ability): bool
     {
-        return $this->is_active && $this->role === 'employee' && $serviceId && in_array($ability, ['can_review', 'can_approve', 'can_assign', 'can_issue', 'can_deliver', 'can_verify', 'can_activate'], true)
+        return $this->is_active && $this->role === 'employee' && $serviceId && in_array($ability, ['can_review', 'can_approve', 'can_assign', 'can_issue', 'can_deliver', 'can_verify', 'can_activate', 'can_manage_finance', 'can_manage_medical', 'can_manage_tests'], true)
             && $this->reviewPermissions()->where('government_service_id', $serviceId)->where($ability, true)->exists();
     }
 

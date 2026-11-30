@@ -30,6 +30,14 @@ class PreviewServiceRequest extends FormRequest
             // Versioned renewal forms enforce selection themselves; historical generic requests remain valid.
             $fields[] = ['key' => 'previous_document_id', 'type' => 'integer', 'required' => false];
         }
+        if ($service->code === 'license-first-issue') {
+            $existing = array_column($fields, 'key');
+            foreach (['license_class', 'city', 'residence_address', 'street', 'building_number', 'alternate_phone', 'social_status', 'education_level', 'blood_type', 'relative_one_name', 'relative_one_relation', 'relative_one_phone', 'relative_two_name', 'relative_two_relation', 'relative_two_phone'] as $key) {
+                if (! in_array($key, $existing, true)) {
+                    $fields[] = ['key' => $key, 'type' => 'text', 'required' => false, 'max_length' => 200];
+                }
+            }
+        }
         if ($service->code === 'identity-lost' && \App\Services\LostCardWorkflow::enabled()) {
             $existing = array_column($fields, 'key');
             foreach (['given_name', 'father_name', 'grandfather_name', 'family_name', 'issuing_governorate',
@@ -55,6 +63,16 @@ class PreviewServiceRequest extends FormRequest
             $rules['data.child_gender'] = ['required', Rule::in(['ذكر', 'أنثى'])];
             $rules['data.birth_date'][] = 'before_or_equal:today';
             $rules['data.birth_record_date'] = ['nullable', 'date_format:Y-m-d', 'before_or_equal:today'];
+        }
+        if ($service->code === 'license-first-issue') {
+            $rules['data.license_class'] = ['required', 'string', 'max:80'];
+            foreach (['city', 'residence_address', 'street', 'building_number', 'alternate_phone', 'social_status', 'education_level', 'blood_type', 'relative_one_name', 'relative_one_relation', 'relative_one_phone', 'relative_two_name', 'relative_two_relation', 'relative_two_phone'] as $key) {
+                $rules['data.'.$key] = ['nullable', 'string', 'max:200'];
+            }
+            $configuredClasses = $service->workflow_rules['license_classes'] ?? [];
+            if (is_array($configuredClasses) && $configuredClasses !== []) {
+                $rules['data.license_class'][] = \Illuminate\Validation\Rule::in($configuredClasses);
+            }
         }
 
         return $rules;

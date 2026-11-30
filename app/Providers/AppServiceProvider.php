@@ -60,6 +60,7 @@ class AppServiceProvider extends ServiceProvider
             $model::observe(OperationalAuditObserver::class);
             $model::observe(OperationalNotificationObserver::class);
         }
+        \App\Models\DrivingLicenseTestAttempt::observe(OperationalAuditObserver::class);
         Event::listen(Login::class, function ($event) {
             if ($event->guard !== 'web' || ! $event->user instanceof User) {
                 return;

@@ -61,6 +61,9 @@ class CitizenServiceRequest extends Model
                 throw ValidationException::withMessages(['status' => 'الانتقال غير مسموح أو يحتاج تكامل إصدار الوثائق قبل الاكتمال.']);
             }
             if (in_array($next, [ServiceRequestStatus::Processing, ServiceRequestStatus::Completed], true)) {
+                if ($locked->service_code === 'license-first-issue') {
+                    throw ValidationException::withMessages(['issuance' => 'خدمة رخصة القيادة محاكاة فقط ولا تصدر وثيقة قيادة رسمية.']);
+                }
                 app(IssuanceLifecycle::class)->assertTransition($locked, $next);
             }
             if (in_array($next, [ServiceRequestStatus::Rejected, ServiceRequestStatus::RequiresCorrection], true) && ! filled($visibleReason)) {
@@ -71,6 +74,23 @@ class CitizenServiceRequest extends Model
             }
             if (in_array($next, [ServiceRequestStatus::Accepted, ServiceRequestStatus::Approved], true)) {
                 app(ReviewDeficiencies::class)->assertResolved($locked);
+            }
+            if ($next === ServiceRequestStatus::Approved && $locked->service_code === 'license-first-issue') {
+                $medical = $locked->examinations()->latest('id')->first();
+                if (! $medical || $medical->result !== 'passed') {
+                    throw ValidationException::withMessages(['medical' => 'لا يمكن اعتماد الطلب قبل تسجيل اجتياز الفحص الطبي.']);
+                }
+                foreach (['theory' => 'النظري', 'practical' => 'العملي'] as $testType => $label) {
+                    $latestAttempt = $locked->drivingTestAttempts()->where('test_type', $testType)->latest('attempt_number')->first();
+                    if (! $latestAttempt || $latestAttempt->result !== 'passed') {
+                        throw ValidationException::withMessages(['tests' => 'لا يمكن اعتماد الطلب قبل اجتياز الاختبار '.$label.'.']);
+                    }
+                }
+                $charge = $locked->charge()->first();
+                $paymentRequired = (bool) ($service?->workflow_rules['payment']['required'] ?? false) || ((float) ($service?->fee ?? 0) > 0);
+                if ($paymentRequired && (! $charge || $charge->status !== 'paid')) {
+                    throw ValidationException::withMessages(['charge' => 'لا يمكن اعتماد الطلب قبل سداد الرسوم المحددة والمعتمدة.']);
+                }
             }
             if ($next === ServiceRequestStatus::Approved && ! $locked->reviewDecisions()->where('action', 'accept')->exists()) {
                 throw ValidationException::withMessages(['review' => 'لا يوجد قرار قبول موثق يسبق الاعتماد.']);
@@ -141,6 +161,9 @@ class CitizenServiceRequest extends Model
                         .($charge->status === 'due' ? '. افتح مكتب البريد التجريبي وسدد الفاتورة لعرض موعد الحضور.' : '. تابع موعد الحضور من الإشعارات.'),
                         $firstIssue ? 'identity_first_issue_invoice' : ($locked->service_code === 'identity-first-issue' ? 'identity_first_issue_paid' : 'request_activity'));
                 }
+                if ($next === ServiceRequestStatus::Accepted && $locked->service_code === 'license-first-issue' && $locked->service_fee !== null) {
+                    app(\App\Services\Operations\RequestCharges::class)->ensure($locked);
+                }
                 $decision = $actions->save($locked, $actor, $action, $current->value, $visibleReason, $context, $report?->toArray(),
                     $next === ServiceRequestStatus::Accepted && \App\Services\Identity\IdentityJourney::applies($locked) ? ['initial_identity_review_version' => 1] : []);
                 if ($next === ServiceRequestStatus::RequiresCorrection) {
@@ -186,6 +209,11 @@ class CitizenServiceRequest extends Model
     public function examinations(): HasMany
     {
         return $this->hasMany(MedicalExamination::class);
+    }
+
+    public function drivingTestAttempts(): HasMany
+    {
+        return $this->hasMany(DrivingLicenseTestAttempt::class);
     }
 
     public function charge()

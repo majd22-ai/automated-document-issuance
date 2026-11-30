@@ -8,11 +8,11 @@ class MedicalExamination extends Model
 {
     protected $guarded = ['*'];
 
-    protected $hidden = ['private_notes', 'source_reference'];
+    protected $hidden = ['private_notes', 'source_reference', 'medical_findings'];
 
     protected function casts(): array
     {
-        return ['examined_at' => 'immutable_date', 'expires_at' => 'immutable_date', 'recorded_at' => 'immutable_datetime', 'rules_version' => 'integer'];
+        return ['examined_at' => 'immutable_date', 'expires_at' => 'immutable_date', 'recorded_at' => 'immutable_datetime', 'rules_version' => 'integer', 'medical_findings' => 'encrypted:array'];
     }
 
     public function application()

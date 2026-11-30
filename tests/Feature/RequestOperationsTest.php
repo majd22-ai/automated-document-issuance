@@ -7,9 +7,12 @@ use App\Enums\ServiceRequestStatus;
 use App\Models\AppointmentSlot;
 use App\Models\CitizenAppointment;
 use App\Models\GovernmentService;
+use App\Models\DrivingLicenseTestAttempt;
 use App\Models\ManualPayment;
 use App\Models\MedicalExamination;
 use App\Models\RequestCharge;
+use App\Models\ReviewDecision;
+use App\Models\ServiceReviewPermission;
 use App\Models\User;
 use App\Services\Operations\RequestCharges;
 use App\Services\ServiceEligibility;
@@ -86,6 +89,43 @@ class RequestOperationsTest extends TestCase
         $otherRequest = $this->application($other, $service);
         $this->actingAs($other)->post('/citizen/applications/'.$otherRequest->id.'/appointments', ['slot_id' => $slot->id])->assertSessionHasErrors('appointment');
         $this->assertSame(1, CitizenAppointment::count());
+    }
+
+    public function test_authorized_employee_records_append_only_driving_test_attempts(): void
+    {
+        $citizen = $this->user();
+        $service = $this->service($citizen, [], 'license-first-issue');
+        $application = $this->application($citizen, $service, 'accepted');
+        $employee = $this->user('employee');
+        ServiceReviewPermission::where('user_id', $employee->id)->where('government_service_id', $service->id)->update(['can_manage_tests' => true]);
+        $url = '/employee/applications/'.$application->id.'/driving-tests';
+        $payload = ['test_type' => 'theory', 'result' => 'failed', 'tested_at' => today()->toDateString(),
+            'scores' => ['traffic_rules' => 'جيد', 'traffic_signs' => 'ممتاز', 'vehicle_mechanics' => 'جيد جدًا', 'first_aid' => 'ناجح']];
+
+        $this->actingAs($employee)->post($url, $payload)->assertRedirect();
+        $this->post($url, array_merge($payload, ['result' => 'passed']))->assertRedirect();
+        $attempts = $application->drivingTestAttempts()->orderBy('attempt_number')->get();
+        $this->assertCount(2, $attempts);
+        $this->assertSame([1, 2], $attempts->pluck('attempt_number')->all());
+        $this->assertSame('failed', $attempts[0]->result);
+        $this->assertSame('جيد', $attempts[0]->scores['traffic_rules']);
+    }
+
+    public function test_final_driving_license_approval_is_blocked_until_medical_and_both_tests_pass(): void
+    {
+        $citizen = $this->user();
+        $service = $this->service($citizen, [], 'license-first-issue');
+        $application = $this->application($citizen, $service, 'accepted');
+        $approver = $this->user('employee');
+        $permission = ServiceReviewPermission::where('user_id', $approver->id)->where('government_service_id', $service->id)->firstOrFail();
+        $permission->forceFill(['can_approve' => true])->save();
+
+        try {
+            $application->transitionTo(ServiceRequestStatus::Approved, $approver);
+            $this->fail('Final driving approval must require a passed medical exam and both passed tests.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('medical', $exception->errors());
+        }
     }
 
     public function test_past_cancelled_foreign_service_and_foreign_request_are_rejected(): void
@@ -184,10 +224,14 @@ class RequestOperationsTest extends TestCase
         $citizen = $this->user();
         $service = $this->service($citizen, ['verification_rules' => ['medical' => ['required' => true, 'requires_expiry' => true]], 'workflow_rules' => ['medical_stage' => 'accepted']], 'license-first-issue');
         $application = $this->application($citizen, $service);
-        $data = ['expected_rules_version' => $service->rules_version, 'expected_id' => 0, 'result' => 'passed', 'examined_at' => today()->toDateString(), 'expires_at' => today()->addMonth()->toDateString(), 'source_reference' => 'TEST manual medical record', 'private_notes' => 'PRIVATE-MEDICAL-DETAIL'];
+        $data = ['expected_rules_version' => $service->rules_version, 'expected_id' => 0, 'result' => 'passed', 'examined_at' => today()->toDateString(), 'expires_at' => today()->addMonth()->toDateString(), 'source_reference' => 'TEST manual medical record', 'private_notes' => 'PRIVATE-MEDICAL-DETAIL', 'medical_findings' => ['physical_safety' => 'normal', 'limbs_safety' => 'normal', 'disability' => 'none', 'vision' => 'concern', 'glasses' => true, 'hearing' => 'normal', 'psychological' => 'normal', 'additional_reason' => 'FOLLOWUP-MEDICAL-DETAIL']];
         $this->actingAs($citizen)->post('/employee/applications/'.$application->id.'/examinations', $data)->assertForbidden();
-        $this->actingAs($this->user('employee'))->post('/employee/applications/'.$application->id.'/examinations', $data)->assertRedirect();
+        $medicalOfficer = $this->user('employee');
+        ServiceReviewPermission::where('user_id', $medicalOfficer->id)->where('government_service_id', $service->id)->update(['can_manage_medical' => true]);
+        $this->actingAs($medicalOfficer)->post('/employee/applications/'.$application->id.'/examinations', $data)->assertRedirect();
         $this->assertSame(1, MedicalExamination::count());
+        $this->assertSame('concern', MedicalExamination::first()->medical_findings['vision']);
+        $this->assertStringNotContainsString('FOLLOWUP-MEDICAL-DETAIL', DB::table('medical_examinations')->value('medical_findings'));
         $this->assertSame(RequirementState::Met, app(ServiceEligibility::class)->evaluate($citizen, $service, $application)->checks['medical']->state);
         $this->actingAs($citizen)->get('/citizen/applications/'.$application->id.'/operations')->assertOk()->assertDontSee('PRIVATE-MEDICAL-DETAIL')->assertSee('ناجح');
         $this->actingAs($this->user())->get('/citizen/applications/'.$application->id.'/operations')->assertNotFound();
@@ -199,10 +243,12 @@ class RequestOperationsTest extends TestCase
         $service = $this->service($citizen, ['verification_rules' => ['medical' => ['required' => true, 'requires_expiry' => true]], 'workflow_rules' => ['medical_stage' => 'accepted']], 'license-first-issue');
         $application = $this->application($citizen, $service);
         $this->assertFalse(app(ServiceEligibility::class)->evaluate($citizen, $service, $application)->eligible());
-        $this->actingAs($this->user('employee'));
+        $medicalOfficer = $this->user('employee');
+        ServiceReviewPermission::where('user_id', $medicalOfficer->id)->where('government_service_id', $service->id)->update(['can_manage_medical' => true]);
+        $this->actingAs($medicalOfficer);
         foreach (['pending', 'failed', 'retest', 'passed'] as $result) {
             $last = MedicalExamination::latest('id')->first();
-            $this->post('/employee/applications/'.$application->id.'/examinations', ['expected_rules_version' => $service->rules_version, 'expected_id' => $last?->id ?? 0, 'result' => $result, 'examined_at' => today()->subDays(3)->toDateString(), 'expires_at' => today()->subDay()->toDateString(), 'source_reference' => 'TEST trusted manual'])->assertRedirect();
+            $this->post('/employee/applications/'.$application->id.'/examinations', ['expected_rules_version' => $service->rules_version, 'expected_id' => $last?->id ?? 0, 'result' => $result, 'examined_at' => today()->subDays(3)->toDateString(), 'expires_at' => today()->subDay()->toDateString(), 'source_reference' => 'TEST trusted manual', 'medical_findings' => ['physical_safety' => 'normal', 'limbs_safety' => 'normal', 'disability' => 'none', 'vision' => 'normal', 'hearing' => 'normal', 'psychological' => 'normal', 'additional_reason' => 'TEST follow-up', 'follow_up_at' => today()->addDay()->toDateString()]])->assertRedirect();
             $this->assertFalse(app(ServiceEligibility::class)->evaluate($citizen, $service, $application)->eligible());
         }
         $this->post('/employee/applications/'.$application->id.'/examinations', ['expected_rules_version' => $service->rules_version, 'expected_id' => 0, 'result' => 'passed', 'examined_at' => today()->toDateString(), 'expires_at' => today()->addDay()->toDateString(), 'source_reference' => 'TEST stale'])->assertSessionHasErrors('examination');
@@ -269,7 +315,7 @@ class RequestOperationsTest extends TestCase
     {
         $citizen = $this->user();
         $service = $this->service($citizen, ['verification_rules' => ['medical' => ['required' => true]], 'workflow_rules' => ['medical_stage' => 'accepted']], 'license-first-issue');
-        $preview = $this->actingAs($citizen)->post('/citizen/services/'.$service->id.'/preview');
+        $preview = $this->actingAs($citizen)->post('/citizen/services/'.$service->id.'/preview', ['data' => ['license_class' => 'الفئة المطلوبة']]);
         $preview->assertRedirect()->assertSessionHasNoErrors();
         $token = basename(parse_url($preview->headers->get('Location'), PHP_URL_PATH));
         $this->post('/citizen/services/'.$service->id.'/submit', ['preview_token' => $token, 'declaration' => true])->assertRedirect()->assertSessionHasNoErrors();
@@ -304,17 +350,37 @@ class RequestOperationsTest extends TestCase
     {
         $citizen = $this->user();
         $service = $this->service($citizen, ['verification_rules' => ['medical' => ['required' => true, 'requires_expiry' => true]], 'workflow_rules' => ['medical_stage' => 'processing']], 'license-first-issue');
-        $application = $this->application($citizen, $service, 'under_review');
+        $application = $this->application($citizen, $service, 'accepted');
+        $application->forceFill(['request_data' => ['license_class' => 'الفئة المطلوبة']])->save();
         Gate::before(fn ($actor, $ability) => $ability === 'transition' ? true : null);
-        $application = $application->transitionTo(ServiceRequestStatus::Accepted, $citizen);
         try {
             $application->transitionTo(ServiceRequestStatus::Approved, $citizen);
             $this->fail('Missing exam must block its configured stage');
         } catch (ValidationException $e) {
-            $this->assertArrayHasKey('requirements', $e->errors());
+            $this->assertArrayHasKey('medical', $e->errors());
         }
-        $this->actingAs($this->user('employee'))->post('/employee/applications/'.$application->id.'/examinations', ['expected_id' => 0, 'expected_rules_version' => $service->rules_version, 'result' => 'passed', 'examined_at' => today()->toDateString(), 'expires_at' => today()->addMonth()->toDateString(), 'source_reference' => 'TEST manual result'])->assertRedirect()->assertSessionHasNoErrors();
-        $application = $application->transitionTo(ServiceRequestStatus::Approved, $citizen);
+        $medicalOfficer = $this->user('employee');
+        ServiceReviewPermission::where('user_id', $medicalOfficer->id)->where('government_service_id', $service->id)->update(['can_manage_medical' => true]);
+        $this->actingAs($medicalOfficer)->post('/employee/applications/'.$application->id.'/examinations', ['expected_id' => 0, 'expected_rules_version' => $service->rules_version, 'result' => 'passed', 'examined_at' => today()->toDateString(), 'expires_at' => today()->addMonth()->toDateString(), 'source_reference' => 'TEST manual result', 'medical_findings' => ['physical_safety' => 'normal', 'limbs_safety' => 'normal', 'disability' => 'none', 'vision' => 'normal', 'hearing' => 'normal', 'psychological' => 'normal']])->assertRedirect()->assertSessionHasNoErrors();
+        try {
+            $application->transitionTo(ServiceRequestStatus::Approved, $citizen);
+            $this->fail('Both driving tests must pass before final approval.');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('tests', $e->errors());
+        }
+        foreach (['theory', 'practical'] as $type) {
+            (new DrivingLicenseTestAttempt)->forceFill(['citizen_service_request_id' => $application->id, 'user_id' => $citizen->id,
+                'government_service_id' => $service->id, 'test_type' => $type, 'attempt_number' => 1, 'result' => 'passed',
+                'tested_at' => today(), 'scores' => [], 'recorded_by' => $this->user('employee')->id])->save();
+        }
+        (new ReviewDecision)->forceFill(['citizen_service_request_id' => $application->id, 'actor_id' => $citizen->id,
+            'action' => 'accept', 'from_status' => 'under_review', 'to_status' => 'accepted', 'decision_token' => (string) Str::uuid(),
+            'command_hash' => str_repeat('a', 64), 'review_version' => 1, 'decided_at' => now()])->save();
+        try {
+            $application = $application->transitionTo(ServiceRequestStatus::Approved, $citizen);
+        } catch (ValidationException $e) {
+            $this->fail(json_encode($e->errors(), JSON_UNESCAPED_UNICODE));
+        }
         $this->assertSame('approved', $application->status);
         $this->assertSame(RequirementState::Met, app(ServiceEligibility::class)->evaluate($citizen, $service, $application, ServiceRequestStatus::Processing)->checks['medical']->state);
     }

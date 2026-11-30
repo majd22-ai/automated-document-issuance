@@ -1,0 +1,49 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\CitizenServiceRequest;
+use App\Services\Payment\MockPaymentGateway;
+use Endroid\QrCode\Builder\Builder;
+use Endroid\QrCode\Writer\SvgWriter;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+
+class PaymentReceiptController extends Controller
+{
+    public function download(Request $request, string $id)
+    {
+        $application = CitizenServiceRequest::findOrFail($id);
+        Gate::authorize('view', $application);
+        abort_unless($request->user()->role === 'citizen' && $application->submitted_at, 404);
+
+        $charge = $application->charge()->with(['payment', 'mockWalletPayments'])->firstOrFail();
+        $walletPayment = $charge->mockWalletPayments
+            ->where('status', MockPaymentGateway::STATUS_SUCCESS)
+            ->sortByDesc('id')->first();
+        $payment = $charge->payment;
+        abort_unless($charge->status === 'paid' && ($payment || $walletPayment), 404);
+        abort_unless($payment
+            ? $payment->amount === $charge->amount && $payment->currency === $charge->currency
+            : $walletPayment->amount === $charge->amount && $walletPayment->currency === $charge->currency
+                && $walletPayment->user_id === $application->user_id
+                && ($walletPayment->gateway_response['verified'] ?? false) === true, 404);
+
+        $reference = $payment?->receipt_reference ?? $walletPayment->transaction_reference;
+        $method = $payment?->method === 'cash' ? 'نقدي مسجل من الموظف المالي'
+            : ($payment?->method === 'bank_transfer' ? 'تحويل بنكي تم التحقق منه'
+                : 'محفظة إلكترونية تجريبية — '.$walletPayment?->walletLabel());
+        $paidAt = $payment?->paid_at ?? $walletPayment->paid_at;
+        $qrCode = Builder::create()->writer(new SvgWriter)->data('سند محاكاة '.$reference)->size(120)->margin(2)->build()->getDataUri();
+        $pdf = app('dompdf.wrapper')->loadView('payments.receipt-pdf', compact('application', 'charge', 'reference', 'method', 'paidAt', 'qrCode'))
+            ->setPaper('a4', 'portrait')->setOptions(['isRemoteEnabled' => false]);
+
+        return response($pdf->output(), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="payment-receipt-'.$application->reference.'.pdf"',
+            'Cache-Control' => 'no-store, private',
+            'X-Content-Type-Options' => 'nosniff',
+            'Referrer-Policy' => 'no-referrer',
+        ]);
+    }
+}

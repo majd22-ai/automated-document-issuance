@@ -31,9 +31,12 @@ class ReviewPermissionController extends Controller
     public function save(Request $request, User $user)
     {
         abort_unless($request->user()->role === 'admin' && $request->user()->is_active, 403);
-        $data = $request->validate(['government_service_id' => ['required', 'integer', 'exists:government_services,id'], 'can_review' => ['required', 'boolean'], 'can_approve' => ['required', 'boolean'], 'can_assign' => ['required', 'boolean'], 'can_issue' => ['sometimes', 'boolean'], 'can_deliver' => ['sometimes', 'boolean'], 'can_verify' => ['sometimes', 'boolean'], 'can_activate' => ['sometimes', 'boolean']]);
+        $data = $request->validate(['government_service_id' => ['required', 'integer', 'exists:government_services,id'], 'can_review' => ['required', 'boolean'], 'can_approve' => ['required', 'boolean'], 'can_assign' => ['sometimes', 'boolean'], 'can_deliver' => ['sometimes', 'boolean'], 'can_verify' => ['sometimes', 'boolean'], 'can_activate' => ['sometimes', 'boolean'], 'can_manage_finance' => ['sometimes', 'boolean'], 'can_manage_medical' => ['sometimes', 'boolean'], 'can_manage_tests' => ['sometimes', 'boolean']]);
         DB::transaction(function () use ($request, $user, $data) {
             $service = GovernmentService::whereKey($data['government_service_id'])->lockForUpdate()->firstOrFail();
+            if ((($data['can_manage_medical'] ?? false) || ($data['can_manage_tests'] ?? false)) && $service->document_type !== 'driving_license') {
+                throw ValidationException::withMessages(['can_manage_medical' => 'صلاحيات الفحص والاختبار تقتصر على خدمات رخص القيادة.']);
+            }
             if (($data['can_activate'] ?? false) && $service->code !== 'identity-first-issue') {
                 throw ValidationException::withMessages(['can_activate' => 'صلاحية تفعيل المواطن تمنح ضمن خدمة إصدار البطاقة لأول مرة فقط.']);
             }

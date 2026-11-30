@@ -10,7 +10,7 @@ class ServiceReviewPermission extends Model
 
     protected function casts(): array
     {
-        return ['can_review' => 'boolean', 'can_approve' => 'boolean', 'can_assign' => 'boolean', 'can_issue' => 'boolean', 'can_deliver' => 'boolean', 'can_verify' => 'boolean', 'can_activate' => 'boolean'];
+        return ['can_review' => 'boolean', 'can_approve' => 'boolean', 'can_assign' => 'boolean', 'can_issue' => 'boolean', 'can_deliver' => 'boolean', 'can_verify' => 'boolean', 'can_activate' => 'boolean', 'can_manage_finance' => 'boolean', 'can_manage_medical' => 'boolean', 'can_manage_tests' => 'boolean'];
     }
 
     public function employee()

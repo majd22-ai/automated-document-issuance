@@ -15,6 +15,10 @@ use App\Http\Controllers\CitizenNotificationController;
 use App\Http\Controllers\CivilRegistrySimulationController;
 use App\Http\Controllers\DemoCivilRegistryController;
 use App\Http\Controllers\DocumentIssuanceController;
+use App\Http\Controllers\DrivingLicenseFormController;
+use App\Http\Controllers\DrivingLicenseDraftController;
+use App\Http\Controllers\DrivingLicenseTestController;
+use App\Http\Controllers\PaymentReceiptController;
 use App\Http\Controllers\ElectronicVerificationController;
 use App\Http\Controllers\EmployeeManagementController;
 use App\Http\Controllers\EmployeeNotificationController;
@@ -356,10 +360,13 @@ Route::middleware(['auth', 'role:citizen'])
         Route::get('/applications/new', [GovernmentServiceController::class, 'entry'])->middleware(EnsureCitizenDataIsComplete::class)->name('applications.create');
         Route::post('/services/{service}/start', [GovernmentServiceController::class, 'start'])->middleware(EnsureCitizenDataIsComplete::class)->name('services.start');
         Route::post('/services/{service}/preview', [ServiceRequestController::class, 'preview'])->middleware(EnsureCitizenDataIsComplete::class)->name('services.preview');
+        Route::post('/services/{service}/driving-license-draft', [DrivingLicenseDraftController::class, 'save'])->middleware(['throttle:20,1', EnsureCitizenDataIsComplete::class])->name('services.driving-license-draft.store');
         Route::get('/applications/preview/{token}', [ServiceRequestController::class, 'review'])->whereUuid('token')->name('applications.preview');
         Route::post('/services/{service}/submit', [ServiceRequestController::class, 'submit'])->middleware(EnsureCitizenDataIsComplete::class)->name('services.submit');
         Route::get('/applications/{id}/verifications', [ElectronicVerificationController::class, 'show'])->name('verifications.show');
         Route::get('/applications/{id}/success', [ServiceRequestController::class, 'success'])->name('applications.success');
+        Route::get('/applications/{id}/driving-license-form.pdf', [DrivingLicenseFormController::class, 'download'])->whereNumber('id')->name('applications.driving-license.pdf');
+        Route::get('/applications/{id}/payment-receipt.pdf', [PaymentReceiptController::class, 'download'])->whereNumber('id')->name('applications.payment-receipt.pdf');
 
         Route::get('/applications/{id}', [ApplicationTrackingController::class, 'show'])->name('applications.show');
         Route::get('/applications/{id}/correction', [ApplicationReviewController::class, 'correction'])->name('applications.correction');
@@ -421,6 +428,7 @@ Route::middleware(['auth', 'role:employee'])
         Route::post('/applications/{id}/appointments', [AppointmentController::class, 'book'])->name('applications.appointments.store');
         Route::patch('/appointments/{appointment}', [AppointmentController::class, 'change'])->name('appointments.update');
         Route::post('/applications/{id}/examinations', [RequestOperationsController::class, 'examination'])->name('applications.examinations.store');
+        Route::post('/applications/{id}/driving-tests', [DrivingLicenseTestController::class, 'store'])->whereNumber('id')->name('applications.driving-tests.store');
         Route::post('/applications/{id}/charges', [RequestOperationsController::class, 'charge'])->name('applications.charges.store');
         Route::post('/applications/{id}/payments', [RequestOperationsController::class, 'payment'])->name('applications.payments.store');
         Route::get('/payments', [RequestOperationsController::class, 'payments'])->name('payments.index');

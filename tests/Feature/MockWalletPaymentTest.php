@@ -123,6 +123,19 @@ class MockWalletPaymentTest extends TestCase
         ]);
     }
 
+    public function test_citizen_can_download_a_mock_receipt_only_after_verified_payment(): void
+    {
+        $gateway = app(MockPaymentGateway::class);
+        $payment = $gateway->generatePaymentCode($this->application, $this->citizen, 'jaib', '771234567');
+        $this->actingAs($this->citizen)->postJson(route('citizen.applications.payment-verify', $this->application), [
+            'wallet_type' => 'jaib', 'payment_code' => $payment->payment_code, 'phone' => '771234567',
+        ])->assertOk();
+
+        $this->get(route('citizen.applications.payment-receipt.pdf', $this->application))
+            ->assertOk()->assertHeader('Content-Type', 'application/pdf')
+            ->assertHeader('Cache-Control', 'no-store, private');
+    }
+
     public function test_successful_payment_with_jawali(): void
     {
         $gateway = app(MockPaymentGateway::class);

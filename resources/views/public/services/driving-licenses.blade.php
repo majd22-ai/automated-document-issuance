@@ -1,84 +1,12 @@
-
 @extends('layouts.public')
-
-@section('title', 'خدمات رخصة القيادة - منصة الإصدار الآلي')
-
+@section('title', 'خدمات رخصة القيادة')
 @section('content')
-
-  {{-- ============ BREADCRUMB ============ --}}
-  <div class="container">
-    <nav class="breadcrumb">
-      <a href="{{ route('home') }}">الرئيسية</a>
-      <span class="sep"><x-icon name="arrow-left" /></span>
-      <span>خدمات رخصة القيادة</span>
-    </nav>
-  </div>
-
-  {{-- ============ PAGE HERO ============ --}}
-  <section class="page-hero">
-    <div class="container">
-      <h1>خدمات رخصة القيادة</h1>
-      <p>استعرض خدمات إصدار وتجديد رخصة القيادة، مع كامل المتطلبات والإجراءات المطلوبة.</p>
-    </div>
-  </section>
-
-  {{-- ============ SERVICES LIST ============ --}}
-  <section class="section">
-    <div class="container">
-      <div class="section-header">
-        <h2>الخدمات المتاحة</h2>
-        <p>اختر الخدمة التي ترغب في الاستفادة منها</p>
-      </div>
-
-      <div class="grid grid-2">
-
-        {{-- Service 1 --}}
-        <a href="{{ url('/services/driving-licenses/first-issue') }}" class="service-item card-hover">
-          <div class="icon-box">
-            <x-icon name="car" size="30" />
-          </div>
-          <div class="content">
-            <h4>إصدار رخصة قيادة لأول مرة</h4>
-            <p>الحصول على رخصة قيادة يمنية لأول مرة بعد اجتياز الاختبارات المطلوبة.</p>
-            <span class="btn btn-outline btn-sm">عرض التفاصيل</span>
-          </div>
-        </a>
-
-        {{-- Service 2 --}}
-        <a href="{{ url('/services/driving-licenses/renewal') }}" class="service-item card-hover">
-          <div class="icon-box">
-            <x-icon name="refresh" size="30" />
-          </div>
-          <div class="content">
-            <h4>تجديد رخصة القيادة</h4>
-            <p>تجديد رخصة القيادة المنتهية الصلاحية أو التي تقترب من انتهائها.</p>
-            <span class="btn btn-outline btn-sm">عرض التفاصيل</span>
-          </div>
-        </a>
-
-      </div>
-    </div>
-  </section>
-
-  {{-- ============ GENERAL REQUIREMENTS ============ --}}
-  <section class="section" style="background: var(--background-soft);">
-    <div class="container">
-      <div class="section-header">
-        <h2>المتطلبات العامة</h2>
-        <p>يجب على جميع مقدمي الطلبات الالتزام بالمتطلبات التالية</p>
-      </div>
-      <div class="card" style="max-width: 800px; margin: 0 auto;">
-        <ul class="requirements-list">
-          <li>أن يكون عمر المتقدم 18 سنة أو أكثر لرخصة القيادة العادية.</li>
-          <li>تقديم شهادة اللياقة الطبية من مستشفى أو مركز صحي معتمد.</li>
-          <li>بطاقة الهوية الشخصية سارية المفعول.</li>
-          <li>صورتان شخصيتان حديثتان بخلفية بيضاء.</li>
-          <li>سداد الرسوم المقررة وفق نوع الخدمة.</li>
-          <li>اجتياز الاختبارات النظرية والعملية (للإصدار الأول).</li>
-        </ul>
-      </div>
-    </div>
-  </section>
-
-@include('components.service-requirements', ['category' => 'driving-licenses'])
+<section class="page-hero"><div class="container"><h1>خدمات رخصة القيادة</h1><p>تقديم ومتابعة طلبات رخص القيادة ضمن بيئة المحاكاة.</p></div></section>
+<section class="section"><div class="container"><div class="card" style="padding:1.5rem">
+  <h2>إصدار رخصة قيادة لأول مرة</h2>
+  <p>قدّم بيانات الطلب، وأرفق الوثائق المطلوبة كما تظهر في صفحة الخدمة. تُدار المراجعة والفحص والرسوم وفق الإعدادات المعتمدة في المنصة.</p>
+  <p>هذه خدمة محاكاة. لا تمثل اعتمادًا حكوميًا ولا تصدر رخصة رسمية. لا تُعرض رسوم ما لم يحددها مدير النظام، ولا تُعد بيانات الموقع نصيحة قانونية أو اشتراطًا رسميًا.</p>
+  <ol><li>التحقق من بيانات حساب المواطن.</li><li>تعبئة بيانات الاستمارة واختيار فئة الرخصة.</li><li>إرفاق المستندات ومراجعة الطلب.</li><li>المراجعة الأولية ثم الرسوم والفحص والاختبارات بحسب إعداد الخدمة.</li><li>متابعة القرار النهائي من لوحة الطلبات.</li></ol>
+  <a class="btn btn-primary" href="{{ route('services.catalog.show', 'license-first-issue') }}">عرض تفاصيل الخدمة وبدء الطلب</a>
+</div></div></section>
 @endsection

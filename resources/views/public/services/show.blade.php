@@ -8,6 +8,10 @@
 <section class="section service-detail"><div class="container"><div class="grid service-details-grid">
   <div>
     <div class="card mb-3"><h2>وصف الخدمة</h2><p>{{ $service->description ?? 'لم يعتمد وصف الخدمة بعد.' }}</p><p>نوع الوثيقة: {{ \App\Models\GovernmentService::DOCUMENT_TYPES[$service->document_type] }} — العملية: {{ \App\Models\GovernmentService::OPERATIONS[$service->operation] }}</p></div>
+    @if($service->code === 'license-first-issue')
+      <div class="card mb-3"><h2>خطوات الطلب التجريبي</h2><ol class="requirements-list"><li>التحقق من بيانات الحساب وأي سجل مدني تجريبي مرتبط.</li><li>تعبئة الاستمارة وإرفاق المستندات المحددة في إعدادات الخدمة.</li><li>مراجعة الموظف المختص للطلب.</li><li>سداد الرسوم عند استحقاقها وفق إعدادات الخدمة.</li><li>تسجيل الفحص الطبي واختباري النظري والعملي من الموظفين المخولين.</li><li>تسجيل القرار النهائي ومتابعته من صفحة الطلب.</li></ol><p>الاختبارات والفحص تُسجل يدويًا في بيئة المحاكاة؛ لا يوجد تحقق خارجي تلقائي ولا تصدر رخصة رسمية.</p></div>
+      <div class="card mb-3"><h2>فئات الرخصة المتاحة</h2><ul class="requirements-list">@forelse($service->workflow_rules['license_classes'] ?? [] as $licenseClass)<li>{{ $licenseClass }}</li>@empty<li>لم تُضف فئات معتمدة في إعدادات الخدمة بعد.</li>@endforelse</ul><p>المتطلبات والفئات والرسوم والمدة تظهر حسب إعدادات الخدمة المعتمدة داخل النظام.</p></div>
+    @endif
     @foreach(['conditions' => 'الشروط والمتطلبات', 'required_documents' => 'المستندات المطلوبة'] as $field => $label)
       @php
         $documents = $service->{$field} ?? [];

@@ -24,6 +24,19 @@ class RecordExamination
             if ((int) $data['expected_id'] !== ($latest?->id ?? 0)) {
                 throw ValidationException::withMessages(['examination' => 'تغير سجل الفحص منذ فتح الصفحة. حدّثها قبل إدخال نتيجة جديدة.']);
             }
+            if ($request->service_code === 'license-first-issue' && ! $actor->canReviewService($service->id, 'can_manage_medical')) {
+                abort(403);
+            }
+            $medicalFindings = $data['medical_findings'] ?? [];
+            if ($request->service_code === 'license-first-issue') {
+                $requiredFindings = ['physical_safety', 'limbs_safety', 'disability', 'vision', 'hearing', 'psychological'];
+                if (array_diff($requiredFindings, array_keys($medicalFindings))) {
+                    throw ValidationException::withMessages(['medical_findings' => 'أكمل بنود الفحص الطبي المطلوبة قبل تسجيل النتيجة.']);
+                }
+                if ($data['result'] === 'retest' && (blank($medicalFindings['additional_reason'] ?? null) || blank($medicalFindings['follow_up_at'] ?? null))) {
+                    throw ValidationException::withMessages(['medical_findings' => 'حدد سبب الفحص الإضافي وموعد المتابعة.']);
+                }
+            }
             if ($data['result'] === 'passed' && ($service->verification_rules['medical']['requires_expiry'] ?? false) && empty($data['expires_at'])) {
                 throw ValidationException::withMessages(['expires_at' => 'تاريخ الانتهاء الموثق مطلوب لهذه الخدمة.']);
             }
@@ -34,7 +47,7 @@ class RecordExamination
                     throw ValidationException::withMessages(['citizen_appointment_id' => 'الموعد لا يخص الطلب أو لم يحن وقت الفحص المؤكد.']);
                 }
             }
-            $exam = (new MedicalExamination)->forceFill(['user_id' => $owner->id, 'government_service_id' => $service->id, 'citizen_service_request_id' => $request->id, 'citizen_appointment_id' => $booking?->id, 'rules_version' => $service->rules_version, 'result' => $data['result'], 'examined_at' => $data['examined_at'] ?? null, 'expires_at' => $data['expires_at'] ?? null, 'source_reference' => $data['source_reference'], 'private_notes' => $data['private_notes'] ?? null, 'recorded_by' => $actor->id, 'recorded_at' => now()]);
+            $exam = (new MedicalExamination)->forceFill(['user_id' => $owner->id, 'government_service_id' => $service->id, 'citizen_service_request_id' => $request->id, 'citizen_appointment_id' => $booking?->id, 'rules_version' => $service->rules_version, 'result' => $data['result'], 'examined_at' => $data['examined_at'] ?? null, 'expires_at' => $data['expires_at'] ?? null, 'source_reference' => $data['source_reference'], 'private_notes' => $data['private_notes'] ?? null, 'medical_findings' => $medicalFindings ?: null, 'recorded_by' => $actor->id, 'recorded_at' => now()]);
             $exam->save();
             $this->locks->invalidate($request);
             $this->locks->audit('medical_result_recorded', $exam->id, $request, $actor);

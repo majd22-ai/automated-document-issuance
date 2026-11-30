@@ -33,6 +33,7 @@ class RequestCharges
             $application = CitizenServiceRequest::whereKey($application->id)->lockForUpdate()->firstOrFail();
             $journey = \App\Services\Identity\IdentityJourney::applies($application);
             if ($journey && ! in_array($application->status, ['accepted', 'approved', 'processing', 'completed'], true)) { return null; }
+            if ($application->service_code === 'license-first-issue' && ! in_array($application->status, ['accepted', 'approved', 'processing'], true)) { return null; }
             $existing = $application->charge()->first();
             if ($existing) {
                 return $existing;
@@ -68,6 +69,10 @@ class RequestCharges
         try {
             return $this->locks->run($actor, $application, 'recordOperations', function ($actor, $owner, $service, $request) use ($data) {
                 if (\App\Services\Identity\IdentityJourney::applies($request)) { throw ValidationException::withMessages(['charge' => 'سداد رحلة الهوية الجديدة من بوابة البريد فقط.']); }
+                if ($request->service_code === 'license-first-issue' && ! $actor->canReviewService($service->id, 'can_manage_finance')) { abort(403); }
+                if ($request->service_code === 'license-first-issue' && ! app(RequestPrerequisites::class)->paymentAvailable($request)) {
+                    throw ValidationException::withMessages(['charge' => 'لم يصل طلب رخصة القيادة إلى مرحلة استحقاق الدفع.']);
+                }
                 $charge = $this->ensure($request);
                 if (! $charge || $charge->amount === '0.00') {
                     throw ValidationException::withMessages(['charge' => 'لا يوجد التزام مالي مستحق قابل لتسجيل دفعة.']);
