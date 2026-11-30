@@ -18,6 +18,7 @@
   const postalForm = postal?.querySelector('[data-postal-form]');
   const postalReceipt = postal?.querySelector('[data-postal-receipt]');
   let fingerprintUrl;
+  let receptionUrl;
   let fingerprintLoad;
   let opener;
   let widthMode = 'compact';
@@ -48,14 +49,14 @@
       loadRegistry(registry.dataset.opsRegistry);
     }
     if (name === 'fingerprint') {
-      if (!fingerprintUrl) {
-        fingerprintUrl = new URL(fingerprint.dataset.opsFingerprint, location.origin);
+      if (!receptionUrl) {
+        receptionUrl = new URL(fingerprint.dataset.opsFingerprint, location.origin);
         const query = new URLSearchParams(location.search);
         for (const key of ['reference', 'page']) {
-          if (query.has('fingerprint_' + key)) fingerprintUrl.searchParams.set(key, query.get('fingerprint_' + key));
+          if (query.has('fingerprint_' + key)) receptionUrl.searchParams.set(key, query.get('fingerprint_' + key));
         }
       }
-      loadFingerprint(fingerprintUrl);
+      loadFingerprint(receptionUrl);
     }
     if (focus) {
       const firstControl = name === 'citizen-postal' && !postalReceipt?.hidden
@@ -96,8 +97,8 @@
     if (button.dataset.opsFingerprintReference && fingerprint) {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
-      fingerprintUrl = new URL(fingerprint.dataset.opsFingerprint, location.origin);
-      fingerprintUrl.searchParams.set('reference', button.dataset.opsFingerprintReference);
+      receptionUrl = new URL(fingerprint.dataset.opsFingerprint, location.origin);
+      receptionUrl.searchParams.set('reference', button.dataset.opsFingerprintReference);
     }
     openPanel(button, button.dataset.opsOpen);
   }));
@@ -233,8 +234,6 @@
   }
 
   if (fingerprintContent) {
-    let receptionUrl;
-
     fingerprintContent.addEventListener('click', event => {
       // زر "الانتقال لجهاز البصمة"
       const deviceBtn = event.target.closest('[data-ops-load-device]');
@@ -279,8 +278,20 @@
           });
           const data = await response.json();
           if (response.ok) {
-            status.textContent = data.message;
-            if (fingerprintUrl === currentUrl) await loadFingerprint(currentUrl, data.message);
+            if (data.card_url) {
+              if (form.matches('[data-simple-identity-visit]') && fingerprintUrl === currentUrl) {
+                await loadFingerprint(currentUrl, data.message);
+                return;
+              }
+              location.assign(data.card_url);
+              return;
+            }
+            if (fingerprintUrl !== currentUrl) return;
+            if (form.closest('[data-ops-fingerprint-fragment]').querySelector('[data-ops-fingerprint-back]')) {
+              await loadFingerprintDevice(currentUrl);
+            } else {
+              await loadFingerprint(currentUrl, data.message);
+            }
           } else {
             status.textContent = data.errors ? Object.values(data.errors).flat().join(' ') : data.message || 'تعذر حفظ الإجراء.';
             button.disabled = false;

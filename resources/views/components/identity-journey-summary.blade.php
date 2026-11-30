@@ -5,7 +5,9 @@
 @if($identityInvoice->postalCollection)<p>سند البريد <bdi>{{ $identityInvoice->postalCollection->receipt_reference }}</bdi></p>
 @elseif($identityInvoice->status==='due')
     <div style="display:flex;gap:.6rem;flex-wrap:wrap;align-items:center;margin-block:.75rem">
-        <button type="button" class="btn btn-primary" data-open-payment-modal="{{ $application->id }}">تفاصيل الدفع والمحفظة</button>
+        @if($application->service_code !== 'identity-first-issue')
+            <button type="button" class="btn btn-primary" data-open-payment-modal="{{ $application->id }}">تفاصيل الدفع والمحفظة</button>
+        @endif
         @if(auth()->user()->role === 'citizen' && $application->service_code === 'identity-first-issue' && \App\Services\Postal\PostalCollections::citizenSimulationEnabled())
             <a class="btn btn-outline" href="{{ route('citizen.demo-postal.show', ['invoice' => $identityInvoice->invoice_number]) }}"
                data-ops-open="citizen-postal" data-ops-postal-invoice="{{ $identityInvoice->invoice_number }}"

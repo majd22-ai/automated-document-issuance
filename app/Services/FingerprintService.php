@@ -67,7 +67,7 @@ class FingerprintService
         if (! $form->citizen->is_active || ! $form->service->is_active || ! $form->service->rules_approved || ! filled($form->service->source_reference)) {
             $reasons[] = 'الحساب أو الخدمة غير متاحين أو لم تُعتمد إعدادات الخدمة.';
         }
-        if (! in_array($form->application?->status, ['submitted', 'under_review', 'requires_correction', 'accepted', 'approved'], true)) {
+        if (! in_array($form->application?->status, ['submitted', 'under_review', 'requires_correction', 'accepted', 'approved', 'processing', 'completed'], true)) {
             $reasons[] = 'حالة الطلب الأساسية لا تسمح باستكمال هذه المرحلة.';
         }
         $witnesses = $form->witnesses->map(function ($witness) {
@@ -231,7 +231,7 @@ class FingerprintService
             $journey = \App\Services\Identity\IdentityJourney::applies($form->application);
             if ($journey) {
                 abort_unless(in_array($form->application->status, ['accepted', 'approved'], true) && ! $form->application->issuedDocument()->exists(), 409);
-                if ($data['action'] === 'approved') {
+                if ($data['action'] === 'approved' && ! Gate::forUser($actor)->allows('simulateIdentityVisit', $form->application)) {
                     Gate::forUser($actor->fresh())->authorize('transition', [$form->application, ServiceRequestStatus::Approved]);
                 }
             }

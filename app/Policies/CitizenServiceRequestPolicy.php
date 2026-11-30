@@ -5,6 +5,8 @@ namespace App\Policies;
 use App\Enums\ServiceRequestStatus;
 use App\Models\CitizenServiceRequest;
 use App\Models\User;
+use App\Services\FingerprintService;
+use App\Services\Identity\IdentityJourney;
 use App\Services\Workspace\EmployeeWorkspace;
 
 class CitizenServiceRequestPolicy
@@ -71,6 +73,9 @@ class CitizenServiceRequestPolicy
         if ($next === ServiceRequestStatus::Submitted) {
             return $user->is_active && $user->role === 'citizen' && $application->user_id === $user->id;
         }
+        if ($next === ServiceRequestStatus::Approved && $this->simulateIdentityVisit($user, $application)) {
+            return $application->identityCardForm()->where('status', 'demo_completed')->exists();
+        }
         if (! $this->viewReview($user, $application)) {
             return false;
         }
@@ -98,7 +103,14 @@ class CitizenServiceRequestPolicy
 
     public function issueDocument(User $user, CitizenServiceRequest $application): bool
     {
-        return $user->canReviewService($application->government_service_id, 'can_issue');
+        return $user->canReviewService($application->government_service_id, 'can_issue') || $this->simulateIdentityVisit($user, $application);
+    }
+
+    public function simulateIdentityVisit(User $user, CitizenServiceRequest $application): bool
+    {
+        return FingerprintService::enabled() && $user->is_active && $user->role === 'admin'
+            && $user->id !== $application->user_id && $application->service_code === 'identity-first-issue'
+            && IdentityJourney::applies($application);
     }
 
     public function deliverDocument(User $user, CitizenServiceRequest $application): bool

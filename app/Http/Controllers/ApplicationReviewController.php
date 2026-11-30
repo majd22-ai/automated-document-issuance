@@ -132,7 +132,8 @@ class ApplicationReviewController extends Controller
         };
         if ($next === ServiceRequestStatus::Accepted && $application->service_code === 'identity-first-issue'
             && \App\Services\Identity\IdentityJourney::applies($application) && ! $request->validated('appointment_slot_id')
-            && (! $request->validated('visit_starts_at') || ! $request->validated('visit_center'))) {
+            && (! $request->validated('visit_starts_at') || ! $request->validated('visit_center'))
+            && ! app(\App\Services\Operations\AppointmentBookings::class)->existingForAcceptance($application)) {
             throw \Illuminate\Validation\ValidationException::withMessages(['appointment_slot_id' => 'اختر موعد الحضور قبل القبول المبدئي.']);
         }
         $application->transitionTo($next, $request->user(), $request->validated('public_reason'), $request->validated());

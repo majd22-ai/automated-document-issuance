@@ -52,3 +52,6 @@
 .operations-tools .demo-registry-inline{--registry-ink:#172e35;--registry-muted:#536c72;--registry-line:#c8d8d8;--registry-surface:#f5f8f6;--registry-accent:#087e83}
 .operations-tools .container{width:100%;max-width:none;padding:0}
 @media(max-width:640px){.operations-tools{width:100%}.operations-tools-resize,[data-ops-size]{display:none}.operations-tools-launcher{bottom:12%;max-width:10rem}}
+.identity-visit-checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:.65rem;border:0;padding:0;margin:.8rem 0}
+.identity-visit-checks legend{font-weight:700;margin-bottom:.55rem}
+.identity-visit-checks label{display:flex;gap:.5rem;align-items:center;border:1px solid #bdd4d8;border-radius:.5rem;padding:.7rem;cursor:pointer}

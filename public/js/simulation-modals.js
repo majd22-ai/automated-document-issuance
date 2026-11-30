@@ -421,9 +421,11 @@
             } else {
               showFailure(fpResult, 'لم تنجح عملية البصمة', `${json.result_label || ''} — ${json.error_detail || ''}`);
             }
-            // زر العودة داخل اللوحة
-            const backBtn = el('button', { type: 'button', class: 'sim-btn sim-btn-outline', 'data-ops-fingerprint-back': '', style: 'margin-top:12px;display:inline-flex' }, 'العودة إلى الاستقبال');
-            fpResult.append(backBtn);
+            if (json.redirect_url) {
+              fpResult.append(el('button', {
+                type: 'button', class: 'sim-btn sim-btn-outline', 'data-ops-load-device': json.redirect_url,
+              }, success ? 'متابعة إجراءات البطاقة' : 'إعادة المحاولة'));
+            }
           }
         }
       } catch {

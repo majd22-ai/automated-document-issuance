@@ -64,15 +64,16 @@ class IdentityJourney
     {
         $request = $form->application;
         $reasons = [];
-        if (! in_array($request->status, ['accepted', 'approved'], true) || ! $this->paid($request)) {
+        if (! in_array($request->status, ['accepted', 'approved', 'processing', 'completed'], true) || ! $this->paid($request)) {
             $reasons[] = 'يلزم قبول مبدئي وسداد بريدي مؤكد قبل الحضور.';
         }
         $booking = $request->appointments()->with('slot')->latest('id')->first();
+        $isSameDay = $booking?->slot && (now()->isSameDay($booking->slot->starts_at) || now()->betweenIncluded($booking->slot->starts_at, $booking->slot->ends_at));
         if (! $booking || ! in_array($booking->status, ['booked', 'confirmed', 'completed'], true)
             || $booking->user_id !== $request->user_id || $booking->government_service_id !== $request->government_service_id
             || ! $booking->slot || $booking->slot->government_service_id !== $request->government_service_id
-            || (! $form->arrived_at && (! $booking->slot->is_active || ! now()->betweenIncluded($booking->slot->starts_at, $booking->slot->ends_at)))) {
-            $reasons[] = 'يلزم موعد حضور صالح لهذا الطلب؛ تسجيل الحضور متاح خلال الفترة المحددة.';
+            || (! $form->arrived_at && (! $booking->slot->is_active || ! $isSameDay))) {
+            $reasons[] = 'يلزم موعد حضور صالح لهذا الطلب؛ تسجيل الحضور متاح في نفس يوم الموعد.';
         }
 
         return $reasons;

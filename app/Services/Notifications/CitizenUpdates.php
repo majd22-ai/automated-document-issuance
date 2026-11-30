@@ -35,12 +35,15 @@ class CitizenUpdates
     public function submitted(CitizenServiceRequest $request): void
     {
         $hasFee = ($request->service_fee && (float) $request->service_fee > 0);
-        $body = $hasFee
+        $firstIssue = $request->service_code === 'identity-first-issue';
+        $body = $firstIssue
+            ? 'تم تقديم طلب إصدار البطاقة الشخصية. سيصلك إشعار بعد مراجعة الطلب وتحديد الموعد يتضمن تعليمات دفع الرسوم.'
+            : ($hasFee
             ? 'تم تقديم طلبك بنجاح. يرجى دفع رسوم الخدمة لإتمام عملية الإصدار ومتابعة الإجراءات.'
-            : 'تم تقديم طلبك بنجاح، وحُفظ وهو بانتظار المراجعة. تابع مراحله من تفاصيل الطلب.';
+            : 'تم تقديم طلبك بنجاح، وحُفظ وهو بانتظار المراجعة. تابع مراحله من تفاصيل الطلب.');
 
         $this->notify($request->citizen, 'request:'.$request->id.':submitted', 'submitted', 'تم تقديم طلبك', $body, $request->id, email: true);
-        if ($request->service_snapshot['workflow_rules']['appointment']['required'] ?? false) {
+        if (! $firstIssue && ($request->service_snapshot['workflow_rules']['appointment']['required'] ?? false)) {
             $this->notify($request->citizen, 'request:'.$request->id.':appointment', 'appointment_required', 'راجع موعد الخدمة', 'تتطلب خدمتك موعدًا بالحالة المحددة. راجع المواعيد ومتطلبات الطلب.', $request->id);
         }
     }
@@ -68,6 +71,11 @@ class CitizenUpdates
         if ($kind === 'issued') {
             $title = 'صدرت وثيقتك داخل المنصة';
             $body = 'أنشئ سجل الوثيقة. راجع تفاصيلها وطريقة استلامها؛ لا يمثل ذلك اعتمادًا حكوميًا.';
+            if ($document->application?->service_code === 'identity-first-issue' && isset($document->holder_snapshot['identity_card_photo'])) {
+                $kind = 'identity_first_issue_issued';
+                $title = 'تم إصدار بطاقتك بنجاح';
+                $body = 'تم إصدار بطاقتك الشخصية التجريبية. افتح التفاصيل لتنزيل نسخة PDF.';
+            }
         } elseif (in_array($kind, ['delivery_selected', 'delivery_status'], true)) {
             $kind = 'delivery_'.$event->to_status;
             $titles = ['delivery_ready' => 'وثيقتك جاهزة للاستلام أو التجهيز', 'delivery_preparing' => 'يجري تجهيز وثيقتك', 'delivery_out_for_delivery' => 'بدأ توصيل وثيقتك', 'delivery_delivered' => 'تم تسجيل تسليم وثيقتك', 'delivery_failed' => 'تعذر تسليم وثيقتك', 'delivery_returned' => 'أعيدت وثيقتك إلى جهة الإصدار'];
@@ -82,7 +90,7 @@ class CitizenUpdates
         } else {
             return;
         }
-        $this->notify($document->citizen, 'document-event:'.$event->id, $kind, $title, $body, $document->citizen_service_request_id, $document->id, $kind === 'issued');
+        $this->notify($document->citizen, 'document-event:'.$event->id, $kind, $title, $body, $document->citizen_service_request_id, $document->id, $event->action === 'issued');
     }
 
     public function charge(RequestCharge $charge): void
