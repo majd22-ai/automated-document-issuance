@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'enabled' => env('CIVIL_REGISTRY_DEMO', false),
+    'enabled' => true,
     // Synthetic fixtures only. Never replace these with real citizen data.
     'records' => [
         '99000000001' => ['name' => 'مواطن تجريبي أول', 'available' => true],

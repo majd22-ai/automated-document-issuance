@@ -9,7 +9,7 @@ return [
         'civil_registry_demo' => [
             'adapter' => LocalCivilRegistryProvider::class,
             'label' => 'محاكاة السجل المدني — غير معتمدة رسميًا',
-            'enabled' => env('CIVIL_REGISTRY_DEMO', false),
+            'enabled' => env('CIVIL_REGISTRY_DEMO', true),
             'approved' => false,
         ],
     ],

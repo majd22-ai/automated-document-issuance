@@ -3,7 +3,7 @@
 @push('styles')<link rel="stylesheet" href="{{ asset('css/account-activation.css') }}?v={{ filemtime(public_path('css/account-activation.css')) }}">@endpush
 @push('scripts')<script src="{{ asset('js/linked-registration.js') }}?v={{ filemtime(public_path('js/linked-registration.js')) }}" defer></script>@endpush
 @section('content')
-<section class="section account-activation" dir="rtl"><div class="container"><article class="card activation-card"><header class="activation-heading"><span>حساب المواطن</span><h1>استكمال تفعيل حسابي</h1><p>أرسل صورة واضحة لوجهك، ثم تابع حالة حسابك والنتيجة من هذه الصفحة أو من الإشعارات.</p></header>
+<section class="section account-activation" dir="rtl"><div class="container"><article class="card activation-card"><header class="activation-heading"><span>حساب المواطن</span><h1>استكمال تفعيل حسابي</h1></header>
 <p class="alert alert-info">بيئة تجريبية: الحيوية ومطابقة الوجه نتائج محددة ببيانات اختبار خيالية، وليست تحققًا بيومتريًا أو حكوميًا حقيقيًا.</p>@include('operations.messages')
 <div class="activation-status" role="status"><span>حالة حسابك الآن</span><h2>{{ $citizen->accountStatusLabel() }}</h2>@if($citizen->identity_path==='no_identity')<p>اسم المستخدم لتسجيل الدخول: <strong dir="ltr">{{ $citizen->username }}</strong></p>@else<p>معرّف الحساب الرقمي الداخلي: <bdi>{{ $citizen->digital_account_id }}</bdi> — ليس رقمًا وطنيًا.</p>@endif</div>
 @if($activationRequest)<div class="activation-review"><p>رقم متابعة طلب المراجعة: {{ $activationRequest->id }}</p><p>{{ $activationRequest->review_reason }}</p></div>@endif
