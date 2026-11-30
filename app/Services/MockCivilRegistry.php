@@ -155,13 +155,18 @@ class MockCivilRegistry
     private function civilProfile(object $person): array
     {
         $members = collect();
-        foreach (array_unique(array_filter([$person->family_id, $person->origin_family_id])) as $family) {
-            $relatives = DB::table('mock_civil_persons')->where(function ($query) use ($family) {
+        $additionalFamilies = DB::table('mock_civil_families')->where('mother_person_id', $person->id)->pluck('id')->all();
+        foreach (array_unique(array_filter([$person->family_id, $person->origin_family_id, ...$additionalFamilies])) as $family) {
+            $linkedMother = DB::table('mock_civil_families')->where('id', $family)->value('mother_person_id');
+            $relatives = DB::table('mock_civil_persons')->where(function ($query) use ($family, $linkedMother) {
                 $query->where('family_id', $family)->orWhere('origin_family_id', $family);
+                if ($linkedMother) {
+                    $query->orWhere('id', $linkedMother);
+                }
             })->orderBy('id')->get(['id', 'name', 'family_role', 'family_id']);
             $birthFamily = $family === ($person->origin_family_id ?? (in_array($person->family_role, ['child', 'son', 'daughter'], true) ? $person->family_id : null));
             foreach ($relatives as $relative) {
-                if ($relative->id !== $person->id && $birthFamily) {
+                if ($relative->id !== $person->id && $relative->id !== $linkedMother && $birthFamily) {
                     $relative->family_role = $relative->family_id !== $family
                         ? (['father' => 'brother', 'mother' => 'sister'][$relative->family_role] ?? 'sibling')
                         : (['son' => 'brother', 'daughter' => 'sister', 'child' => 'sibling'][$relative->family_role] ?? $relative->family_role);

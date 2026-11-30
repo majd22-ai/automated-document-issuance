@@ -31,7 +31,9 @@ class VisitEvidence
     {
         $path = null;
         try {
-            return app(LockedRequest::class)->run($actor, $form->application, 'recordOperations', function ($actor, $owner, $service, $request) use ($form, $kind, $file, $version, $simulation, &$path) {
+            $ability = $simulation !== null && $actor->role === 'admin' ? 'simulateIdentityVisit' : 'recordOperations';
+
+            return app(LockedRequest::class)->run($actor, $form->application, $ability, function ($actor, $owner, $service, $request) use ($form, $kind, $file, $version, $simulation, &$path) {
                 $form = IdentityCardForm::whereKey($form->id)->lockForUpdate()->firstOrFail();
                 abort_unless($form->version === $version && IdentityJourney::applies($request), 409);
                 $this->editable($form);

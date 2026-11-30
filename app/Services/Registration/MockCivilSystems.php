@@ -32,7 +32,7 @@ class MockCivilSystems
         $family = $person->family_id ? DB::table('mock_civil_families')->find($person->family_id) : null;
         $valid = $family && DB::table('mock_birth_records')->where('person_id', $person->id)->exists();
         foreach (['father', 'mother'] as $parent) {
-            $query = DB::table('mock_civil_persons')->where('family_id', $person->family_id)->where('family_role', $parent);
+            $query = $this->familyParent($person->family_id, $parent);
             if (filled($data[$parent.'_national_id'] ?? null)) {
                 $query->where('national_id', $data[$parent.'_national_id']);
             }
@@ -48,26 +48,36 @@ class MockCivilSystems
     public function reviewBirthEvidence(array $registration, ?string $birthNumber, ?string $name = null): array
     {
         abort_unless(self::enabled(), 404);
-        $familyId = null;
+        $familyIds = null;
         foreach (['father', 'mother'] as $role) {
             $nationalId = $registration[$role.'_national_id'] ?? null;
             if (! filled($nationalId)) {
                 continue;
             }
-            $parentFamily = DB::table('mock_civil_persons')->where('national_id', $nationalId)
-                ->where('family_role', $role)->value('family_id');
-            if (! $parentFamily && $name !== null) {
+            $parent = DB::table('mock_civil_persons')->where('national_id', $nationalId)
+                ->where('family_role', $role)->first(['id', 'family_id']);
+            $parentFamilies = array_filter([$parent?->family_id]);
+            if ($parent && $role === 'mother') {
+                $parentFamilies = [...$parentFamilies, ...DB::table('mock_civil_families')->where('mother_person_id', $parent->id)->pluck('id')];
+            }
+            if (! $parentFamilies && $name !== null) {
                 continue;
             }
-            if (! $parentFamily || ($familyId !== null && $familyId !== $parentFamily)) {
+            $familyIds = $familyIds === null ? $parentFamilies : array_intersect($familyIds, $parentFamilies);
+            if (! $familyIds) {
                 return ['status' => 'parent_mismatch'];
             }
-            $familyId = $parentFamily;
         }
         if ($name !== null) {
-            return $familyId === null ? ['status' => 'parent_mismatch'] : $this->searchFamilyBirthRecords($familyId, $name, $registration);
+            if ($familyIds === null) {
+                return ['status' => 'parent_mismatch'];
+            }
+            $results = collect($familyIds)->map(fn ($id) => $this->searchFamilyBirthRecords($id, $name, $registration));
+            $records = $results->flatMap(fn ($result) => $result['records'] ?? [])->values();
+
+            return $records->isEmpty() ? $results->first() : ['status' => 'results', 'records' => $records];
         }
-        if (($familyId === null && $birthNumber === null) || empty($registration['birth_date']) || empty($registration['birth_place'])) {
+        if (($familyIds === null && $birthNumber === null) || empty($registration['birth_date']) || empty($registration['birth_place'])) {
             return ['status' => 'insufficient'];
         }
 
@@ -76,7 +86,7 @@ class MockCivilSystems
             ->whereIn('person.family_role', ['child', 'son', 'daughter'])
             ->where('person.birth_date', $registration['birth_date'])
             ->where('person.birth_place', $registration['birth_place'])
-            ->when($familyId, fn ($query) => $query->where('person.family_id', $familyId))
+            ->when($familyIds, fn ($query) => $query->whereIn('person.family_id', $familyIds))
             ->when($birthNumber !== null, fn ($query) => $query->where('birth.number', $birthNumber))
             ->get(['person.id', 'person.name']);
         if ($candidates->isEmpty()) {
@@ -99,6 +109,15 @@ class MockCivilSystems
         ];
     }
 
+    private function familyParent(?int $familyId, string $role): \Illuminate\Database\Query\Builder
+    {
+        $linkedMother = $role === 'mother'
+            ? DB::table('mock_civil_families')->where('id', $familyId)->value('mother_person_id') : null;
+
+        return DB::table('mock_civil_persons')->where('family_role', $role)
+            ->when($linkedMother, fn ($query) => $query->where('id', $linkedMother), fn ($query) => $query->where('family_id', $familyId));
+    }
+
     private function searchFamilyBirthRecords(int $familyId, string $name, array $registration): array
     {
         $normalize = static fn (string $value) => strtr(preg_replace('/[\x{064B}-\x{065F}ـ]/u', '', trim($value)), [
@@ -108,8 +127,9 @@ class MockCivilSystems
         if (mb_strlen($term) < 2) {
             return ['status' => 'insufficient_name'];
         }
-        $parents = DB::table('mock_civil_persons')->where('family_id', $familyId)
-            ->whereIn('family_role', ['father', 'mother'])->get(['family_role', 'name', 'national_id'])->keyBy('family_role');
+        $parents = collect(['father', 'mother'])->mapWithKeys(fn ($role) => [
+            $role => $this->familyParent($familyId, $role)->first(['name', 'national_id']),
+        ]);
         $reference = DB::table('mock_civil_families')->where('id', $familyId)->value('reference');
         $confirmedId = $this->confirmedBirthRecord($registration);
         $records = DB::table('mock_civil_persons as person')

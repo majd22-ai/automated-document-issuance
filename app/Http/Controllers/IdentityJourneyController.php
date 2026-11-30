@@ -22,6 +22,13 @@ class IdentityJourneyController extends Controller
         abort_unless(FingerprintService::enabled() && $form->application?->service_code === 'identity-first-issue' && $form->arrived_at, 403);
         $data = $request->validate(['version' => ['required', 'integer'], 'kind' => ['required', 'in:blood_result,card_photo'],
             'blood_type' => ['required_if:kind,blood_result', 'nullable', 'in:A+,A-,B+,B-,AB+,AB-,O+,O-']]);
+
+        return response()->json(['message' => $this->recordSimulation($request->user(), $form, $evidence, $data)])
+            ->header('Cache-Control', 'no-store, private');
+    }
+
+    public function recordSimulation(\App\Models\User $actor, IdentityCardForm $form, VisitEvidence $evidence, array $data): string
+    {
         $temporary = null;
         try {
             if ($data['kind'] === 'blood_result') {
@@ -43,14 +50,14 @@ class IdentityJourneyController extends Controller
                     'simulated-face.'.($photo->mime_type === 'image/png' ? 'png' : 'jpg'), $photo->mime_type, null, true);
                 $message = 'اكتملت محاكاة التقاط الوجه وحُفظت صورة تجريبية للبطاقة من صورة الطلب.';
             }
-            $evidence->store($request->user(), $form, $data['kind'], $file, (int) $data['version'], $message);
+            $evidence->store($actor, $form, $data['kind'], $file, (int) $data['version'], $message);
         } finally {
             if (is_string($temporary) && is_file($temporary)) {
                 unlink($temporary);
             }
         }
 
-        return response()->json(['message' => $message])->header('Cache-Control', 'no-store, private');
+        return $message;
     }
 
     public function store(Request $request, IdentityCardForm $form, VisitEvidence $evidence)

@@ -66,14 +66,14 @@
                 @else
                   <p>تستخدم المحاكاة صورة الطلب لإنتاج صورة البطاقة التجريبية.</p>
                 @endif
-                <button type="submit" class="btn btn-outline">{{ $kind === 'blood_result' ? 'تسجيل الفحص التجريبي' : 'محاكاة بصمة الوجه' }}</button>
+                <button type="submit" class="btn btn-outline">{{ $kind === 'blood_result' ? 'تسليم نتيجة فحص الدم' : 'محاكاة بصمة الوجه' }}</button>
                 <p data-fingerprint-action-status role="status"></p>
               </form>
             @endif
           @endif
         @endforeach
         <h3>٣. محاكاة بصمة الأصابع</h3>
-        <p>بعد حفظ نتيجة الدم وصورة الوجه، نفّذ البصمة لإحالة الطلب إلى المراجعة الإدارية.</p>
+        <p>بعد حفظ نتيجة الدم وصورة الوجه، سجّل بصمة الأصابع.</p>
       @endif
     </section>
   @endif
@@ -121,6 +121,20 @@
       <span class="sim-alert-icon" aria-hidden="true">✓</span>
       <div>{{ $latestSuccess->resultLabel() }} — تمّ تسجيل بصمة الأصابع بنجاح.</div>
     </div>
+  @endif
+
+  @if($form->application && auth()->user()->can('simulateIdentityVisit', $form->application))
+    @if($form->application->issuedDocument)
+      <a class="btn btn-outline" href="{{ route('identity-workflow.simulated-card.show', $form) }}">طباعة</a>
+    @elseif($latestSuccess?->source === 'simulation' && !count($reasons))
+      <form method="POST" action="{{ route('identity-workflow.simulated-card.issue', $form) }}" data-fingerprint-action>
+        @csrf
+        <input type="hidden" name="version" value="{{ $form->version }}">
+        <input type="hidden" name="operation_token" value="{{ $operationToken }}">
+        <button class="btn btn-primary" type="submit">طباعة</button>
+        <p data-fingerprint-action-status role="status"></p>
+      </form>
+    @endif
   @endif
 
   {{-- زر فتح نافذة البصمة --}}

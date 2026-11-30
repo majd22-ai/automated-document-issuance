@@ -14,8 +14,21 @@ class AppointmentBookings
 {
     public function __construct(private LockedRequest $locks) {}
 
+    public function existingForAcceptance(CitizenServiceRequest $request): ?CitizenAppointment
+    {
+        return $request->appointments()->where('active_request_key', $request->id)
+            ->where('user_id', $request->user_id)->where('government_service_id', $request->government_service_id)
+            ->whereIn('status', ['booked', 'confirmed'])
+            ->whereHas('slot', fn ($query) => $query->where('government_service_id', $request->government_service_id)
+                ->where('is_active', true)->where('ends_at', '>', now()))
+            ->with('slot')->first();
+    }
+
     public function reserveForAcceptance(User $actor, User $owner, GovernmentService $service, CitizenServiceRequest $request, array $context): void
     {
+        if ($this->existingForAcceptance($request)) {
+            return;
+        }
         if ($request->appointments()->whereNotNull('active_request_key')->exists()) {
             $this->fail('يوجد موعد قائم لهذا الطلب.');
         }

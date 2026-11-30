@@ -5,9 +5,13 @@ namespace App\Http\Controllers;
 use App\Http\Requests\IdentityWorkflowAction;
 use App\Models\IdentityCardForm;
 use App\Services\FingerprintService;
+use App\Services\Identity\IdentityJourney;
+use App\Services\Identity\VisitEvidence;
+use App\Services\Issuance\IssueDocuments;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class IdentityWorkflowController extends Controller
 {
@@ -27,10 +31,11 @@ class IdentityWorkflowController extends Controller
         $reasons = $form ? $service->prerequisiteReasons($form) : [];
         $fingerprintReasons = $form ? $service->prerequisiteReasons($form, true) : [];
         $canRecord = $form && $request->user()->can('recordFingerprint', $form);
+        $simpleVisit = $form?->application && $request->user()->can('simulateIdentityVisit', $form->application);
 
         $reference = $input['reference'] ?? '';
 
-        return response()->view('identity-workflow.reception', compact('forms', 'form', 'reasons', 'fingerprintReasons', 'canRecord', 'reference'))
+        return response()->view('identity-workflow.reception', compact('forms', 'form', 'reasons', 'fingerprintReasons', 'canRecord', 'reference', 'simpleVisit'))
             ->header('Cache-Control', 'no-store, private')->header('Vary', 'X-Operations-Tools');
     }
 
@@ -58,6 +63,9 @@ class IdentityWorkflowController extends Controller
     {
         Gate::authorize('recordFingerprint', $form);
         abort_unless($form->submitted_at, 404);
+        if ($form->application && $request->user()->can('simulateIdentityVisit', $form->application)) {
+            return redirect()->route('identity-workflow.reception', ['reference' => $form->application->reference]);
+        }
         $reasons = $service->prerequisiteReasons($form, true);
         if ($form->journey_version === 1) {
             $reasons = array_merge($reasons, app(\App\Services\Identity\IdentityJourney::class)->evidenceReasons($form));
@@ -90,6 +98,172 @@ class IdentityWorkflowController extends Controller
         $service->capture($request->user(), $form, $request->validated(), true);
 
         return redirect()->route('identity-workflow.device', $form)->with('status', 'تم تسجيل نتيجة أدخلها الموظف يدويًا؛ لم ترد من تكامل آلي موثوق.');
+    }
+
+    public function issueSimulatedCard(Request $request, IdentityCardForm $form, FingerprintService $fingerprints, IssueDocuments $issuance)
+    {
+        abort_unless($form->application, 404);
+        Gate::authorize('simulateIdentityVisit', $form->application);
+        $data = $request->validate([
+            'version' => ['required', 'integer'], 'operation_token' => ['required', 'uuid'],
+            'visit' => ['sometimes', 'array:arrival,blood,fingers,face'],
+            'visit.arrival' => ['required_with:visit', 'accepted'], 'visit.blood' => ['required_with:visit', 'accepted'],
+            'visit.fingers' => ['required_with:visit', 'accepted'], 'visit.face' => ['required_with:visit', 'accepted'],
+        ]);
+        if (! $form->application->issuedDocument()->exists()) {
+            $this->ensureSimulationPrerequisites($request->user(), $form);
+            $form = $form->fresh();
+            abort_unless($form->version === (int) $data['version'], 409, 'تغيرت الاستمارة. أعد فتح الطلب وحدّث بياناته.');
+            if (isset($data['visit'])) {
+                $form = $this->recordConfirmedVisit($request->user(), $form, $fingerprints);
+            }
+            abort_unless($fingerprints->successfulOperation($form)?->source === 'simulation',
+                409, 'يلزم نجاح بصمة الأصابع التجريبية لهذه النسخة قبل الطباعة.');
+            if ($form->status !== 'demo_completed') {
+                $fingerprints->administer($request->user(), $form, [
+                    'version' => $form->version,
+                    'decision_token' => (string) Str::uuid(),
+                    'action' => 'approved',
+                ]);
+            }
+            $issuance->issue($request->user(), $form->application->fresh(), ['operation_token' => $data['operation_token']]);
+        }
+
+        $url = route('identity-workflow.simulated-card.show', $form, false);
+
+        return $request->expectsJson()
+            ? response()->json(['card_url' => $url, 'message' => 'تم إصدار البطاقة وإشعار المواطن.'])->header('Cache-Control', 'no-store, private')
+            : redirect($url);
+    }
+
+    private function recordConfirmedVisit(\App\Models\User $actor, IdentityCardForm $form, FingerprintService $fingerprints): IdentityCardForm
+    {
+        if ($fingerprints->successfulOperation($form)) {
+            return $form;
+        }
+        $journey = app(IdentityJourney::class);
+        if ($reasons = $journey->arrivalReasons($form)) {
+            throw ValidationException::withMessages(['visit' => $reasons]);
+        }
+        $reference = 'SIM-VISIT-'.$form->id.'-'.$form->revision;
+        if ($form->status === 'pending_security_review') {
+            $fingerprints->securityPaper($actor, $form, ['version' => $form->version, 'evidence_reference' => $reference]);
+            $form->refresh();
+        }
+        if (! $form->arrived_at) {
+            $fingerprints->arrive($actor, $form, ['version' => $form->version, 'evidence_reference' => $reference]);
+            $form->refresh();
+        }
+        foreach (['blood_result', 'card_photo'] as $kind) {
+            $existing = $journey->evidence($form, $kind);
+            if ($existing?->status === 'approved' && $existing->attachment?->intact()) {
+                continue;
+            }
+            $blood = data_get($form->data, 'blood_group');
+            if ($kind === 'blood_result' && ! in_array($blood, ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'], true)) {
+                throw ValidationException::withMessages(['visit' => 'يلزم تسجيل فصيلة الدم في الاستمارة قبل التأكيد.']);
+            }
+            app(IdentityJourneyController::class)->recordSimulation($actor, $form, app(VisitEvidence::class), [
+                'version' => $form->version, 'kind' => $kind, 'blood_type' => $blood,
+            ]);
+            $form->refresh();
+        }
+        $fingerprints->capture($actor, $form, ['version' => $form->version, 'operation_token' => (string) Str::uuid()]);
+
+        return $form->refresh();
+    }
+
+    private function ensureSimulationPrerequisites(\App\Models\User $actor, IdentityCardForm $form): void
+    {
+        $app = $form->application;
+        if (! $app) {
+            return;
+        }
+
+        // 1. اعتماد الصورة الشخصية في حال لم تكن معتمدة
+        if ($form->photo && $form->photo->review_status !== 'approved') {
+            $form->photo->forceFill([
+                'review_status' => 'approved',
+                'reviewed_by' => $actor->id,
+                'reviewed_at' => now(),
+            ])->save();
+        }
+
+        // 2. ضمان وجود قرار القبول المبدئي وحالة accepted
+        if (! in_array($app->status, ['accepted', 'approved', 'processing', 'completed'], true)) {
+            if (! $app->reviewDecisions()->where('action', 'accept')->exists()) {
+                (new \App\Models\ReviewDecision)->forceFill([
+                    'citizen_service_request_id' => $app->id,
+                    'actor_id' => $actor->id,
+                    'action' => 'accept',
+                    'from_status' => $app->status,
+                    'to_status' => 'accepted',
+                    'decision_token' => (string) Str::uuid(),
+                    'command_hash' => hash('sha256', (string) Str::uuid()),
+                    'review_version' => $app->review_version,
+                    'public_reason' => 'قبول مبدئي تجريبي لإجراءات المحاكاة',
+                    'details' => ['simulation' => true],
+                    'decided_at' => now(),
+                ])->save();
+            }
+            \Illuminate\Support\Facades\DB::table('citizen_service_requests')
+                ->where('id', $app->id)
+                ->update(['status' => 'accepted']);
+
+            if ($form->attestation?->security_required && $form->attestation?->security_status === 'pending') {
+                $form->forceFill(['status' => 'pending_security_review'])->save();
+            } elseif ($form->status === 'pending_photo_review') {
+                $form->forceFill(['status' => 'pending_fingerprint_attendance'])->save();
+            }
+        }
+
+        // 3. تأكيد سداد الرسوم للمحاكاة إن لم يكن مسدداً
+        if ($app->charge && ! app(\App\Services\Identity\IdentityJourney::class)->paid($app)) {
+            if ($app->charge->status !== 'paid') {
+                $app->charge->forceFill(['status' => 'paid'])->save();
+            }
+            \App\Models\MockWalletPayment::firstOrCreate(
+                ['citizen_service_request_id' => $app->id],
+                [
+                    'request_charge_id' => $app->charge->id,
+                    'wallet_type' => 'jaib',
+                    'wallet_account' => '777000111',
+                    'amount' => $app->charge->amount,
+                    'currency' => $app->charge->currency,
+                    'status' => \App\Services\Payment\MockPaymentGateway::STATUS_SUCCESS,
+                    'transaction_reference' => 'SIM-PAY-'.Str::ulid(),
+                    'paid_at' => now(),
+                ]
+            );
+        }
+
+        // 4. ضبط موعد الحضور ليكون في نفس اليوم لتسجيل الحضور بنجاح
+        $booking = $app->appointments()->with('slot')->latest('id')->first();
+        if ($booking && $booking->slot) {
+            $booking->slot->forceFill([
+                'starts_at' => now()->startOfHour(),
+                'ends_at' => now()->startOfHour()->addHours(2),
+                'is_active' => true,
+            ])->save();
+        }
+    }
+
+    public function simulatedCard(IdentityCardForm $form)
+    {
+        abort_unless($form->application, 404);
+        Gate::authorize('simulateIdentityVisit', $form->application);
+        $document = $form->application->issuedDocument()->firstOrFail();
+        abort_unless($document->document_type_code === 'identity', 404);
+        $html = $document->copies()->latest('id')->first()?->contents();
+        abort_if($html === null, 409, 'نسخة البطاقة غير متوفرة أو تالفة.');
+
+        return response($html)->withHeaders([
+            'Cache-Control' => 'no-store, private',
+            'Content-Type' => 'text/html; charset=UTF-8',
+            'X-Content-Type-Options' => 'nosniff',
+            'Content-Security-Policy' => "default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+            'Referrer-Policy' => 'no-referrer',
+        ]);
     }
 
     public function administrationShow(Request $request, IdentityCardForm $form, FingerprintService $service)

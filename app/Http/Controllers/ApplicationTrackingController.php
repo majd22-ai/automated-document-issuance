@@ -72,7 +72,9 @@ class ApplicationTrackingController extends Controller
         Gate::authorize('track', $application);
         if ($request->user()->role === 'citizen' && $application->service_code === 'identity-first-issue'
             && \App\Services\Identity\IdentityJourney::applies($application)) {
-            return redirect()->route('citizen.notifications.index')->header('Cache-Control', 'no-store, private');
+            return ($application->status === 'requires_correction'
+                ? redirect()->route('citizen.identity-card.show', $application->identityCardForm)
+                : redirect()->route('citizen.notifications.index'))->header('Cache-Control', 'no-store, private');
         }
         $request->validate(['timeline_page' => ['sometimes', 'integer', 'min:1']]);
         $timeline = app(ApplicationTimeline::class)->rows($application, staffView: $request->user()->role !== 'citizen');

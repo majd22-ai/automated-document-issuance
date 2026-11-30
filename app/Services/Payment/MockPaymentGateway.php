@@ -45,6 +45,7 @@ class MockPaymentGateway
         ?string $phone = null,
         ?string $amount = null
     ): MockWalletPayment {
+        $this->assertWalletAvailable($request);
         $walletType = strtolower($walletType);
         if (!in_array($walletType, ['jaib', 'jawali'], true)) {
             throw ValidationException::withMessages(['wallet' => 'نوع المحفظة غير مدعوم.']);
@@ -143,6 +144,7 @@ class MockPaymentGateway
         string $phone,
         ?string $idempotencyKey = null
     ): array {
+        $this->assertWalletAvailable($request);
         $walletType = strtolower($walletType);
 
         // حماية تكرار الطلب Idempotency
@@ -343,6 +345,13 @@ class MockPaymentGateway
                 'payment' => $payment,
             ];
         });
+    }
+
+    private function assertWalletAvailable(CitizenServiceRequest $request): void
+    {
+        if ($request->service_code === 'identity-first-issue' && \App\Services\Identity\IdentityJourney::applies($request)) {
+            throw ValidationException::withMessages(['charge' => 'تُسدّد رسوم إصدار البطاقة لأول مرة برقم الفاتورة في مكتب البريد التجريبي.']);
+        }
     }
 
     private function recordFailedAttempt(

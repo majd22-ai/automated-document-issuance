@@ -15,7 +15,13 @@
 ]" />
 <div class="ops-grid" aria-label="ملخص حسابي">@foreach($metrics as $label=>$value)<article class="ops-metric"><strong>{{ $value }}</strong><p>{{ $label }}</p></article>@endforeach</div>
 <article class="card ops-card"><h2>أحدث معاملاتي</h2><p class="ops-help">ابدأ بالطلبات التي تحتاج استكمال بيانات أو مستندات.</p><div class="ops-table-wrap"><table><thead><tr><th>المرجع الداخلي</th><th>الحالة</th><th>الإجراء</th></tr></thead><tbody>@forelse($recentApplications as $application)<tr><td>{{ $application->reference }}</td><td><span class="ops-status">{{ $application->statusLabel() }}</span></td><td>
-@if($application->status==='requires_correction')
+@if($application->service_code === 'identity-first-issue')
+    @if($application->status === 'requires_correction' && $application->identityCardForm)
+        <a href="{{ route('citizen.identity-card.show', $application->identityCardForm) }}">استكمال الاستمارة</a>
+    @else
+        <a href="{{ route('citizen.notifications.index') }}">الإشعارات</a>
+    @endif
+@elseif($application->status==='requires_correction')
     <a href="{{ route('citizen.applications.show',$application->id) }}">استكمال المطلوب</a>
 @else
     <button type="button" class="btn btn-outline" style="font-size:.82rem;padding:.25rem .6rem;" data-open-payment-modal="{{ $application->id }}">تفاصيل الطلب</button>
