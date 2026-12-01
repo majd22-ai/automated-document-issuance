@@ -20,6 +20,7 @@
                         <ul class="operations-tools-suggestions" data-ops-suggestions aria-label="الأسماء المقترحة" hidden></ul>
                     @endif
                 </div>
+                @include('components.mock-civil-service-filter', ['selectedService' => $filters['service'] ?? null])
                 <label for="registry-account">ارتباط الحساب
                     <select id="registry-account" class="form-control" name="account">
                         <option value="">الكل</option>
@@ -35,7 +36,7 @@
                     </select>
                 </label>
                 <div class="registry-search-actions">
-                    <button class="btn btn-primary" type="submit">بحث</button>
+                    <button class="btn btn-primary" type="submit">بحث وفلترة</button>
                     <a class="btn btn-outline" href="{{ route('admin.mock-civil-registry.index', [], false) }}">مسح الفلاتر</a>
                 </div>
             </div>
@@ -43,8 +44,14 @@
 
         <div class="card ops-card">
             <p>عدد النتائج <strong>{{ $people->total() }}</strong></p>
+            @if($totalBeforeRecordFilter !== null && $totalBeforeRecordFilter > $people->total())
+                <p class="ops-help">
+                    تعرض النتائج {{ $people->total() }} من {{ $totalBeforeRecordFilter }} سجلًا مطابقًا للفلاتر الأخرى.
+                    اختر «الكل» في حالة القيد لعرض بقية السجلات.
+                </p>
+            @endif
             <div style="overflow-x:auto">
-                <table class="table" aria-label="نتائج البحث في السجل التجريبي">
+                <table class="table registry-results" aria-label="نتائج البحث في السجل التجريبي">
                     <thead><tr><th scope="col">الاسم</th><th scope="col">الميلاد</th><th scope="col">مرجع الأسرة</th><th scope="col">القيد</th><th scope="col">الحساب</th></tr></thead>
                     <tbody>
                     @forelse($people as $person)

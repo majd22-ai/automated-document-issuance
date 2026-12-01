@@ -22,6 +22,7 @@
 .operations-tools .registry-search-actions{display:flex;flex-wrap:wrap;gap:.4rem}
 .operations-tools .registry-search-actions .btn{padding:.5rem .85rem;min-height:44px;white-space:nowrap}
 .operations-tools .registry-search .form-control:focus-visible{outline:2px solid #176b70;outline-offset:1px;box-shadow:none}
+.registry-results :is(th,td):nth-child(n+4){white-space:nowrap;overflow-wrap:normal;word-break:normal}
 .operations-tools-suggestions{list-style:none;margin:.25rem 0 0;padding:.25rem;border:1px solid #bfd3cd;border-radius:.65rem;background:#fff;max-height:15rem;overflow:auto}
 .operations-tools-suggestions a{display:block;padding:.5rem .7rem;border-radius:.4rem;color:#174448;text-decoration:none}
 .operations-tools-suggestions a:hover,.operations-tools-suggestions a:focus-visible{background:#e5f2ee}

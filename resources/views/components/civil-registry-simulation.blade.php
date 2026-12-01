@@ -6,6 +6,25 @@
         <label for="civil-check-query">الرقم الوطني أو الاسم الرباعي</label>
         <input id="civil-check-query" class="form-control" name="query" type="search" minlength="2" maxlength="150" dir="auto" autocomplete="off" required>
         <ul class="operations-tools-suggestions" data-civil-suggestions aria-label="الأسماء المقترحة" hidden></ul>
+        @if(auth()->user()?->role === 'admin')
+            <div class="ops-grid" data-civil-filters>
+                @include('components.mock-civil-service-filter')
+                <label>ارتباط الحساب
+                    <select class="form-control" name="account">
+                        <option value="">الكل</option>
+                        <option value="linked">مرتبط</option>
+                        <option value="unlinked">غير مرتبط</option>
+                    </select>
+                </label>
+                <label>حالة القيد
+                    <select class="form-control" name="record">
+                        <option value="">الكل</option>
+                        <option value="complete">مكتمل</option>
+                        <option value="incomplete">يحتاج مراجعة</option>
+                    </select>
+                </label>
+            </div>
+        @endif
         <p><button type="submit" class="btn btn-primary">تنفيذ المحاكاة</button></p>
         <p data-ops-civil-outcome role="status">{{ match(session('registrySimulationOutcome')) {
             'match' => 'تطابقت البيانات مع السجل التجريبي.',

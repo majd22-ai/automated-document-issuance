@@ -448,6 +448,7 @@
     const civilRecords = civilForm.closest('section').querySelector('[data-ops-civil-records]');
     const names = civilForm.querySelector('[data-civil-suggestions]');
     const query = names ? civilForm.elements.query : null;
+    const filters = civilForm.querySelector('[data-civil-filters]');
     let suggestionTimer;
     let suggestionRequest;
     function clearNames() {
@@ -498,6 +499,12 @@
       if (!event.isComposing) suggestCivilNames();
     });
     query?.addEventListener('compositionend', suggestCivilNames);
+    filters?.addEventListener('change', () => {
+      const hasFilters = [...filters.querySelectorAll('select')].some(select => select.value);
+      query.required = !hasFilters;
+      submit.textContent = hasFilters ? 'فلترة' : 'تنفيذ المحاكاة';
+      suggestCivilNames();
+    });
     const labels = {
       match: 'تطابقت البيانات مع السجل التجريبي.',
       mismatch: 'الاسم المُدخل لا يطابق السجل التجريبي.',
@@ -508,6 +515,7 @@
       parent_mismatch: 'تعذر تأكيد أرقام الوالدين ضمن قيد أسرة واحد. راجع الأرقام المقدمة.',
       insufficient: 'يلزم رقم سجل الميلاد أو رقم أحد الوالدين، مع تاريخ ومكان الميلاد.',
       insufficient_name: 'اكتب حرفين على الأقل من اسم المواطن.',
+      filtered: 'تم تطبيق الفلاتر.',
       results: 'قيود الميلاد المطابقة للاسم في هذه الأسرة.',
     };
     civilForm.closest('section').querySelectorAll('[data-ops-civil-number]').forEach(button => button.addEventListener('click', () => {
@@ -538,6 +546,11 @@
           renderActivationRecords(records, data.records);
         }
         if (response.ok && civilRecords && Array.isArray(data.civil_records)) {
+          if (outcome === 'filtered') {
+            result.textContent = data.civil_records.length
+              ? 'عدد المواطنين المطابقين: ' + data.civil_records.length
+              : 'لا يوجد مواطنون يطابقون الفلاتر المحددة.';
+          }
           renderCivilRecords(civilRecords, data.civil_records);
         } else if (response.ok && civilRecords && data.fixture) {
           const fixture = document.createElement('p');
@@ -698,7 +711,11 @@
     if (event.target.matches('input[name=q]')) suggestNames(event.target.form);
   });
   content.addEventListener('change', event => {
-    if (event.target.matches('select')) suggestNames(event.target.form);
+    if (event.target.matches('select[name=account], select[name=record]')) {
+      event.target.form.requestSubmit();
+    } else if (event.target.matches('select[name=service]')) {
+      suggestNames(event.target.form);
+    }
   });
   content.addEventListener('click', event => {
     const link = event.target.closest('a[href]');

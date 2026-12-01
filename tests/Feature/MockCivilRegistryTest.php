@@ -45,6 +45,42 @@ class MockCivilRegistryTest extends TestCase
             ->assertJsonValidationErrors(['q', 'account', 'page']);
     }
 
+    public function test_directory_filters_work_alone_and_in_all_combinations_in_the_panel(): void
+    {
+        $names = ['Probe A', 'Probe B', 'Probe C', 'Probe D'];
+        foreach ($names as $index => $name) {
+            $person = $this->person($name, ['complete' => $index % 2 === 0]);
+            if ($index < 2) {
+                User::factory()->create(['mock_person_id' => $person]);
+            }
+        }
+
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
+        foreach ([
+            [['account' => 'linked'], [0, 1]],
+            [['account' => 'unlinked'], [2, 3]],
+            [['record' => 'complete'], [0, 2]],
+            [['record' => 'incomplete'], [1, 3]],
+            [['account' => 'linked', 'record' => 'complete'], [0]],
+            [['account' => 'linked', 'record' => 'incomplete'], [1]],
+            [['account' => 'unlinked', 'record' => 'complete'], [2]],
+            [['account' => 'unlinked', 'record' => 'incomplete'], [3]],
+        ] as [$filters, $expected]) {
+            $url = route('admin.mock-civil-registry.index', $filters + ['q' => 'Probe']);
+            $response = $this->get($url, ['X-Operations-Tools' => 'registry'])
+                ->assertOk()->assertSee('<strong>'.count($expected).'</strong>', false);
+            foreach ($names as $index => $name) {
+                if (in_array($index, $expected, true)) {
+                    $response->assertSee($name);
+                } else {
+                    $response->assertDontSee($name);
+                }
+            }
+            $this->getJson($url, ['X-Operations-Tools' => 'registry-suggestions'])
+                ->assertOk()->assertJsonCount(count($expected));
+        }
+    }
+
     public function test_profiles_read_civil_records_without_assuming_an_account_and_audit_access(): void
     {
         $family = DB::table('mock_civil_families')->insertGetId(['reference' => 'FAMILY-02']);
@@ -184,6 +220,56 @@ class MockCivilRegistryTest extends TestCase
         $this->get(route('admin.mock-civil-registry.show', $missing), $headers)->assertOk()->assertDontSee('عرض الصورة');
         $this->actingAs(User::factory()->create(['role' => 'employee']))
             ->get(route('admin.mock-systems.portrait', $person))->assertForbidden();
+    }
+
+    public function test_admin_can_filter_both_simulations_by_service_and_existing_filters(): void
+    {
+        $this->withoutMiddleware(\Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class);
+        $eligible = $this->person('Candidate Match');
+        $other = $this->person('Candidate Other', ['complete' => false, 'birth_date' => '2020-01-01']);
+        $expired = $this->person('Expired Documents');
+        $lost = $this->person('Lost Identity');
+        User::factory()->create(['mock_person_id' => $eligible]);
+        DB::table('mock_birth_records')->insert(['person_id' => $eligible, 'number' => 'CANDIDATE-BIRTH']);
+        DB::table('mock_identity_cards')->insert([
+            ['person_id' => $expired, 'number' => 'CANDIDATE-EXPIRED', 'status' => 'expired'],
+            ['person_id' => $lost, 'number' => 'CANDIDATE-LOST', 'status' => 'lost'],
+        ]);
+        foreach (['جواز سفر', 'رخصة قيادة'] as $type) {
+            DB::table('mock_civil_documents')->insert([
+                'person_id' => $expired, 'document_type' => $type, 'document_number' => 'CANDIDATE-EXPIRED',
+                'status' => 'expired', 'issued_place' => 'مركز تجريبي', 'issued_at' => '2020-01-01',
+            ]);
+        }
+        $this->app['env'] = 'local';
+        config(['civil_registry_demo.enabled' => true]);
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
+        $this->get(route('admin.dashboard'))->assertOk()->assertSee('الخدمة المطلوبة للتجربة');
+        foreach ([
+            'identity-first-issue' => 'Candidate Match',
+            'identity-renewal' => 'Expired Documents',
+            'identity-lost' => 'Lost Identity',
+            'birth-certificate-first-issue' => 'Candidate Match',
+            'license-first-issue' => 'Candidate Match',
+            'license-renewal' => 'Expired Documents',
+            'passport-first-issue' => 'Candidate Match',
+            'passport-renewal' => 'Expired Documents',
+        ] as $service => $expected) {
+            $this->get(route('admin.mock-civil-registry.index', ['service' => $service, 'record' => 'complete']), ['X-Operations-Tools' => 'registry'])
+                ->assertOk()->assertSee($expected)->assertDontSee('Candidate Other');
+            $this->postJson(route('integrations.civil-registry-demo.run'), ['service' => $service, 'record' => 'complete'])
+                ->assertOk()->assertJsonPath('outcome', 'filtered')->assertJsonFragment(['name' => $expected])
+                ->assertJsonMissing(['name' => 'Candidate Other']);
+        }
+        $filters = ['service' => 'identity-first-issue', 'account' => 'linked', 'record' => 'complete'];
+        $this->get(route('admin.mock-civil-registry.index', ['service' => 'identity-first-issue', 'record' => 'complete']))
+            ->assertOk()->assertSee('تعرض النتائج 1 من 2');
+        $this->postJson(route('integrations.civil-registry-demo.run'), $filters)
+            ->assertOk()->assertJsonCount(1, 'civil_records')->assertJsonPath('civil_records.0.person.id', $eligible);
+        $this->postJson(route('integrations.civil-registry-demo.run'), $filters + ['query' => 'Candidate', 'suggest' => true])
+            ->assertOk()->assertExactJson(['suggestions' => ['Candidate Match']]);
+        $this->getJson(route('admin.mock-civil-registry.index', $filters + ['q' => 'Candidate']), ['X-Operations-Tools' => 'registry-suggestions'])
+            ->assertOk()->assertExactJson([['id' => $eligible, 'name' => 'Candidate Match']]);
     }
 
     private function person(string $name, array $attributes = []): int

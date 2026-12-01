@@ -21,12 +21,18 @@ class CivilRegistrySimulationController extends Controller
         abort_unless(LocalCivilRegistryProvider::canSimulate($request->user()), 403);
         $result = ['outcome' => null];
         if ($request->isMethod('post')) {
-            if ($request->has('query') || $request->has('suggest')) {
+            $filterFields = ['service', 'account', 'record'];
+            if ($request->has('query') || $request->has('suggest') || $request->anyFilled($filterFields)) {
+                abort_if($request->anyFilled($filterFields) && $request->user()->role !== 'admin', 403);
                 $input = $request->validate([
-                    'query' => ['required', 'string', 'min:2', 'max:150'],
+                    'query' => [$request->anyFilled($filterFields) ? 'nullable' : 'required', 'string', 'min:2', 'max:150'],
                     'suggest' => ['sometimes', 'boolean'],
+                    'service' => ['nullable', \Illuminate\Validation\Rule::in(array_keys(MockCivilRegistry::SERVICE_FILTERS))],
+                    'account' => ['nullable', 'in:linked,unlinked'],
+                    'record' => ['nullable', 'in:complete,incomplete'],
                 ]);
-                $result = $this->findRecord($input['query'], $request->boolean('suggest'), $registry, $provider);
+                $filters = array_filter(array_intersect_key($input, array_flip($filterFields)));
+                $result = $this->findRecord($input['query'] ?? '', $request->boolean('suggest'), $registry, $provider, $filters);
                 if (! $request->boolean('suggest')) {
                     app(AuditTrail::class)->record('mock_civil_registry.simulate_lookup', 'mock_civil_person', null, $request->user(), changes: ['status' => $result['outcome']]);
                 }
@@ -96,7 +102,7 @@ class CivilRegistrySimulationController extends Controller
         ]);
     }
 
-    private function findRecord(string $input, bool $suggest, MockCivilRegistry $registry, LocalCivilRegistryProvider $provider): array
+    private function findRecord(string $input, bool $suggest, MockCivilRegistry $registry, LocalCivilRegistryProvider $provider, array $filters): array
     {
         $term = preg_replace('/\s+/u', ' ', trim($input));
         $term = strtr($term, array_combine(preg_split('//u', '٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹', -1, PREG_SPLIT_NO_EMPTY), str_split('01234567890123456789')));
@@ -107,17 +113,26 @@ class CivilRegistrySimulationController extends Controller
             if ($byNumber) {
                 return ['suggestions' => []];
             }
-            $names = $available ? $registry->simulationNames($term) : collect();
+            $names = $available ? $registry->simulationNames($term, $filters) : collect();
+            if ($filters) {
+                return ['suggestions' => $names];
+            }
             $testNames = collect($fixtures)->pluck('name')->filter(fn ($name) => mb_stripos($name, $term) !== false);
 
             return ['suggestions' => $names->merge($testNames)->unique()->values()];
         }
-        $records = $available ? $registry->simulationRecords($term, $byNumber) : collect();
+        if (! $available && $filters) {
+            return ['outcome' => 'unavailable'];
+        }
+        $records = $available ? $registry->simulationRecords($term, $byNumber, $filters) : collect();
         if ($records->isNotEmpty()) {
-            return ['outcome' => 'match', 'civil_records' => $records->map(fn ($record) => $record + [
+            return ['outcome' => $filters ? 'filtered' : 'match', 'civil_records' => $records->map(fn ($record) => $record + [
                 'portrait_url' => route('integrations.civil-registry-demo.portrait', $record['person']->id, false),
                 'export_url' => route('integrations.civil-registry-demo.export', $record['person']->id, false),
             ])];
+        }
+        if ($filters) {
+            return ['outcome' => 'filtered', 'civil_records' => []];
         }
 
         foreach ($fixtures as $number => $record) {

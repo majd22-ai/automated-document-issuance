@@ -13,6 +13,17 @@ use Illuminate\Support\Facades\Gate;
 
 class MockCivilRegistry
 {
+    public const SERVICE_FILTERS = [
+        'identity-first-issue' => 'إصدار بطاقة لأول مرة',
+        'identity-renewal' => 'تجديد بطاقة',
+        'identity-lost' => 'بطاقة بدل فاقد',
+        'birth-certificate-first-issue' => 'إصدار شهادة ميلاد',
+        'license-first-issue' => 'إصدار رخصة قيادة',
+        'license-renewal' => 'تجديد رخصة قيادة',
+        'passport-first-issue' => 'إصدار جواز سفر',
+        'passport-renewal' => 'تجديد جواز سفر',
+    ];
+
     public const TABLES = [
         ...self::CIVIL_TABLES, 'users',
         'citizen_service_requests', 'citizen_documents', 'mock_face_attempts',
@@ -30,6 +41,16 @@ class MockCivilRegistry
 
     public function people(array $filters): LengthAwarePaginator
     {
+        return $this->directoryQuery($filters)->orderBy('person.id')->paginate(20)->appends($filters);
+    }
+
+    public function directoryCount(array $filters): int
+    {
+        return $this->directoryQuery($filters)->count();
+    }
+
+    private function directoryQuery(array $filters): Builder
+    {
         $query = $this->filteredPeople($filters);
         if (isset($filters['q'])) {
             $query->where(function (Builder $query) use ($filters) {
@@ -38,7 +59,7 @@ class MockCivilRegistry
                     ->orWhere('family.reference', $filters['q']);
             });
         }
-        return $query->orderBy('person.id')->paginate(20)->appends($filters);
+        return $query;
     }
 
     public function nameSuggestions(array $filters): Collection
@@ -53,21 +74,21 @@ class MockCivilRegistry
             ->orderBy('person.name')->orderBy('person.id')->get();
     }
 
-    public function simulationRecords(string $term, bool $byNumber): Collection
+    public function simulationRecords(string $term, bool $byNumber, array $filters = []): Collection
     {
-        $query = $this->civilPeopleQuery();
+        $query = $filters ? $this->filteredPeople($filters) : $this->civilPeopleQuery();
         if ($byNumber) {
             $query->where('person.national_id', $term);
-        } else {
-            $this->matchName($query, $term, exact: true);
+        } elseif ($term !== '') {
+            $this->matchName($query, $term, exact: ! $filters);
         }
 
         return $query->orderBy('person.id')->get()->map(fn ($person) => $this->civilProfile($person));
     }
 
-    public function simulationNames(string $term): Collection
+    public function simulationNames(string $term, array $filters = []): Collection
     {
-        return $this->matchName($this->civilPeopleQuery(), $term)
+        return $this->matchName($filters ? $this->filteredPeople($filters) : $this->civilPeopleQuery(), $term)
             ->select('person.name')->distinct()->orderBy('person.name')->pluck('person.name');
     }
 
@@ -108,8 +129,69 @@ class MockCivilRegistry
         if (isset($filters['record'])) {
             $query->where('person.complete', $filters['record'] === 'complete');
         }
+        if (isset($filters['service'])) {
+            $query->where(function (Builder $group) use ($filters) {
+                $group->where('person.demo_service_code', $filters['service'])
+                    ->orWhere(function (Builder $unassigned) use ($filters) {
+                        $unassigned->whereNull('person.demo_service_code');
+                        $this->filterForService($unassigned, $filters['service']);
+                    });
+            });
+        }
 
         return $query;
+    }
+
+    private function filterForService(Builder $query, string $service): void
+    {
+        [$type, $label] = match ($service) {
+            'birth-certificate-first-issue' => ['birth_certificate', 'شهادة ميلاد'],
+            'license-first-issue', 'license-renewal' => ['driving_license', 'رخصة قيادة'],
+            'passport-first-issue', 'passport-renewal' => ['passport', 'جواز سفر'],
+            default => ['identity', 'بطاقة شخصية'],
+        };
+        $renewal = str_ends_with($service, '-renewal');
+        $lost = $service === 'identity-lost';
+        $documents = DB::table('mock_civil_documents')->selectRaw('1')->whereColumn('person_id', 'person.id')
+            ->whereIn('document_type', [$type, $label]);
+        $issued = DB::table('citizen_documents')->selectRaw('1')->whereColumn('user_id', 'account.id')
+            ->where('document_type_code', $type);
+        $cards = DB::table('mock_identity_cards')->selectRaw('1')->whereColumn('person_id', 'person.id');
+
+        if ($renewal || $lost) {
+            $query->where(function (Builder $group) use ($service, $type, $renewal, $documents, $issued, $cards) {
+                $status = $renewal ? 'expired' : 'lost';
+                $group->whereExists($documents->where('status', $status));
+                $group->orWhereExists($issued->where(function (Builder $document) use ($status, $renewal) {
+                    $document->where('status', $status);
+                    if ($renewal) {
+                        $document->orWhere(fn (Builder $dated) => $dated->where('status', 'active')->whereDate('expires_at', '<', today()));
+                    }
+                }));
+                if ($type === 'identity') {
+                    $group->orWhereExists($cards->where('status', $status));
+                }
+                if ($renewal) {
+                    $group->orWhereExists(DB::table('citizen_service_requests')->selectRaw('1')->whereColumn('user_id', 'account.id')
+                        ->where('service_code', $service)->whereNotIn('status', ['completed', 'rejected', 'cancelled']));
+                } else {
+                    $group->orWhereExists(DB::table('lost_card_cases')->selectRaw('1')->whereColumn('user_id', 'account.id')->whereNotNull('active_key'));
+                }
+            });
+
+            return;
+        }
+
+        $query->whereNotExists($documents)->whereNotExists($issued);
+        if ($type === 'identity') {
+            $query->whereNotExists($cards);
+        }
+        if ($type === 'birth_certificate') {
+            $query->whereExists(DB::table('mock_birth_records')->selectRaw('1')->whereColumn('person_id', 'person.id'));
+        }
+        if ($type === 'driving_license') {
+            $query->whereDate('person.birth_date', '<=', today()->subYears(18));
+        }
     }
 
     public function profile(int $id, User $actor): array

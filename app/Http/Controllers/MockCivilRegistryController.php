@@ -23,6 +23,7 @@ class MockCivilRegistryController extends Controller
             'q' => ['nullable', 'string', 'max:120'],
             'account' => ['nullable', 'in:linked,unlinked'],
             'record' => ['nullable', 'in:complete,incomplete'],
+            'service' => ['nullable', \Illuminate\Validation\Rule::in(array_keys(MockCivilRegistry::SERVICE_FILTERS))],
             'page' => ['sometimes', 'integer', 'min:1'],
         ]);
         unset($filters['page']);
@@ -35,9 +36,12 @@ class MockCivilRegistryController extends Controller
                 ->header('Vary', 'X-Operations-Tools');
         }
         $people = $registry->people($filters);
+        $totalBeforeRecordFilter = isset($filters['record']) && isset($filters['service'])
+            ? $registry->directoryCount(\Illuminate\Support\Arr::except($filters, ['record']))
+            : null;
         $audit->record('mock_civil_registry.list', 'mock_civil_person', null, $request->user());
 
-        return $this->page($request, 'admin.mock-civil-registry.index', compact('people', 'filters'));
+        return $this->page($request, 'admin.mock-civil-registry.index', compact('people', 'filters', 'totalBeforeRecordFilter'));
     }
 
     public function show(Request $request, int $person, MockCivilRegistry $registry, AuditTrail $audit, MockPortraits $portraits): Response
