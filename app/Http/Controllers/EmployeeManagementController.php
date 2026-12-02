@@ -6,8 +6,11 @@ use App\Http\Requests\SaveEmployeeRequest;
 use App\Models\Department;
 use App\Models\User;
 use App\Services\Notifications\OperationalNotifications;
+use App\Services\Oversight\AccountSearchSuggestions;
 use App\Services\Oversight\AuditTrail;
 use App\Services\Registration\CitizenIdentifiers;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -19,14 +22,49 @@ class EmployeeManagementController extends Controller
     public function index(Request $request)
     {
         $f = $request->validate(['search' => ['nullable', 'string', 'max:100'], 'role' => ['nullable', 'in:employee,admin'], 'department_id' => ['nullable', 'integer', 'exists:departments,id'], 'is_active' => ['nullable', 'boolean'], 'page' => ['sometimes', 'integer', 'min:1']]);
-        $employees = User::with('department')->whereIn('role', ['employee', 'admin'])->when($f['search'] ?? null, fn ($q, $s) => $q->where(fn ($q) => $q->where('name', 'like', '%'.$s.'%')->orWhere('username', 'like', '%'.$s.'%')->orWhere('email', 'like', '%'.$s.'%')->orWhere('employee_number', 'like', '%'.$s.'%')));
+        $employees = $this->filteredQuery($f)
+            ->when($f['search'] ?? null, fn ($q, $s) => $q->where(fn ($q) => $q->where('name', 'like', '%'.$s.'%')->orWhere('username', 'like', '%'.$s.'%')->orWhere('email', 'like', '%'.$s.'%')->orWhere('employee_number', 'like', '%'.$s.'%')));
+
+        return response()->view('admin.employees.index', ['employees' => $employees->latest('id')->paginate(20)->withQueryString(), 'departments' => Department::orderBy('name')->get()])->header('Cache-Control', 'no-store, private');
+    }
+
+    public function suggestions(Request $request, AccountSearchSuggestions $suggestions): JsonResponse
+    {
+        $f = $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+            'role' => ['nullable', 'in:employee,admin'],
+            'department_id' => ['nullable', 'integer', 'exists:departments,id'],
+            'is_active' => ['nullable', 'boolean'],
+        ]);
+
+        $matches = $suggestions->forQuery(
+            $this->filteredQuery($f),
+            $f['search'] ?? '',
+            ['name', 'username', 'email', 'employee_number'],
+            fn (User $employee) => [
+                'id' => $employee->id,
+                'name' => $employee->name,
+                'meta' => implode(' — ', array_filter([
+                    $employee->employee_number ?: $employee->username,
+                    $employee->department?->name,
+                    $employee->role === 'admin' ? 'مدير' : 'موظف',
+                ])),
+            ]
+        );
+
+        return response()->json($matches)->header('Cache-Control', 'no-store, private');
+    }
+
+    private function filteredQuery(array $f): Builder
+    {
+        $employees = User::with('department')->whereIn('role', ['employee', 'admin']);
         foreach (['role', 'department_id', 'is_active'] as $field) {
             if (isset($f[$field])) {
                 $employees->where($field, $f[$field]);
             }
         }
 
-        return response()->view('admin.employees.index', ['employees' => $employees->latest('id')->paginate(20)->withQueryString(), 'departments' => Department::orderBy('name')->get()])->header('Cache-Control', 'no-store, private');
+        return $employees;
     }
 
     public function create()

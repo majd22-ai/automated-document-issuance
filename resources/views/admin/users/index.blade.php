@@ -4,8 +4,8 @@
 <section class="ops-section"><div class="container">
 <x-workspace-heading title="إدارة المستخدمين" role-label="إدارة الحسابات" description="ابحث عن الحساب ثم افتح تعديل صلاحياته الأساسية وحالة الوصول. صلاحيات الخدمات تضبط من قسم صلاحيات الخدمات." />
 @include('operations.messages')
-<article class="card ops-card"><h2>البحث والتصفية</h2><form method="GET" class="ops-toolbar" action="{{ route('admin.users.index') }}">
-<label for="user-search">الاسم أو البريد أو اسم المستخدم<input id="user-search" name="search" value="{{ $search }}" maxlength="100" class="form-control" placeholder="اكتب بيانات الحساب"></label>
+<article class="card ops-card"><h2>البحث والتصفية</h2><form method="GET" class="ops-toolbar" action="{{ route('admin.users.index') }}" data-account-suggestions="{{ route('admin.users.suggestions') }}">
+<div class="ops-search-field"><label for="user-search">الاسم أو البريد أو اسم المستخدم</label><input id="user-search" type="search" name="search" value="{{ $search }}" maxlength="100" class="form-control" placeholder="اكتب بيانات الحساب" autocomplete="off" aria-controls="user-name-suggestions"><ul id="user-name-suggestions" class="ops-name-suggestions" data-suggestions-list aria-label="اقتراحات أسماء المستخدمين" hidden></ul><small class="ops-suggestion-status" data-suggestion-status role="status"></small></div>
 <label for="user-role">الدور<select id="user-role" name="role" class="form-control"><option value="">جميع الأدوار</option>@foreach(['citizen'=>'مواطن','employee'=>'موظف','admin'=>'مدير'] as $value=>$label)<option value="{{ $value }}" @selected(($filters['role']??'')===$value)>{{ $label }}</option>@endforeach</select></label>
 <label for="user-state">حالة الوصول<select id="user-state" name="state" class="form-control"><option value="">جميع الحالات</option><option value="active" @selected(($filters['state']??'')==='active')>مفعّل</option><option value="disabled" @selected(($filters['state']??'')==='disabled')>معطّل</option></select></label>
 <button class="btn btn-primary">عرض النتائج</button>@if(request()->hasAny(['search','role','state']))<a class="btn btn-outline" href="{{ route('admin.users.index') }}">مسح التصفية</a>@endif</form></article>
@@ -18,4 +18,7 @@
 </td></tr>@empty<tr><td colspan="5" class="ops-empty">لا توجد حسابات مطابقة. جرّب تغيير البحث أو التصفية.</td></tr>@endforelse
 </tbody></table></div>{{ $users->links() }}</article>
 </div></section>
+@push('scripts')
+<script src="{{ asset('js/account-search-suggestions.js') }}?v={{ filemtime(public_path('js/account-search-suggestions.js')) }}" defer></script>
+@endpush
 @endsection

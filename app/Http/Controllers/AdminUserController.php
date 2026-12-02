@@ -3,6 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Services\Oversight\AccountSearchSuggestions;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -16,15 +19,43 @@ class AdminUserController extends Controller
     {
         $filters = $request->validate(['search' => ['nullable', 'string', 'max:100'], 'role' => ['nullable', Rule::in(User::ROLES)], 'state' => ['nullable', Rule::in(['active', 'disabled'])]]);
         $search = $filters['search'] ?? '';
-        $users = User::query()->select(['id', 'name', 'username', 'email', 'role', 'is_active'])
-            ->when($filters['role'] ?? null, fn ($q, $role) => $q->where('role', $role))
-            ->when($filters['state'] ?? null, fn ($q, $state) => $q->where('is_active', $state === 'active'))
+        $users = $this->filteredQuery($filters)
             ->when($search !== '', fn ($query) => $query->where(function ($query) use ($search) {
                 $query->where('name', 'like', '%'.$search.'%')->orWhere('email', 'like', '%'.$search.'%')
                     ->orWhere('username', 'like', '%'.$search.'%');
             }))->latest('id')->paginate(15)->withQueryString();
 
         return view('admin.users.index', compact('users', 'search', 'filters'));
+    }
+
+    public function suggestions(Request $request, AccountSearchSuggestions $suggestions): JsonResponse
+    {
+        $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+            'role' => ['nullable', Rule::in(User::ROLES)],
+            'state' => ['nullable', Rule::in(['active', 'disabled'])],
+        ]);
+        $roles = ['citizen' => 'مواطن', 'employee' => 'موظف', 'admin' => 'مدير'];
+
+        $matches = $suggestions->forQuery(
+            $this->filteredQuery($filters),
+            $filters['search'] ?? '',
+            ['name', 'username', 'email'],
+            fn (User $user) => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'meta' => implode(' — ', array_filter([$user->username, $roles[$user->role] ?? $user->role])),
+            ]
+        );
+
+        return response()->json($matches)->header('Cache-Control', 'no-store, private');
+    }
+
+    private function filteredQuery(array $filters): Builder
+    {
+        return User::query()->select(['id', 'name', 'username', 'email', 'role', 'is_active'])
+            ->when($filters['role'] ?? null, fn ($q, $role) => $q->where('role', $role))
+            ->when($filters['state'] ?? null, fn ($q, $state) => $q->where('is_active', $state === 'active'));
     }
 
     public function update(Request $request, User $user): RedirectResponse

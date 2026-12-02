@@ -509,12 +509,14 @@ Route::middleware(['auth', 'role:admin'])
         Route::get('/dashboard', [OperationalReportController::class, 'index'])->name('dashboard');
 
         Route::get('/users', [AdminUserController::class, 'index'])->name('users.index');
+        Route::get('/users/suggestions', [AdminUserController::class, 'suggestions'])->middleware('throttle:90,1')->name('users.suggestions');
         Route::patch('/users/{user}', [AdminUserController::class, 'update'])->name('users.update');
         Route::get('/review-permissions', [ReviewPermissionController::class, 'index'])->name('review-permissions.index');
         Route::post('/users/{user}/review-permissions', [ReviewPermissionController::class, 'save'])->name('review-permissions.save');
         Route::post('/users/{user}/demo-civil-registry-access', [ReviewPermissionController::class, 'updateDemoRegistryAccess'])->name('review-permissions.demo-registry');
 
         Route::get('/employees', [EmployeeManagementController::class, 'index'])->name('employees.index');
+        Route::get('/employees/suggestions', [EmployeeManagementController::class, 'suggestions'])->middleware('throttle:90,1')->name('employees.suggestions');
         Route::get('/employees/create', [EmployeeManagementController::class, 'create'])->name('employees.create');
         Route::post('/employees', [EmployeeManagementController::class, 'store'])->name('employees.store');
         Route::get('/employees/{employee}', [EmployeeManagementController::class, 'show'])->name('employees.show');
