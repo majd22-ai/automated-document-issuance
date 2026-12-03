@@ -1,7 +1,7 @@
 @extends('layouts.public')
 @section('title', 'استمارة طلب البطاقة الشخصية')
 @push('styles')<link rel="stylesheet" href="{{ asset('css/identity-card-wizard.css') }}?v={{ filemtime(public_path('css/identity-card-wizard.css')) }}">@endpush
-@push('scripts')<script src="{{ asset('js/identity-card-wizard.js') }}" defer></script>@endpush
+@push('scripts')<script src="{{ asset('js/identity-card-wizard.js') }}?v={{ filemtime(public_path('js/identity-card-wizard.js')) }}" defer></script>@endpush
 @push('scripts')<script src="{{ asset('js/identity-phones.js') }}?v={{ filemtime(public_path('js/identity-phones.js')) }}" defer></script>@endpush
 @push('scripts')<script src="{{ asset('js/witness-selfies.js') }}?v={{ filemtime(public_path('js/witness-selfies.js')) }}" defer></script>@endpush
 @push('scripts')<script src="{{ asset('js/witness-registry-lookup.js') }}?v={{ filemtime(public_path('js/witness-registry-lookup.js')) }}" defer></script>@endpush

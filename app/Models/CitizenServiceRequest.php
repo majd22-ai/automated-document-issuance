@@ -180,8 +180,44 @@ class CitizenServiceRequest extends Model
                 $locked->correcting = false;
             }
 
-            return $locked;
+        return $locked;
         });
+    }
+
+    public function syncFromPassport(ServiceRequestStatus $next, User $actor, ?string $activeKey = null, ?string $visibleReason = null): self
+    {
+        $this->transitioning = true;
+        try {
+            $this->status = $next->value;
+            $this->citizen_visible_reason = $visibleReason;
+            $this->active_request_key = $next->isTerminal() ? null : $activeKey;
+            $this->review_version = ((int) $this->review_version) + 1;
+            if ($next === ServiceRequestStatus::UnderReview && ! $this->assigned_to) {
+                $this->assigned_to = $actor->id;
+                $this->assigned_by = $actor->id;
+                $this->assigned_at = now();
+            }
+            if ($next === ServiceRequestStatus::Completed) {
+                $this->completed_at = now();
+                $this->completed_by = $actor->id;
+            }
+            $this->save();
+        } finally {
+            $this->transitioning = false;
+        }
+
+        return $this;
+    }
+
+    public function syncPassportRequestData(array $data): void
+    {
+        $this->correcting = true;
+        try {
+            $this->request_data = $data;
+            $this->save();
+        } finally {
+            $this->correcting = false;
+        }
     }
 
     protected function casts(): array
@@ -207,6 +243,11 @@ class CitizenServiceRequest extends Model
     public function identityDocumentReview()
     {
         return $this->hasOne(IdentityDocumentReview::class);
+    }
+
+    public function passportApplication()
+    {
+        return $this->hasOne(PassportApplication::class, 'citizen_service_request_id');
     }
 
     public function appointments(): HasMany

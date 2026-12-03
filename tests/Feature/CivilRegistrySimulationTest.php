@@ -84,10 +84,20 @@ class CivilRegistrySimulationTest extends TestCase
     public function test_single_field_returns_civil_records_by_number_or_name_and_suggests_names(): void
     {
         config(['citizen_mock.enabled' => true]);
+        $family = DB::table('mock_civil_families')->insertGetId(['reference' => 'EXPORT-FAMILY']);
+        DB::table('mock_civil_persons')->insert([
+            ['fixture_key' => 'export-father', 'name' => 'Export Father', 'national_id' => '99010000101',
+                'birth_date' => '1970-01-01', 'birth_place' => 'Test', 'family_role' => 'father', 'family_id' => $family],
+            ['fixture_key' => 'export-mother', 'name' => 'Export Mother', 'national_id' => '99010000102',
+                'birth_date' => '1970-01-01', 'birth_place' => 'Test', 'family_role' => 'mother', 'family_id' => null],
+        ]);
+        DB::table('mock_civil_families')->where('id', $family)->update([
+            'mother_person_id' => DB::table('mock_civil_persons')->where('fixture_key', 'export-mother')->value('id'),
+        ]);
         $person = DB::table('mock_civil_persons')->insertGetId([
             'fixture_key' => 'lookup-fixture', 'name' => 'أحمد علي سالم العمري', 'national_id' => '99010000901',
             'birth_date' => '2000-01-02', 'birth_place' => 'منطقة اختبار', 'family_role' => 'son',
-            'reference_photo' => 'private-not-for-lookup.jpg',
+            'reference_photo' => 'private-not-for-lookup.jpg', 'family_id' => $family,
         ]);
         DB::table('mock_birth_records')->insert(['person_id' => $person, 'number' => 'MOCK-BIRTH-TEST']);
         Storage::fake('attachments');
@@ -139,6 +149,8 @@ class CivilRegistrySimulationTest extends TestCase
         $this->assertStringContainsString($account->username, $adminXml);
         $this->assertStringContainsString($account->email, $adminXml);
         $this->assertStringContainsString($account->phone, $adminXml);
+        $this->assertStringContainsString('99010000101', $adminXml);
+        $this->assertStringContainsString('99010000102', $adminXml);
         $this->assertSame($staffPhoto, $adminPhoto);
         Storage::disk('attachments')->delete('mock-registry/portraits/lookup-fixture.jpg');
         $this->get($portraitUrl)->assertNotFound();

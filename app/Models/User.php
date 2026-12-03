@@ -152,6 +152,16 @@ class User extends Authenticatable
         return $this->hasMany(IdentityCardForm::class);
     }
 
+    public function passportOfficeAssignments(): HasMany
+    {
+        return $this->hasMany(PassportOfficeEmployee::class, 'user_id');
+    }
+
+    public function passportApplications(): HasMany
+    {
+        return $this->hasMany(PassportApplication::class, 'applicant_user_id');
+    }
+
     public const ROLES = ['citizen', 'employee', 'admin'];
 
     protected $attributes = ['role' => 'citizen', 'is_active' => true];

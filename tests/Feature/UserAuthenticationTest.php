@@ -230,6 +230,22 @@ class UserAuthenticationTest extends TestCase
         }
     }
 
+    public function test_citizen_login_accepts_registered_mobile_and_rejects_ambiguous_numbers(): void
+    {
+        $user = $this->user();
+        $user->forceFill(['phone' => '+967777123456'])->save();
+        foreach (['+967777123456', '777123456'] as $identifier) {
+            $this->post(route('login.post'), ['identifier' => $identifier, 'password' => 'password'])
+                ->assertRedirect(route('citizen.dashboard'));
+            $this->assertAuthenticatedAs($user);
+            $this->post(route('logout'));
+        }
+        $this->user()->forceFill(['phone' => '777123456'])->save();
+        $this->post(route('login.post'), ['identifier' => '777123456', 'password' => 'password'])
+            ->assertSessionHasErrors('identifier');
+        $this->assertGuest();
+    }
+
     public function test_login_rejects_wrong_password_and_does_not_flash_it(): void
     {
         $user = $this->user();

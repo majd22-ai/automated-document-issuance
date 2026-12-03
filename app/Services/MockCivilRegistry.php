@@ -95,8 +95,22 @@ class MockCivilRegistry
     public function simulationRecord(int $id): ?array
     {
         $person = $this->civilPeopleQuery()->where('person.id', $id)->first();
+        if (! $person) {
+            return null;
+        }
+        $familyId = $person->origin_family_id
+            ?? (in_array($person->family_role, ['child', 'son', 'daughter'], true) ? $person->family_id : null);
+        $parents = [];
+        if ($familyId !== null) {
+            $parents = DB::table('mock_civil_persons')->where('family_id', $familyId)
+                ->whereIn('family_role', ['father', 'mother'])->pluck('national_id', 'family_role')->all();
+            $linkedMother = DB::table('mock_civil_families')->where('id', $familyId)->value('mother_person_id');
+            if ($linkedMother) {
+                $parents['mother'] = DB::table('mock_civil_persons')->where('id', $linkedMother)->value('national_id');
+            }
+        }
 
-        return $person ? $this->civilProfile($person) : null;
+        return $this->civilProfile($person) + ['parentNationalIds' => $parents];
     }
 
     private function matchName(Builder $query, string $name, bool $exact = false): Builder

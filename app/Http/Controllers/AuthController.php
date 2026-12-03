@@ -19,15 +19,19 @@ class AuthController extends Controller
             'remember' => ['sometimes', 'boolean'],
             'redirect' => ['nullable', 'string', 'max:2048'],
         ], [
-            'identifier.required' => 'أدخل الرقم الوطني أو اسم المستخدم.',
+            'identifier.required' => 'أدخل الرقم الوطني أو اسم المستخدم أو البريد الإلكتروني أو رقم الجوال.',
             'password.required' => 'كلمة المرور مطلوبة.',
         ]);
-        $field = filter_var($validated['identifier'], FILTER_VALIDATE_EMAIL) ? 'email' : 'username';
-        $accounts = User::where(fn ($query) => $field === 'email'
-            ? $query->where('email', $validated['identifier'])
-            : $query->where('username', $validated['identifier'])->orWhere('national_id', $validated['identifier'])->orWhere('digital_account_id', $validated['identifier']))
-            ->when(! app()->environment(['local', 'testing']), fn ($query) => $query->where('email', 'not like', '%'.DemoNeighborhoods::EMAIL_SUFFIX))
+        $identifier = $validated['identifier'];
+        $eligible = User::query()->when(! app()->environment(['local', 'testing']),
+            fn ($query) => $query->where('email', 'not like', '%'.DemoNeighborhoods::EMAIL_SUFFIX));
+        $accounts = (clone $eligible)->where(fn ($query) => filter_var($identifier, FILTER_VALIDATE_EMAIL)
+            ? $query->where('email', $identifier)
+            : $query->where('username', $identifier)->orWhere('national_id', $identifier)->orWhere('digital_account_id', $identifier))
             ->limit(2)->get(['id']);
+        if ($accounts->isEmpty() && ($phones = $this->phoneIdentifiers($identifier))) {
+            $accounts = $eligible->where('role', 'citizen')->whereIn('phone', $phones)->limit(2)->get(['id']);
+        }
         if ($accounts->count() !== 1) {
             event(new Failed(config('auth.defaults.guard'), null, []));
         }
@@ -64,6 +68,18 @@ class AuthController extends Controller
         }
 
         return redirect()->route($role.'.dashboard');
+    }
+
+    private function phoneIdentifiers(string $identifier): array
+    {
+        $phone = preg_replace('/[\s()-]/u', '', $identifier);
+        if (preg_match('/^(?:\+967|00967|967)?([0-9]{9})$/D', $phone, $parts)) {
+            $local = $parts[1];
+
+            return [$local, '+967'.$local, '00967'.$local, '967'.$local];
+        }
+
+        return preg_match('/^\+[1-9][0-9]{7,14}$/D', $phone) ? [$phone] : [];
     }
 
     private function safeDestination(string $target, string $role): bool

@@ -22,7 +22,9 @@ class CivilRecordWordExport
             'مرجع الأسرة' => $person->family_reference,
             'صفة المواطن في الأسرة' => $roles[$person->family_role] ?? $person->family_role,
             'اسم الأب' => $person->father_name,
+            'الرقم الوطني للأب' => $record['parentNationalIds']['father'] ?? null,
             'اسم الأم' => $person->mother_name,
+            'الرقم الوطني للأم' => $record['parentNationalIds']['mother'] ?? null,
             'أفراد الأسرة' => $record['members']->map(fn ($member) => $member->name.' — '.($roles[$member->family_role] ?? $member->family_role))->implode("\n"),
             'رقم سجل الميلاد' => $record['birth']?->number,
             'رقم البطاقة' => $record['card']?->number,
@@ -33,8 +35,8 @@ class CivilRecordWordExport
             ]))->implode("\n"),
         ];
         if ($accountFields) {
-            $rows = ['اسم المستخدم' => $account?->username, 'البريد الإلكتروني' => $account?->email,
-                'رقم الجوال المسجّل في الحساب' => $account?->phone] + $rows;
+            $rows = ['اسم المستخدم' => $account?->username, 'البريد الإلكتروني لتسجيل الدخول' => $account?->email,
+                'رقم الجوال المسجّل لتسجيل الدخول' => $account?->phone] + $rows;
         }
         $table = '<w:tbl><w:tblPr><w:bidiVisual/><w:tblW w:w="10000" w:type="dxa"/><w:tblBorders>'
             .'<w:top w:val="single" w:color="CCD8DE"/><w:left w:val="single" w:color="CCD8DE"/>'

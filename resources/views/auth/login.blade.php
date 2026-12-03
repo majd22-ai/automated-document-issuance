@@ -30,7 +30,7 @@
       @endif
 
       <div class="form-group">
-        <label class="form-label" for="identifier">الرقم الوطني أو معرّف الحساب الرقمي أو اسم المستخدم</label>
+        <label class="form-label" for="identifier">الرقم الوطني أو معرّف الحساب الرقمي أو اسم المستخدم أو البريد الإلكتروني أو رقم الجوال</label>
         <input
           type="text"
           id="identifier"
