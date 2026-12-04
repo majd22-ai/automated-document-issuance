@@ -153,10 +153,11 @@ html { scroll-padding-top:120px; }
 .gov-service-card:hover { color:#30343b; transform:translateY(-3px); box-shadow:0 8px 24px #0001; }
 .gov-service-icon { display:grid; place-items:center; width:52px; height:52px; background:var(--primary-cyan-light); color:var(--primary-cyan); font-size:27px; border-radius:9px; }
 .gov-service-card h3 { font-size:19px; }
-.gov-requirements-groups{align-items:start}
+.gov-requirements-groups{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
 .gov-requirements-group{border:1px solid #e0e5e9;border-top:3px solid var(--primary-gold);border-radius:9px;background:#fff;overflow:hidden;min-width:0}
 .gov-requirements-group summary{display:flex;align-items:center;gap:12px;cursor:pointer;padding:24px;list-style:none;font-size:18px;font-weight:700;line-height:1.9;color:#30343b}
 .gov-requirements-group summary::-webkit-details-marker{display:none}
+#service-requirements .gov-requirements-group summary{min-height:120px;box-sizing:border-box}
 .gov-requirements-group summary>.site-icon:last-child{margin-inline-start:auto;flex-shrink:0}
 .gov-requirements-group[open] summary>.site-icon:last-child{transform:rotate(180deg)}
 .gov-requirements-group summary .gov-service-icon{flex-shrink:0}
