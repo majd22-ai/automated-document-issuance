@@ -186,6 +186,8 @@ Route::get('/platform/{page}', function (string $page) {
 Route::view('/help/technical-issue', 'public.contact', ['mode' => 'technical'])->name('help.technical-issue');
 
 Route::get('/services', [GovernmentServiceController::class, 'index'])->name('services.index');
+Route::get('/verify', [\App\Http\Controllers\UnifiedVerificationController::class, 'index'])->name('public.verify');
+Route::post('/verify', [\App\Http\Controllers\UnifiedVerificationController::class, 'verify'])->middleware('throttle:30,1')->name('public.verify.submit');
 Route::get('/verify/birth-certificate/{token}', [BirthCertificateController::class, 'showPublic'])->where('token', '[a-f0-9]{64}')->middleware('throttle:30,1')->name('birth-certificates.verify');
 Route::get('/verify/criminal-clearance/{token}', [CriminalClearanceController::class, 'showPublic'])->where('token', '[a-f0-9]{64}')->middleware('throttle:30,1')->name('criminal-clearances.verify');
 Route::get('/verify/firearm-license/{token}', [FirearmLicenseController::class, 'showPublic'])->where('token', '[a-f0-9]{64}')->middleware('throttle:30,1')->name('firearm-licenses.verify');

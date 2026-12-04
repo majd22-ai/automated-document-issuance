@@ -53,6 +53,10 @@
           <x-icon name="file" />
           <span>دليل الخدمات</span>
         </a>
+        <a href="{{ route('public.verify') }}" class="ab-tile {{ request()->routeIs('public.verify*') ? 'is-active' : '' }}">
+          <x-icon name="shield" />
+          <span>تحقق وثيقة</span>
+        </a>
         <a href="{{ route('inquiry.reference') }}" class="ab-tile {{ request()->routeIs('inquiry.*') ? 'is-active' : '' }}">
           <x-icon name="search" />
           <span>الاستعلام</span>

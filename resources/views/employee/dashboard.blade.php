@@ -4,6 +4,38 @@
 <x-workspace-dashboard dashboard-role="employee">
 <x-workspace-heading title="مرحبًا، {{ explode(' ', trim(auth()->user()->name))[0] }}" role-label="مساحة الموظف" description="تعرض هذه المساحة المهام والخدمات التي فوضك بها مدير النظام فقط." />
 @include('operations.messages')
+@php
+  $staffUser = auth()->user();
+  $staffLetter = mb_substr(trim((string) $staffUser->name), 0, 1) ?: 'م';
+  $staffFields = array_filter([
+      'الاسم الكامل' => $staffUser->name,
+      'اسم المستخدم' => $staffUser->username,
+      'الرقم الوظيفي' => $staffUser->employee_number,
+      'المسمى الوظيفي' => $staffUser->job_title,
+      'الإدارة / القسم' => $staffUser->department?->name,
+      'الرقم الوطني' => $staffUser->national_id,
+      'البريد الإلكتروني' => $staffUser->email,
+      'رقم الهاتف' => $staffUser->phone,
+      'آخر تسجيل دخول' => $staffUser->last_login_at?->format('Y-m-d H:i'),
+  ], fn ($val) => filled($val));
+@endphp
+<article class="ab-profile-card" aria-label="بيانات الموظف">
+  <div class="ab-profile-header">
+    <div class="ab-profile-identity">
+      <div class="ab-profile-photo"><span aria-hidden="true">{{ $staffLetter }}</span></div>
+      <div class="ab-profile-meta">
+        <h2>{{ $staffUser->name }}</h2>
+        <p>{{ $staffUser->job_title ?? 'موظف حكومي مفوض' }}</p>
+      </div>
+    </div>
+    <span class="ab-profile-badge">حساب موظف نشط</span>
+  </div>
+  <div class="ab-profile-grid">
+    @foreach($staffFields as $label => $value)
+      <div class="ab-profile-field"><span>{{ $label }}</span><strong>{{ $value }}</strong></div>
+    @endforeach
+  </div>
+</article>
 @if(count($modules) > 1)
 <x-workspace-quick-links title="أقسام عملي المتاحة" :items="array_values(array_filter($modules, fn ($module) => !in_array($module['key'], ['dashboard', 'verification'], true)))" />
 @endif

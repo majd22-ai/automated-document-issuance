@@ -35,6 +35,10 @@
                 <x-icon name="user" />
                 <span>{{ $primaryCta }}</span>
               </a>
+              <a href="{{ route('public.verify') }}" class="nat-btn-glass">
+                <x-icon name="search" />
+                <span>التحقق الإلكتروني من الوثائق</span>
+              </a>
               <a href="{{ route('landing') }}" class="nat-btn-glass">
                 <x-icon name="home" />
                 <span>استعراض بوابة الأفراد الوطنية</span>
