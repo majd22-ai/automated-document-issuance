@@ -56,14 +56,12 @@
   @endif
   <link rel="stylesheet" href="{{ asset('css/service-banner.css') }}?v={{ filemtime(public_path('css/service-banner.css')) }}">
   <link rel="stylesheet" href="{{ asset('css/icons.css') }}?v={{ filemtime(public_path('css/icons.css')) }}">
-  <link rel="stylesheet" href="{{ asset('css/absher-portal.css') }}?v={{ filemtime(public_path('css/absher-portal.css')) }}">
 </head>
 
-<body class="{{ request()->routeIs('home', 'landing', 'sector.*') ? 'gov-home-page' : 'gov-inner-page' }}">
+<body class="{{ request()->routeIs('home') ? 'gov-home-page' : 'gov-inner-page' }}">
   @php
-    $hideTopBanner = request()->routeIs('home', 'landing', 'sector.*', 'citizen.dashboard', 'admin.*', 'employee.*', 'postal.*');
     $bannerRoute = request()->routeIs('register.*') ? 'register' : request()->route()?->getName();
-    $preservePageBanner = request()->routeIs('home', 'landing', 'sector.*', 'services.identity.*', 'services.passports.*', 'services.driving-licenses.*', 'services.civil-registry.*', 'services.catalog.show');
+    $preservePageBanner = request()->routeIs('home', 'services.identity.*', 'services.passports.*', 'services.driving-licenses.*', 'services.civil-registry.*', 'services.catalog.show');
     $serviceBanner = match ($bannerRoute) {
       'services.identity' => [
         'title' => 'خدمات البطاقة الشخصية', 'subtitle' => 'إصدار الهوية الشخصية وتجديدها واستبدالها',
@@ -115,13 +113,11 @@
       ],
     };
   @endphp
-  @unless($hideTopBanner)
-    @if($serviceBanner)
-      @include('components.service-banner')
-    @else
-      @include('components.page-banner')
-    @endif
-  @endunless
+  @if($serviceBanner)
+    @include('components.service-banner')
+  @else
+    @include('components.page-banner')
+  @endif
   @include('components.public-header')
 
   <main id="main-content"
@@ -160,7 +156,6 @@
             data-count-url="{{ route('notifications.unread-count') }}" data-notification-account="{{ auth()->user()->id }}"
             data-notification-start="{{ now()->timestamp }}" defer></script>
   @endauth
-  <script src="{{ asset('js/absher-portal.js') }}?v={{ filemtime(public_path('js/absher-portal.js')) }}" defer></script>
 
   {{-- Birth-certificate path: restrict services popup --}}
   @auth

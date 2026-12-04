@@ -1,79 +1,132 @@
 @php
-  $account = auth()->user();
-  $dashboardRoute = $account ? route($account->role.'.dashboard') : route('home');
-  $notificationsRoute = $account ? route($account->role.'.notifications.index') : null;
-  $firstName = $account ? explode(' ', trim($account->name))[0] : null;
-  $initials = $firstName ? mb_substr($firstName, 0, 1) : '';
+  $menus = [
+    [
+      'id' => 'services',
+      'label' => 'بوابة الخدمات',
+      'icon' => 'briefcase',
+      'items' => [
+        ['جميع الخدمات الحكومية', route('services.index'), ''],
+        ['خدمات بطاقة الهوية', route('services.identity'), ''],
+        ...(\App\Services\LostCardWorkflow::enabled() ? [['فقدت بطاقتي', route('citizen.lost-cards.index'), '']] : []),
+        ['خدمات جواز السفر', route('services.passports'), ''],
+        ['خدمات رخصة القيادة', route('services.driving-licenses'), ''],
+        ['خدمات الأمن العام', route('services.public-security'), ''],
+        ['خدمة حجز المواعيد', route('appointments.book'), ''],
+      ],
+    ],
+    [
+      'id' => 'requirements',
+      'label' => 'متطلبات الخدمات',
+      'icon' => 'clipboard-list',
+      'items' => [
+        [
+          'متطلبات الهوية الوطنية',
+          route('services.identity').'#requirements',
+          'الإصدار لأول مرة والتجديد وتحديث البيانات',
+        ],
+        [
+          'متطلبات جواز السفر',
+          route('services.passports').'#requirements',
+          'إصدار وتجديد جواز السفر',
+        ],
+        [
+          'متطلبات رخصة القيادة',
+          route('services.driving-licenses').'#requirements',
+          'إصدار وتجديد رخصة القيادة',
+        ],
+      ],
+    ],
+    [
+      'id' => 'inquiry',
+      'label' => 'الاستعلام',
+      'icon' => 'search',
+      'items' => [
+        [
+          'الاستعلام عن حالة طلب',
+          route('inquiry.reference'),
+          'متابعة معاملة محددة باستخدام رقم الطلب المرجعي',
+        ],
+        [
+          'الاستعلام عن جميع طلباتي',
+          route('inquiry.mine'),
+          'عرض المعاملات المرتبطة بالرقم الوطني',
+        ],
+      ],
+    ],
+    [
+      'id' => 'contact',
+      'label' => 'تواصل معنا',
+      'icon' => 'phone',
+      'items' => [
+        ['تواصل معنا', route('contact.index'), ''],
+        ['تقديم بلاغ إلى الجهة المعنية', route('contact.report'), ''],
+        ['تقديم شكوى', route('contact.complaint'), 'خاص بالمواطنين'],
+      ],
+    ],
+  ];
 @endphp
 
-<header class="ab-header">
-  <div class="ab-header-inner">
-    <a class="ab-brand" href="{{ route('home') }}">
-      <span class="ab-brand-emblem" aria-hidden="true">
-        <img src="{{ asset('assets/images/logos/platform-logo-transparent.png') }}" alt="">
-      </span>
-      <span class="ab-brand-text">
-        <strong>منصة الإصدار الآلي للوثائق</strong>
-        <small>بوابة الخدمات الإلكترونية الموحدة</small>
-      </span>
-    </a>
-
-    <nav class="ab-tiles" aria-label="التنقل السريع">
-      @auth
-        <a href="{{ $dashboardRoute }}" class="ab-tile {{ request()->routeIs('*.dashboard') ? 'is-active' : '' }}" title="{{ $account->name }}">
-          <span class="ab-avatar" aria-hidden="true">{{ $initials }}</span>
-          <span>{{ $firstName }}</span>
-        </a>
-        <a href="{{ $dashboardRoute }}" class="ab-tile {{ request()->routeIs('*.dashboard') ? 'is-active' : '' }}">
-          <x-icon name="home" />
-          <span>لوحة المعلومات</span>
-        </a>
-        <a href="{{ $account->role === 'citizen' ? route('citizen.data') : route('profile.edit') }}" class="ab-tile {{ request()->routeIs('profile.*', 'citizen.data') ? 'is-active' : '' }}">
-          <x-icon name="user" />
-          <span>تعديل المعلومات</span>
-        </a>
-        <a href="{{ $notificationsRoute }}" class="ab-tile {{ request()->routeIs('*.notifications.*') ? 'is-active' : '' }}">
-          <x-icon name="bell" />
-          <span>الإشعارات</span>
-          <span class="ab-badge-count gov-notification-count">{{ $account->unreadNotifications()->count() }}</span>
-        </a>
-        <a href="{{ route('services.index') }}" class="ab-tile {{ request()->routeIs('services.*') ? 'is-active' : '' }}">
-          <x-icon name="file" />
-          <span>دليل الخدمات</span>
-        </a>
-        <form method="POST" action="{{ route('logout') }}" class="ab-tile-form ab-tile-logout">
-          @csrf
-          <button type="submit">
-            <x-icon name="log-out" />
-            <span>تسجيل الخروج</span>
-          </button>
-        </form>
-      @else
-        <a href="{{ route('services.index') }}" class="ab-tile {{ request()->routeIs('services.*') ? 'is-active' : '' }}">
-          <x-icon name="file" />
-          <span>دليل الخدمات</span>
-        </a>
-        <a href="{{ route('public.verify') }}" class="ab-tile {{ request()->routeIs('public.verify*') ? 'is-active' : '' }}">
-          <x-icon name="shield" />
-          <span>تحقق وثيقة</span>
-        </a>
-        <a href="{{ route('inquiry.reference') }}" class="ab-tile {{ request()->routeIs('inquiry.*') ? 'is-active' : '' }}">
-          <x-icon name="search" />
-          <span>الاستعلام</span>
-        </a>
-        <a href="{{ route('appointments.book') }}" class="ab-tile {{ request()->routeIs('appointments.*') ? 'is-active' : '' }}">
-          <x-icon name="calendar" />
-          <span>المواعيد</span>
-        </a>
-        <a href="{{ route('login') }}" class="ab-tile {{ request()->routeIs('login') ? 'is-active' : '' }}">
-          <x-icon name="user" />
-          <span>تسجيل الدخول</span>
-        </a>
-        <a href="{{ route('register') }}" class="ab-tile {{ request()->routeIs('register*') ? 'is-active' : '' }}">
-          <x-icon name="plus" />
-          <span>إنشاء حساب</span>
-        </a>
-      @endauth
-    </nav>
+<header class="gov-site-header">
+  <div class="gov-contact-strip">
+    <div class="gov-container gov-contact-inner">
+      منصة تجريبية أكاديمية وليست جهة حكومية لإصدار الوثائق
+    </div>
   </div>
+
+  <nav class="gov-main-nav" aria-label="القائمة الرئيسية">
+    <div class="gov-container gov-nav-inner">
+
+      <button
+        type="button"
+        class="gov-nav-toggle"
+        aria-expanded="false"
+        aria-controls="gov-navigation"
+      >
+        <x-icon name="menu" /> القائمة
+      </button>
+
+      <div class="gov-nav-links" id="gov-navigation">
+
+        <a
+          class="gov-nav-link {{ request()->routeIs('home') ? 'is-active' : '' }}"
+          href="{{ route('home') }}"
+        >
+          <x-icon name="home" /> الرئيسية
+        </a>
+
+        @foreach($menus as $menu)
+          <div class="gov-nav-dropdown" data-menu="{{ $menu['id'] }}">
+            <button
+              type="button"
+              class="gov-nav-link gov-dropdown-trigger"
+              aria-expanded="false"
+              aria-controls="gov-{{ $menu['id'] }}-menu"
+            >
+              <x-icon name="{{ $menu['icon'] }}" /> {{ $menu['label'] }}
+              <span class="gov-caret" aria-hidden="true"><x-icon name="chevron-down" /></span>
+            </button>
+
+            <div
+              class="gov-dropdown-content"
+              id="gov-{{ $menu['id'] }}-menu"
+            >
+              @foreach($menu['items'] as [$title, $href, $description])
+                <a href="{{ $href }}">
+                  <span>{{ $title }}</span>
+
+                  @if($description)
+                    <small>{{ $description }}</small>
+                  @endif
+                </a>
+              @endforeach
+            </div>
+          </div>
+        @endforeach
+
+        @auth
+          @include('components.account-navigation')
+        @endauth
+      </div>
+    </div>
+  </nav>
 </header>
