@@ -351,6 +351,9 @@ Route::middleware(['auth', 'role:citizen'])
         Route::post('/identity-card/{form}/attestation', [IdentityAttestationController::class, 'store'])->middleware('throttle:10,1,identity-card-attestation:')->name('identity-card.attestation.store');
 
         Route::get('/dashboard', [\App\Http\Controllers\WorkspaceController::class, 'citizen'])->name('dashboard');
+        Route::get('/reports', [\App\Http\Controllers\CitizenPortalFeaturesController::class, 'reports'])->name('reports');
+        Route::get('/family', [\App\Http\Controllers\CitizenPortalFeaturesController::class, 'family'])->name('family');
+        Route::get('/vehicles', [\App\Http\Controllers\CitizenPortalFeaturesController::class, 'vehicles'])->name('vehicles');
 
         Route::get('/data', [CitizenDataController::class, 'show'])->name('data');
         Route::get('/account/status', [CitizenAccountController::class, 'status'])->name('account.status');
