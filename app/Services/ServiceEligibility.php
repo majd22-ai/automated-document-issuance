@@ -202,6 +202,23 @@ class ServiceEligibility
             foreach (app(FingerprintService::class)->requirements($request, $target) as $check) {
                 $report->add($check);
             }
+            if ($service->code === 'license-first-issue') {
+                $wfRules = $request->service_snapshot['workflow_rules'] ?? ($service->workflow_rules ?? []);
+                $stageDue = $target === null || in_array($target, [ServiceRequestStatus::Approved, ServiceRequestStatus::Processing], true);
+                if (is_array($wfRules) && ($wfRules['tests']['required'] ?? false)) {
+                    $theoryPassed = $request->drivingTestAttempts()->where('test_type', 'theory')->where('result', 'passed')->exists();
+                    $practicalPassed = $request->drivingTestAttempts()->where('test_type', 'practical')->where('result', 'passed')->exists();
+                    $report->add(new RequirementResult('driving_theory_test', 'الاختبار النظري للقيادة', $theoryPassed ? State::Met : State::Unmet,
+                        $theoryPassed ? 'اجتاز المواطن الاختبار النظري بنجاح.' : 'يلزم اجتياز الاختبار النظري للقيادة قبل الاعتماد والإصدار.', 'staff', $stageDue));
+                    $report->add(new RequirementResult('driving_practical_test', 'الاختبار العملي للقيادة', $practicalPassed ? State::Met : State::Unmet,
+                        $practicalPassed ? 'اجتاز المواطن الاختبار العملي بنجاح.' : 'يلزم اجتياز الاختبار العملي للقيادة قبل الاعتماد والإصدار.', 'staff', $stageDue));
+                }
+                if (is_array($wfRules) && ($wfRules['training']['required'] ?? false)) {
+                    $trainingDone = (bool) data_get($request->request_data, 'training_completed', false);
+                    $report->add(new RequirementResult('driving_training', 'التدريب المروري الإلزامي', $trainingDone ? State::Met : State::Unmet,
+                        $trainingDone ? 'تم استكمال متطلب التدريب المروري.' : 'يلزم إكمال التدريب المروري قبل الاعتماد والإصدار.', 'staff', $stageDue));
+                }
+            }
         }
 
         return $report;

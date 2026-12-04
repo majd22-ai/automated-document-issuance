@@ -32,9 +32,9 @@ class PreviewServiceRequest extends FormRequest
         }
         if ($service->code === 'license-first-issue') {
             $existing = array_column($fields, 'key');
-            foreach (['license_class', 'city', 'residence_address', 'street', 'building_number', 'alternate_phone', 'social_status', 'education_level', 'blood_type', 'relative_one_name', 'relative_one_relation', 'relative_one_phone', 'relative_two_name', 'relative_two_relation', 'relative_two_phone'] as $key) {
+            foreach (['license_class', 'city', 'residence_address', 'street', 'building_number', 'alternate_phone', 'social_status', 'education_level', 'blood_type', 'relative_one_name', 'relative_one_relation', 'relative_one_phone', 'relative_two_name', 'relative_two_relation', 'relative_two_phone', 'training_completed'] as $key) {
                 if (! in_array($key, $existing, true)) {
-                    $fields[] = ['key' => $key, 'type' => 'text', 'required' => false, 'max_length' => 200];
+                    $fields[] = ['key' => $key, 'type' => $key === 'training_completed' ? 'boolean' : 'text', 'required' => false, 'max_length' => 200];
                 }
             }
         }
@@ -56,7 +56,7 @@ class PreviewServiceRequest extends FormRequest
         foreach ($fields as $field) {
             $rules['data.'.$field['key']] = [($field['required'] ?? false) ? 'required' : 'nullable', ...match ($field['type']) {
                 'text', 'textarea' => ['string', 'max:'.($field['max_length'] ?? 1000)],
-                'integer' => ['integer'], 'date' => ['date_format:Y-m-d'], default => ['prohibited'],
+                'integer' => ['integer'], 'date' => ['date_format:Y-m-d'], 'boolean' => ['boolean'], default => ['prohibited'],
             }];
         }
         if ($service->code === 'birth-certificate-first-issue') {

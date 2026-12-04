@@ -48,6 +48,12 @@ class IssueDocuments
                 $replacement = \App\Services\LostCardWorkflow::applies($request);
                 $rules = app(IssuanceRules::class)->get($replacement ? \App\Services\LostCardWorkflow::ISSUANCE_RULES : $service->issuance_rules);
                 $holder = ['name' => $owner->name];
+                if ($service->code === 'license-first-issue') {
+                    $holder['license_class'] = data_get($request->request_data, 'license_class');
+                    $holder['medical_exam_id'] = $request->examinations()->where('result', 'passed')->latest('id')->value('id');
+                    $holder['theory_attempt_id'] = $request->drivingTestAttempts()->where('test_type', 'theory')->where('result', 'passed')->latest('id')->value('id');
+                    $holder['practical_attempt_id'] = $request->drivingTestAttempts()->where('test_type', 'practical')->where('result', 'passed')->latest('id')->value('id');
+                }
                 if (\App\Services\Identity\IdentityJourney::applies($request)) {
                     $rules['completion_stage'] = 'delivery';
                     $rules['electronic_copy'] = 'internal_html';
@@ -89,8 +95,62 @@ class IssueDocuments
                             throw ValidationException::withMessages(['previous_document_id' => 'يلزم تحقق خارجي حديث للوثيقة السابقة المختارة نفسها.']);
                         }
                     }
+                } elseif ($service->operation === 'replacement') {
+                    $loss = \App\Models\LostCardCase::where('application_id', $request->id)->lockForUpdate()->first();
+                    if (! $loss || ! $loss->ready()) {
+                        throw ValidationException::withMessages(['lost_card' => 'بلاغ الفقدان غير موجود أو غير معتمد بعد؛ يلزم اعتماد بلاغ الشرطة ونشر إعلان الفقدان قبل الإصدار.']);
+                    }
+                    $assessment = $service->assessments()->where('user_id', $owner->id)->first();
+                    $assessmentVerified = $assessment && $assessment->rules_version === $service->rules_version
+                        && $assessment->identity_verified && $assessment->reviewed_by && $assessment->reviewed_at;
+                    if (! $owner->hasActivatedIdentity() && ! $assessmentVerified) {
+                        throw ValidationException::withMessages(['identity' => 'لم يكتمل التحقق من هوية المواطن وفق قواعد المحاكاة.']);
+                    }
+                    $charge = \App\Models\RequestCharge::where('citizen_service_request_id', $request->id)->lockForUpdate()->first();
+                    $manualPaid = $charge && $charge->payment()->exists();
+                    $wallet = $charge?->mockWalletPayments()
+                        ->where('status', \App\Services\Payment\MockPaymentGateway::STATUS_SUCCESS)
+                        ->latest('id')
+                        ->first();
+                    $walletPaid = $wallet
+                        && $wallet->citizen_service_request_id === $request->id
+                        && $wallet->user_id === $owner->id
+                        && $wallet->amount === $charge->amount
+                        && $wallet->currency === $charge->currency
+                        && ($wallet->gateway_response['verified'] ?? false) === true;
+                    if (! $charge || $charge->user_id !== $owner->id || $charge->status !== 'paid' || (! $manualPaid && ! $walletPaid)) {
+                        throw ValidationException::withMessages(['payment' => 'الدفع غير مكتمل أو معلق أو فاشل أو غير مرتبط بنفس طلب بدل الفاقد.']);
+                    }
+                    $previous = $owner->documents()
+                        ->where('document_type_code', 'identity')
+                        ->where('document_number', $loss->card_number)
+                        ->lockForUpdate()
+                        ->first();
+                    if ($previous) {
+                        if ($previous->status === 'active') {
+                            throw ValidationException::withMessages(['previous_document_id' => 'البطاقة الأصلية لا تزال مسجلة كسارية ولم تُسجل كمفقودة غير صالحة للاستخدام.']);
+                        }
+                        if ($previous->successor()->exists()) {
+                            throw ValidationException::withMessages(['document' => 'سبق إصدار بطاقة بديلة لهذه البطاقة المفقودة.']);
+                        }
+                    }
+                    $priorReplacement = CitizenDocument::where('government_service_id', $service->id)
+                        ->where(fn ($q) => $q->where('citizen_service_request_id', $request->id)->orWhere('holder_snapshot->lost_card_case_id', $loss->id))
+                        ->exists();
+                    if ($priorReplacement) {
+                        throw ValidationException::withMessages(['document' => 'سبق إصدار بطاقة بديلة لهذا الطلب أو لبلاغ الفقدان نفسه.']);
+                    }
+                    $holder['lost_card_case_id'] = $loss->id;
+                    $holder['lost_card_reference'] = $loss->reference;
+                    $holder['previous_card_number'] = $loss->card_number;
+                    $holder['police_reference'] = $loss->police?->reference;
+                    $holder['police_recorded_by'] = $loss->police?->recorded_by;
+                    $holder['notice_reference'] = $loss->notice?->reference;
+                    $holder['notice_published_by'] = $loss->notice?->published_by;
+                    $holder['charge_id'] = $charge->id;
+                    $holder['approved_by'] = $request->reviewDecisions()->where('action', 'approve')->latest('id')->value('actor_id');
                 } elseif ($service->operation !== 'issue' || isset($data['previous_document_id'])) {
-                    throw ValidationException::withMessages(['issuance' => 'الاستبدال وإعادة الإصدار يحتاجان سياسة مستقلة غير مهيأة؛ هذه العملية تدعم الإصدار الأول والتجديد فقط.']);
+                    throw ValidationException::withMessages(['issuance' => 'هذه العملية تدعم الإصدار الأول والتجديد والاستبدال المعتمد فقط.']);
                 }
                 $document = (new CitizenDocument)->forceFill([
                     'user_id' => $owner->id, 'citizen_service_request_id' => $request->id, 'government_service_id' => $service->id, 'previous_document_id' => $previous?->id,
@@ -152,12 +212,14 @@ class IssueDocuments
                 }
                 $this->audit->record($document, $actor, 'issued', $data, from: null, to: 'active', details: ['request_id' => $request->id, 'rules_version' => $service->rules_version, 'previous_document_id' => $previous?->id]);
                 $request = $request->transitionTo(ServiceRequestStatus::Processing, $actor);
-                if ($replacement) {
-                    $this->audit->record($previous, $actor, 'replaced', from: 'lost', to: 'lost', details: ['successor_id' => $document->id]);
-                } elseif ($previous) {
-                    $from = $previous->status;
-                    $previous->forceFill(['status' => 'superseded', 'workflow_version' => $previous->workflow_version + 1])->save();
-                    $this->audit->record($previous, $actor, 'renewed', from: $from, to: 'superseded', details: ['successor_id' => $document->id]);
+                if ($previous) {
+                    if ($service->operation === 'replacement') {
+                        $this->audit->record($previous, $actor, 'replaced', from: $previous->status, to: $previous->status, details: ['successor_id' => $document->id, 'lost_card_case_id' => $holder['lost_card_case_id'] ?? null]);
+                    } else {
+                        $from = $previous->status;
+                        $previous->forceFill(['status' => 'superseded', 'workflow_version' => $previous->workflow_version + 1])->save();
+                        $this->audit->record($previous, $actor, 'renewed', from: $from, to: 'superseded', details: ['successor_id' => $document->id]);
+                    }
                 }
                 app(IssuanceLifecycle::class)->completeIfReady($request, $actor);
 

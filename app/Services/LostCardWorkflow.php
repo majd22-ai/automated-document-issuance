@@ -189,6 +189,26 @@ class LostCardWorkflow
             }
             $notice->forceFill($data + ['status' => 'published', 'published_by' => $actor->id])->save();
             $this->audit('notice_published', $case, $actor);
+            $originalCard = $case->citizen->documents()
+                ->where('document_type_code', 'identity')
+                ->where('document_number', $case->card_number)
+                ->where('status', 'active')
+                ->lockForUpdate()
+                ->first();
+            if ($originalCard) {
+                $originalCard->forceFill([
+                    'status' => 'lost',
+                    'workflow_version' => $originalCard->workflow_version + 1,
+                ])->save();
+                app(\App\Services\Issuance\DocumentAudit::class)->record(
+                    $originalCard,
+                    $actor,
+                    'marked_lost',
+                    from: 'active',
+                    to: 'lost',
+                    details: ['lost_card_case_id' => $case->id, 'loss_reference' => $case->reference]
+                );
+            }
             $case->citizen->notifyNow(new CitizenActivity('lost-card:ready:'.$case->id, [
                 'kind' => 'lost_card_ready', 'lost_card_case_id' => $case->id,
                 'title' => 'يمكنك الآن تقديم طلب بدل فاقد',

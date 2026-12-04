@@ -14,17 +14,32 @@ class LockedRequest
 {
     public function run(User $actor, CitizenServiceRequest $application, string $ability, callable $work): mixed
     {
-        return DB::transaction(function () use ($actor, $application, $ability, $work) {
-            $owner = User::whereKey($application->user_id)->lockForUpdate()->firstOrFail();
-            $service = GovernmentService::whereKey($application->government_service_id)->lockForUpdate()->firstOrFail();
-            $request = CitizenServiceRequest::whereKey($application->id)->lockForUpdate()->firstOrFail();
-            abort_unless($request->user_id === $owner->id && $request->government_service_id === $service->id, 409);
-            $actor = $actor->id === $owner->id ? $owner : $actor->fresh();
-            abort_unless($actor, 403);
-            Gate::forUser($actor)->authorize($ability, $request);
+        try {
+            return DB::transaction(function () use ($actor, $application, $ability, $work) {
+                $owner = User::whereKey($application->user_id)->lockForUpdate()->firstOrFail();
+                $service = GovernmentService::whereKey($application->government_service_id)->lockForUpdate()->firstOrFail();
+                $request = CitizenServiceRequest::whereKey($application->id)->lockForUpdate()->firstOrFail();
+                abort_unless($request->user_id === $owner->id && $request->government_service_id === $service->id, 409);
+                $actor = $actor->id === $owner->id ? $owner : $actor->fresh();
+                abort_unless($actor, 403);
+                Gate::forUser($actor)->authorize($ability, $request);
 
-            return app(OperationalNotifications::class)->asActor($actor, fn () => $work($actor, $owner, $service, $request));
-        });
+                return app(OperationalNotifications::class)->asActor($actor, fn () => $work($actor, $owner, $service, $request));
+            });
+        } catch (\Illuminate\Auth\Access\AuthorizationException $e) {
+            try {
+                app(\App\Services\Oversight\AuditTrail::class)->record(
+                    'request.unauthorized_'.$ability,
+                    'citizen_service_request',
+                    $application->id,
+                    $actor,
+                    'denied',
+                    ['action' => $ability]
+                );
+            } catch (\Throwable) {
+            }
+            throw $e;
+        }
     }
 
     public function invalidate(CitizenServiceRequest $request): void

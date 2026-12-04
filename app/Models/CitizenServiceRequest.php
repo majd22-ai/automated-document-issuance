@@ -61,9 +61,6 @@ class CitizenServiceRequest extends Model
                 throw ValidationException::withMessages(['status' => 'الانتقال غير مسموح أو يحتاج تكامل إصدار الوثائق قبل الاكتمال.']);
             }
             if (in_array($next, [ServiceRequestStatus::Processing, ServiceRequestStatus::Completed], true)) {
-                if ($locked->service_code === 'license-first-issue') {
-                    throw ValidationException::withMessages(['issuance' => 'خدمة رخصة القيادة محاكاة فقط ولا تصدر وثيقة قيادة رسمية.']);
-                }
                 app(IssuanceLifecycle::class)->assertTransition($locked, $next);
             }
             if (in_array($next, [ServiceRequestStatus::Rejected, ServiceRequestStatus::RequiresCorrection], true) && ! filled($visibleReason)) {

@@ -1,15 +1,15 @@
 /* PORTAL THEME START - keep this entire file */
 :root {
-  --primary-cyan:#149fbe;
-  --primary-cyan-hover:#107f98;
-  --primary-cyan-light:#edf9fc;
-  --primary-gold:#d9b83f;
-  --primary-gold-light:#f5e9b9;
-  --primary-black:#080808;
-  --primary:var(--primary-cyan);
-  --text-main:#30343b;
-  --text-secondary:#60666d;
-  --border-light:#e2e7eb;
+  --primary-cyan:#0ea5e9;
+  --primary-cyan-hover:#0284c7;
+  --primary-cyan-light:#e0f2fe;
+  --primary-gold:#c9a227;
+  --primary-gold-light:#f6ebc1;
+  --primary-black:#0c0d10;
+  --primary:#0ea5e9;
+  --text-main:#181a1f;
+  --text-secondary:#555b66;
+  --border-light:#e2e4e9;
   --radius-button:5px;
   --radius-card:9px;
 }
@@ -52,7 +52,7 @@ html { scroll-padding-top:120px; }
 .gov-banner-home .gov-header-logos .gov-platform-logo { order:1; width:clamp(80px,10vw,120px); height:clamp(80px,10vw,120px); }
 .gov-banner-home .gov-header-logos .gov-national-emblem { order:0; width:clamp(58px,8vw,96px); height:clamp(64px,9vw,100px); }
 .gov-banner-home .gov-ministry-logo { order:2; }
-.gov-header-identity h1 { font-size:clamp(20px,2vw,30px); font-weight:800; line-height:1.65; color:#223746; margin-bottom:5px; }
+.gov-header-identity h1 { font-size:clamp(20px,2vw,30px); font-weight:800; line-height:1.65; color:#0e1014; margin-bottom:5px; }
 .gov-header-english { font:500 9px/1.8 system-ui,sans-serif; letter-spacing:1.3px; color:#687078; margin-bottom:15px; }
 .gov-header-tags { display:flex; justify-content:center; flex-wrap:wrap; gap:8px; }
 .gov-header-tags span { padding:5px 12px; background:#fff; border:1px solid #e8e1d1; border-radius:5px; color:#59606a; font-size:10px; box-shadow:0 2px 7px #0001; }
@@ -242,7 +242,7 @@ html { scroll-padding-top:120px; }
 /* Login and dashboards */
 .auth-page-wrapper { padding:48px 0; background:#fffdf7; }
 .auth-card { border-top-color:var(--primary-gold); border-radius:9px; }
-.auth-logo h2 { color:#223746; }
+.auth-logo h2 { color:#0e1014; }
 .card,.empty-state { border-radius:9px; }
 .card-hover { border-top:3px solid var(--primary-gold); }
 .stat-card,.quick-card { border-top-color:var(--primary-gold); }

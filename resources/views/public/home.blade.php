@@ -1,153 +1,314 @@
- @extends('layouts.public')
+@extends('layouts.public')
 
-@section('title', 'الرئيسية - منصة الإصدار الآلي للوثائق الرسمية')
+@section('title', 'البوابة الوطنية الموحدة - منصة الإصدار الآلي للوثائق الرسمية')
 
 @section('content')
-  <div class="gov-notice-section">
-    <div class="gov-container">
-      <a href="{{ asset('demo/index.html') }}">تجربة الواجهات: الطلبات والمواعيد والدفع ومراجعة الموظف <x-icon name="arrow-left" /></a>
-      <span> — بيانات تجريبية دون إرسال فعلي.</span>
+  <div class="nat-page">
+    {{-- Sovereign Hero --}}
+    <section class="nat-hero" aria-labelledby="nat-hero-title">
+      <div class="nat-container">
+        <div class="nat-hero-grid">
+          <div class="nat-hero-copy">
+            <a href="{{ route('home') }}" class="gw-back-link">
+              <span>← العودة لاختيار البوابة (أفراد / أعمال / حكومات)</span>
+            </a>
+
+            <div class="nat-emblems">
+              <div class="nat-emblems-logos">
+                <img src="{{ asset('assets/images/banner/yemen-eagle.webp') }}" alt="شعار الجمهورية">
+                <img src="{{ asset('assets/images/banner/moi-logo.webp') }}" alt="شعار وزارة الداخلية">
+                <img src="{{ asset('assets/images/logos/platform-logo-transparent.png') }}" alt="شعار المنصة الوطنية">
+              </div>
+              <div class="nat-emblems-text">
+                <strong>الجمهورية اليمنية — وزارة الداخلية</strong>
+                <span>المنصة الوطنية الموحدة للخدمات الرقمية</span>
+              </div>
+            </div>
+
+            <h1 id="nat-hero-title" class="nat-hero-title">
+              البوابة الوطنية السيادية <span>للإصدار الآلي للوثائق الرسمية</span>
+            </h1>
+
+            <p class="nat-hero-desc">
+              منصة حكومية رقمية موحدة تمثل البنية السيادية للدولة في إدارة وإصدار الوثائق والمحررات الرسمية إلكترونيًا، وتربط الجهات المختصة ضمن بيئة آمنة وموثوقة تضمن سرعة الإنجاز وحفظ الحقوق والخصوصية لكل مواطن.
+            </p>
+
+            <div class="nat-hero-actions">
+              @guest
+                <a href="{{ route('login') }}" class="nat-btn-gold">
+                  <x-icon name="user" />
+                  <span>الدخول إلى البوابة الوطنية</span>
+                </a>
+                <a href="{{ route('register') }}" class="nat-btn-glass">
+                  <x-icon name="identity" />
+                  <span>إنشاء حساب مواطن</span>
+                </a>
+              @else
+                <a href="{{ route('citizen.dashboard') }}" class="nat-btn-gold">
+                  <x-icon name="home" />
+                  <span>الانتقال إلى لوحة الخدمات</span>
+                </a>
+              @endguest
+            </div>
+
+            <div class="nat-hero-highlights">
+              <span class="nat-hero-highlight">
+                <x-icon name="shield" />
+                <span>بنية سيادية مشفرة ومعتمدة</span>
+              </span>
+              <span class="nat-hero-highlight">
+                <x-icon name="check" />
+                <span>تحقق رقمي فوري للوثائق</span>
+              </span>
+              <span class="nat-hero-highlight">
+                <x-icon name="clipboard-list" />
+                <span>تتبع شفاف لجميع المعاملات</span>
+              </span>
+            </div>
+          </div>
+
+          <div class="nat-hero-visual">
+            <div class="nat-hero-image-wrap">
+              <img src="{{ asset('assets/images/banner/unified-issuance-building.webp') }}" alt="المقر الموحد للإصدار الآلي للوثائق">
+            </div>
+            <div class="nat-hero-caption">
+              <div>
+                <strong>مركز الإصدار الرقمي الموحد</strong>
+                <span>تكامل مؤسسي بين قطاعات الدولة لتبسيط إجراءات المواطن</span>
+              </div>
+              <x-icon name="shield" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    {{-- Sovereign Pillars --}}
+    <div class="nat-pillars-wrap">
+      <div class="nat-container">
+        <div class="nat-pillars-grid">
+          <article class="nat-pillar-card">
+            <div class="nat-pillar-icon"><x-icon name="shield" /></div>
+            <h3>سيادة وأمان رقمي</h3>
+            <p>تعمل المنصة وفق ضوابط أمنية صارمة لحماية السجلات الوطنية والبيانات الشخصية للمواطنين ومنع التزوير.</p>
+          </article>
+
+          <article class="nat-pillar-card">
+            <div class="nat-pillar-icon"><x-icon name="briefcase" /></div>
+            <h3>تكامل حكومي موحد</h3>
+            <p>تجمع القطاعات الأمنية والمدنية والمرورية في قناة رقمية واحدة تغني عن تعدد المراجعات الورقية.</p>
+          </article>
+
+          <article class="nat-pillar-card">
+            <div class="nat-pillar-icon"><x-icon name="clipboard-list" /></div>
+            <h3>حوكمة وشفافية كاملة</h3>
+            <p>سجل إلكتروني دقيق لكل طلب وموافقة، مع متابعة لحظية لحالة المعاملة من التقديم حتى الإصدار.</p>
+          </article>
+
+          <article class="nat-pillar-card">
+            <div class="nat-pillar-icon"><x-icon name="check" /></div>
+            <h3>تحقق رسمي فوري</h3>
+            <p>كل وثيقة صادرة عبر المنصة مرتبطة برمز تحقق إلكتروني يتيح التحقق من صحتها وموثوقيتها.</p>
+          </article>
+        </div>
+      </div>
     </div>
+
+    {{-- National Vision & Identity --}}
+    <section class="nat-section" aria-labelledby="nat-vision-title">
+      <div class="nat-container">
+        <div class="nat-vision-grid">
+          <div class="nat-vision-media">
+            <img src="{{ asset('assets/images/banner/platform-interior.webp') }}" alt="بيئة التحول الرقمي الحكومي في المنصة الوطنية">
+            <div class="nat-vision-badge">
+              <strong>رؤية التحول الرقمي الوطني</strong>
+              <span>الانتقال من الإجراءات الورقية التقليدية إلى منظومة حكومية ذكية تخدم المواطن بكرامة وكفاءة</span>
+            </div>
+          </div>
+
+          <div class="nat-vision-copy">
+            <span class="nat-eyebrow">الهوية الوطنية للمنصة</span>
+            <h2 id="nat-vision-title">مشروع دولة لبناء ثقة رقمية مستدامة بين المواطن والمؤسسة الرسمية</h2>
+            <p>
+              أُنشئت منصة الإصدار الآلي للوثائق الرسمية لتكون الواجهة الرقمية المعتمدة للدولة في توثيق المعاملات المدنية والأمنية. ترتكز المنصة على توحيد معايير الهوية الوطنية، وضمان دقة السجلات، وتيسير وصول المواطنين إلى حقوقهم الوثائقية من أي مكان دون عناء.
+            </p>
+
+            <div class="nat-values-list">
+              <div class="nat-value-item">
+                <x-icon name="identity" />
+                <div>
+                  <strong>مرجعية وطنية موحدة</strong>
+                  <span>ربط مباشر مع السجلات الرسمية المعتمدة للدولة.</span>
+                </div>
+              </div>
+              <div class="nat-value-item">
+                <x-icon name="file" />
+                <div>
+                  <strong>دقة وتوثيق إلكتروني</strong>
+                  <span>اعتماد الوثائق رقميًا مع حفظ كامل للأرشيف الرسمي.</span>
+                </div>
+              </div>
+              <div class="nat-value-item">
+                <x-icon name="calendar" />
+                <div>
+                  <strong>استمرارية على مدار الساعة</strong>
+                  <span>بوابة متاحة دائمًا لتقديم الطلبات ومتابعتها عن بُعد.</span>
+                </div>
+              </div>
+              <div class="nat-value-item">
+                <x-icon name="phone" />
+                <div>
+                  <strong>تجربة ميسرة للجميع</strong>
+                  <span>واجهة واضحة ومتوافقة مع الهواتف والأجهزة اللوحية والحواسيب.</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    {{-- Participating State Sectors (Informational Overview) --}}
+    <section class="nat-section nat-section-alt" aria-labelledby="nat-sectors-title">
+      <div class="nat-container">
+        <div class="nat-section-header">
+          <span class="nat-eyebrow">المنظومة المؤسسية للدولة</span>
+          <h2 id="nat-sectors-title">القطاعات السيادية المرتبطة بالمنصة الوطنية</h2>
+          <p>
+            تعمل المنصة كجسر رقمي يربط بين المواطن والجهات الحكومية المختصة، حيث يتولى كل قطاع اختصاصه السيادي وفق اللوائح والأنظمة المعتمدة بعد تسجيل الدخول إلى حساب المواطن.
+          </p>
+        </div>
+
+        <div class="nat-sectors-grid">
+          <article class="nat-sector-card">
+            <div class="nat-sector-icon"><x-icon name="identity" /></div>
+            <div class="nat-sector-body">
+              <h3>قطاع الأحوال المدنية والسجل المدني</h3>
+              <p>الجهة المسؤولة عن توثيق الهوية الوطنية والوقائع المدنية وسجلات الأسرة، بما يضمن حفظ البيانات الشخصية وتحديثها بدقة سيادية.</p>
+            </div>
+          </article>
+
+          <article class="nat-sector-card">
+            <div class="nat-sector-icon"><x-icon name="passport" /></div>
+            <div class="nat-sector-body">
+              <h3>مصلحة الهجرة والجوازات والجنسية</h3>
+              <p>القطاع المعني بوثائق السفر الرسمية وتنظيم معاملات الجوازات والتنقل الدولي وفق المعايير الأمنية المعتمدة.</p>
+            </div>
+          </article>
+
+          <article class="nat-sector-card">
+            <div class="nat-sector-icon"><x-icon name="car" /></div>
+            <div class="nat-sector-body">
+              <h3>الإدارة العامة للمرور</h3>
+              <p>الجهة المختصة بتنظيم وثائق المركبات ورخص القيادة والسلامة المرورية وربطها بالسجل الرقمي الموحد.</p>
+            </div>
+          </article>
+
+          <article class="nat-sector-card">
+            <div class="nat-sector-icon"><x-icon name="shield" /></div>
+            <div class="nat-sector-body">
+              <h3>قطاع الأمن العام والسلامة الوطنية</h3>
+              <p>الجهة المعنية بالشهادات الأمنية والتصاريح والتقارير الرسمية وبلاغات الفقدان، تعزيزًا للأمن المجتمعي وسيادة القانون.</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    {{-- Digital Issuance Lifecycle --}}
+    <section class="nat-section" aria-labelledby="nat-journey-title">
+      <div class="nat-container">
+        <div class="nat-section-header">
+          <span class="nat-eyebrow">آلية العمل الرسمية</span>
+          <h2 id="nat-journey-title">رحلة إصدار الوثيقة عبر البوابة الوطنية</h2>
+          <p>إجراءات رقمية متسلسلة تضمن التحقق من الهوية، واعتماد الجهة المختصة، وتسليم الوثيقة الموثقة بأعلى معايير الجودة.</p>
+        </div>
+
+        <div class="nat-steps-grid">
+          <article class="nat-step-card">
+            <div class="nat-step-num">١</div>
+            <h3>توثيق الهوية والدخول</h3>
+            <p>ينشئ المواطن حسابه الوطني بالرقم الوطني ويسجل الدخول للوصول إلى بوابته الشخصية المؤمنة.</p>
+          </article>
+
+          <article class="nat-step-card">
+            <div class="nat-step-num">٢</div>
+            <h3>تقديم الطلب إلكترونيًا</h3>
+            <p>تُختار الخدمة المطلوبة من داخل لوحة المواطن وتُستوفى البيانات والمرفقات المطلوبة إلكترونيًا.</p>
+          </article>
+
+          <article class="nat-step-card">
+            <div class="nat-step-num">٣</div>
+            <h3>المراجعة والاعتماد الرسمي</h3>
+            <p>تتولى الجهة المختصة تدقيق الطلب والتحقق من استيفاء الشروط النظامية وإصدار الموافقة.</p>
+          </article>
+
+          <article class="nat-step-card">
+            <div class="nat-step-num">٤</div>
+            <h3>الإصدار والتحقق الرقمي</h3>
+            <p>تصدر الوثيقة الرسمية برمز تحقق إلكتروني معتمد مع إشعار فوري وإمكانية الطباعة والتحقق.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    {{-- Sovereign Security & Trust --}}
+    <section class="nat-trust" aria-labelledby="nat-trust-title">
+      <div class="nat-container">
+        <div class="nat-section-header">
+          <span class="nat-eyebrow">الأمان والموثوقية السيادية</span>
+          <h2 id="nat-trust-title">معايير حماية البيانات والوثائق الوطنية</h2>
+          <p>تلتزم المنصة بتطبيق ضوابط الأمن السيبراني وحماية الخصوصية لضمان سلامة السجلات الحكومية ومصداقية كل محرر رسمي.</p>
+        </div>
+
+        <div class="nat-trust-grid">
+          <article class="nat-trust-card">
+            <x-icon name="shield" />
+            <h3>حماية الوصول وصلاحيات التحقق</h3>
+            <p>لا تظهر الخدمات التنفيذية أو البيانات الحساسة للعامة، بل تُتاح حصرًا بعد التحقق من هوية المستخدم وتسجيل دخوله.</p>
+          </article>
+
+          <article class="nat-trust-card">
+            <x-icon name="search" />
+            <h3>التحقق الإلكتروني من الوثائق</h3>
+            <p>تُزود الوثائق الصادرة بمرجع رقمي فريد يمكّن الجهات الرسمية والمواطنين من التأكد من صحتها وعدم التلاعب بها.</p>
+          </article>
+
+          <article class="nat-trust-card">
+            <x-icon name="clipboard-list" />
+            <h3>سجل تدقيق ورقابة مؤسسية</h3>
+            <p>تُسجل كافة العمليات ومراحل المراجعة ضمن سجل مؤسسي محوكم يضمن الشفافية والمساءلة الإدارية.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    {{-- Closing Sovereign CTA --}}
+    <section class="nat-section" aria-labelledby="nat-cta-title">
+      <div class="nat-container">
+        <div class="nat-cta-box">
+          <div class="nat-cta-copy">
+            <h2 id="nat-cta-title">ابدأ استخدام البوابة الوطنية للخدمات الرقمية</h2>
+            <p>سجّل الدخول إلى حسابك الوطني لاستعراض جميع الخدمات الحكومية المتاحة وتقديم طلباتك ومتابعتها إلكترونيًا بكل أمان.</p>
+          </div>
+          <div class="nat-cta-actions">
+            @guest
+              <a href="{{ route('login') }}" class="nat-btn-primary">
+                <span>تسجيل الدخول</span>
+                <x-icon name="arrow-left" />
+              </a>
+              <a href="{{ route('register') }}" class="nat-btn-secondary">
+                <span>إنشاء حساب جديد</span>
+              </a>
+            @else
+              <a href="{{ route('citizen.dashboard') }}" class="nat-btn-primary">
+                <span>الدخول إلى لوحة الخدمات</span>
+                <x-icon name="arrow-left" />
+              </a>
+            @endguest
+          </div>
+        </div>
+      </div>
+    </section>
   </div>
-  <section class="gov-page-title" aria-labelledby="portal-title">
-    <div class="gov-container"><h2 id="portal-title">بوابة الخدمات الإلكترونية</h2></div>
-  </section>
-
-  <section class="gov-welcome-section" id="about-platform">
-    <div class="gov-container gov-welcome-grid">
-      <div class="gov-welcome-copy">
-        <h2>مرحبًا بكم في منصة الإصدار الآلي للوثائق الرسمية في الجمهورية اليمنية</h2>
-        <h3>يسرّنا تقديم خدماتنا الإلكترونية من خلال منصة رقمية موحدة:</h3>
-        <ul>
-          <li>الاطلاع على متطلبات وإجراءات إصدار وتجديد بطاقة الهوية الشخصية.</li>
-          <li>التعرف على خدمات إصدار وتجديد جوازات السفر.</li>
-          <li>استعراض خدمات إصدار وتجديد رخص القيادة.</li>
-          <li>تقديم الطلبات ومتابعة حالتها إلكترونيًا بعد تسجيل الدخول.</li>
-        </ul>
-        @guest
-        <div class="gov-welcome-actions">
-  <a href="{{ route('login') }}" class="btn btn-primary">
-    تسجيل الدخول
-  </a>
-
-  <a href="{{ route('register') }}" class="btn btn-outline">
-    التسجيل لأول مرة
-  </a>
-</div>
-        @endguest
-      </div>
-      <div class="gov-welcome-picture" role="img" aria-label="مجمع الإصدار الآلي من الداخل">
-        <x-responsive-image src="assets/images/banner/platform-interior.webp" class="gov-welcome-photo" sizes="(max-width:900px) calc(100vw - 32px), (max-width:1200px) 46vw, 560px" loading="lazy" alt="" aria-hidden="true" />
-        <div class="gov-picture-caption">اليمن | نحو خدمات رقمية أسهل</div>
-      </div>
-    </div>
-  </section>
-
-  <div class="gov-container"><div class="gold-divider"><span class="diamond"></span></div></div>
-
-  <section class="gov-services-section section" id="services">
-    <div class="gov-container">
-      <div class="section-header">
-        <h2>خدمات المنصة</h2>
-        <p>اختر القسم المطلوب للاطلاع على الخدمات والمتطلبات</p>
-      </div>
-      <div class="gov-services-grid">
-        <a href="{{ url('/services/identity') }}" class="gov-service-card">
-          <div class="gov-service-icon" aria-hidden="true"><x-icon name="identity" /></div>
-          <h3>خدمات مصلحة الأحوال المدنية</h3>
-          <p>إصدار لأول مرة، تجديد البطاقة، وإصدار بدل فاقد.</p>
-        </a>
-        <a href="{{ url('/services/passports') }}" class="gov-service-card">
-          <div class="gov-service-icon" aria-hidden="true"><x-icon name="passport" /></div>
-          <h3>خدمات مصلحة الهجرة والجوازات والجنسية</h3>
-          <p>إصدار جواز سفر لأول مرة وتجديد جواز السفر.</p>
-        </a>
-        <a href="{{ route('services.public-security') }}" class="gov-service-card">
-          <div class="gov-service-icon" aria-hidden="true"><x-icon name="shield" /></div>
-          <h3>خدمات الأمن العام</h3>
-          <p>شهادة خلو سوابق، رخصة سلاح، بلاغ فقدان/تلف رخصة سلاح هوائي، وطلبات الإفادة.</p>
-        </a>
-
-        <a href="{{ route('appointments.book') }}" class="gov-service-card">
-          <div class="gov-service-icon" aria-hidden="true"><x-icon name="calendar" /></div>
-          <h3>خدمات المواعيد</h3>
-          <p>حجز موعد لمراجعة المركز واستكمال إجراءات الخدمة أو استلام الوثيقة.</p>
-          <span class="gov-service-more">حجز موعد <x-icon name="arrow-left" /></span>
-        </a>
-        <a href="{{ route('inquiry.reference') }}" class="gov-service-card">
-          <div class="gov-service-icon" aria-hidden="true"><x-icon name="file" /></div>
-          <h3>خدمات الاستعلام والمتابعة</h3>
-          <p>الاستعلام عن حالة الطلب ومتابعة مراحل إنجاز المعاملة باستخدام الرقم المرجعي.</p>
-          <span class="gov-service-more">الاستعلام عن طلب <x-icon name="arrow-left" /></span>
-        </a>
-      </div>
-    </div>
-  </section>
-
-  <section class="section" id="service-requirements" aria-labelledby="service-requirements-heading">
-    <div class="gov-container">
-      <div class="section-header">
-        <h2 id="service-requirements-heading">متطلبات الخدمات</h2>
-        <p>اختر الخدمة لمعرفة المعلومات المتاحة وحالة اعتماد متطلباتها.</p>
-      </div>
-      <p class="gov-demo-note" role="note">متطلبات ورسوم الخدمات قيد المطابقة والاعتماد من الجهات المختصة. لا تعتمد أي قائمة أو مبلغ غير موثق بمرجع رسمي حديث، ولا تعني المعلومات المعروضة أن الخدمة مفعّلة.</p>
-
-      <div class="gov-services-grid gov-requirements-groups">
-        @foreach([
-          ['title'=>'متطلبات خدمات مصلحة الأحوال المدنية','icon'=>'identity','route'=>'services.identity.show','items'=>['first-issue'=>'متطلبات إصدار بطاقة شخصية لأول مرة','renewal'=>'متطلبات تجديد بطاقة شخصية','lost-replacement'=>'متطلبات إصدار بطاقة شخصية بدل فاقد'],'extra_links'=>[['href'=>route('services.civil-registry.guide','birth').'#civil-registry-requirements','label'=>'متطلبات شهادة الميلاد'],['href'=>'https://www.cra.gov.ye/home','label'=>'المصدر الرسمي المتاح — موقع مصلحة الأحوال المدنية']]],
-          ['title'=>'متطلبات خدمات مصلحة الهجرة والجوازات والجنسية','icon'=>'passport','route'=>'services.passports.show','items'=>['first-issue'=>'متطلبات إصدار جواز سفر لأول مرة','renewal'=>'متطلبات تجديد جواز سفر']],
-          ['title'=>'متطلبات خدمات الإدارة العامة للمرور','icon'=>'car','route'=>'services.driving-licenses.show','items'=>['first-issue'=>'متطلبات إصدار رخصة قيادة لأول مرة','renewal'=>'متطلبات تجديد رخصة قيادة'],'extra_links'=>[['href'=>'https://trye.gov.ye/services/servicesGuide','label'=>'دليل الخدمات المرورية الرسمي']]],
-          ['title'=>'المواعيد والاستعلام والمتابعة','icon'=>'calendar','items'=>[],'extra_links'=>[['href'=>route('appointments.book'),'label'=>'حجز موعد'],['href'=>route('inquiry.reference'),'label'=>'الاستعلام عن طلب ومتابعته'],['href'=>'https://www.cra.gov.ye/home','label'=>'موقع المصلحة: معلومات عامة عن المواعيد والاستعلام']]],
-        ] as $group)
-        <details class="gov-requirements-group">
-          <summary><span class="gov-service-icon" aria-hidden="true"><x-icon :name="$group['icon']" /></span><span>{{ $group['title'] }}</span><x-icon name="chevron-down" /></summary>
-          <nav aria-label="{{ $group['title'] }}">
-            @foreach($group['items'] as $type=>$label)
-              <a href="{{ route($group['route'], $type).'#requirements' }}">{{ $label }} <x-icon name="arrow-left" /></a>
-            @endforeach
-            @foreach($group['extra_links'] ?? [] as $extra)
-              <a href="{{ $extra['href'] }}" @if(str_starts_with($extra['href'], 'https://')) target="_blank" rel="noopener noreferrer" @endif>{{ $extra['label'] }} <x-icon name="arrow-left" /></a>
-            @endforeach
-          </nav>
-          @if($loop->first)<p>موقع المصلحة يذكر الخدمات الإلكترونية وحجز المواعيد والاستعلام عن المعاملات، لكنه لا يورد في الصفحة المرجعية المتاحة قائمة تفصيلية معتمدة للشروط أو الرسوم.</p>@endif
-          @if($loop->index === 1)<p id="passport-reference-pending">لم يتوفر ضمن المراجع المرسلة رابط رسمي يحدد متطلبات ورسوم خدمات الجوازات.</p>@endif
-          @if($loop->index === 2)<p>الدليل الرسمي يتيح استعراض الخدمات المرورية، لكن تفاصيل الخدمة ورسومها تحتاج مراجعة واعتمادًا لكل معاملة.</p>@endif
-          @if($loop->last)<p>المواعيد والاستعلام وظائف مساندة؛ لا تُعرض هنا شروط أو رسوم إضافية غير موثقة.</p>@endif
-        </details>
-        @endforeach
-      </div>
-    </div>
-  </section>
-
-  <section class="section" id="faq" aria-labelledby="faq-heading">
-    <div class="gov-container">
-      <div class="section-header">
-        <h2 id="faq-heading">الأسئلة الشائعة</h2>
-        <p>إجابات مختصرة حول استخدام النموذج التجريبي.</p>
-      </div>
-      <details class="card">
-        <summary>كيف أقدم طلبًا جديدًا؟</summary>
-        <p>افتح رابط تجربة الواجهات، واختر «طلب جديد»، ثم حدد الخدمة وأدخل بيانات تجريبية وأرفق المستندات وأكد إرسال الطلب.</p>
-      </details>
-      <details class="card">
-        <summary>كيف أتابع طلبي أو أستكمل النواقص؟</summary>
-        <p>بعد تسجيل الدخول افتح طلباتك من قائمة حسابك أو من الاستعلام في أعلى الصفحة، ثم افتح تفاصيل الطلب لعرض حالته وسجل المراجعة. إذا طُلب استكمال يمكنك تعديل الحقول أو المرفقات المسموح بها وإعادة الإرسال.</p>
-      </details>
-      <details class="card">
-        <summary>هل الدفع والوثائق في المنصة حقيقية؟</summary>
-        <p>لا، المنصة نموذج أكاديمي. الدفع والوثائق محاكاة فقط؛ استخدم بيانات وملفات تجريبية، ولا تدخل بيانات مالية حقيقية.</p>
-      </details>
-      <details class="card">
-        <summary>أين تُحفظ الطلبات والمرفقات التجريبية؟</summary>
-        <p>تُحفظ طلبات الحساب في قاعدة بيانات المشروع، وتُرفع مرفقاتها إلى مساحة خاصة لا يطلع عليها إلا المستخدمون المخوّلون. أما تجربة الواجهات المنفصلة فتستخدم تخزين المتصفح المحلي.</p>
-      </details>
-    </div>
-  </section>
-
-  <section class="gov-notice-section" id="contact">
-    <div class="gov-container">
-      <p><strong>تنويه:</strong> هذه المنصة نموذج لمشروع تخرج أكاديمي، ولا تمثل جهة حكومية مخوّلة قانونيًا بإصدار الوثائق الرسمية.</p>
-    </div>
-  </section>
-  @include('components.location-map')
 @endsection

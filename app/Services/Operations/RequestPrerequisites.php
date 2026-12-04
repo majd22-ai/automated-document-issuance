@@ -47,7 +47,7 @@ class RequestPrerequisites
             return app(\App\Services\Identity\IdentityJourney::class)->checks($request, $target);
         }
         $rules = $this->rules($service, $request);
-        $valid = ! array_diff(array_keys($rules), ['appointment', 'medical_stage', 'payment']);
+        $valid = ! array_diff(array_keys($rules), ['appointment', 'medical_stage', 'payment', 'tests', 'training', 'license_classes']);
         foreach (['appointment', 'payment'] as $kind) {
             if (array_key_exists($kind, $rules)) {
                 $rule = $rules[$kind];
