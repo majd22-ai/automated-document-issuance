@@ -55,12 +55,17 @@
         <a href="{{ url('/services/identity') }}" class="gov-service-card">
           <div class="gov-service-icon" aria-hidden="true"><x-icon name="identity" /></div>
           <h3>خدمات مصلحة الأحوال المدنية</h3>
-          <p>إصدار لأول مرة، تجديد البطاقة، وإصدار بدل فاقد.</p>
+          <p>البطاقة الشخصية (إصدار، تجديد، بدل فاقد)، شهادات الميلاد والوفاة، القيد العائلي، وتصحيح السجل المدني.</p>
         </a>
         <a href="{{ url('/services/passports') }}" class="gov-service-card">
           <div class="gov-service-icon" aria-hidden="true"><x-icon name="passport" /></div>
           <h3>خدمات مصلحة الهجرة والجوازات والجنسية</h3>
-          <p>إصدار جواز سفر لأول مرة وتجديد جواز السفر.</p>
+          <p>إصدار جواز السفر، تجديد الجواز، وإصدار بدل فاقد أو تالف جواز سفر.</p>
+        </a>
+        <a href="{{ route('services.driving-licenses') }}" class="gov-service-card">
+          <div class="gov-service-icon" aria-hidden="true"><x-icon name="car" /></div>
+          <h3>خدمات الإدارة العامة للمرور والمركبات</h3>
+          <p>رخص القيادة (إصدار، تجديد، بدل فاقد)، استمارة المركبة، نقل الملكية، والمخالفات المرورية.</p>
         </a>
         <a href="{{ route('services.public-security') }}" class="gov-service-card">
           <div class="gov-service-icon" aria-hidden="true"><x-icon name="shield" /></div>
@@ -73,6 +78,12 @@
           <h3>خدمات الاستعلام والمتابعة</h3>
           <p>الاستعلام عن حالة الطلب ومتابعة مراحل إنجاز المعاملة باستخدام الرقم المرجعي.</p>
           <span class="gov-service-more">الاستعلام عن طلب <x-icon name="arrow-left" /></span>
+        </a>
+        <a href="{{ route('public.verify') }}" class="gov-service-card">
+          <div class="gov-service-icon" aria-hidden="true"><x-icon name="search" /></div>
+          <h3>التحقق الإلكتروني من الوثائق</h3>
+          <p>التحقق الفوري من صحة وسريان الوثائق الصادرة عبر المنصة برقم الوثيقة أو رمز التحقق.</p>
+          <span class="gov-service-more">تحقق الآن <x-icon name="arrow-left" /></span>
         </a>
       </div>
     </div>
