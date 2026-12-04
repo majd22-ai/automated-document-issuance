@@ -358,6 +358,7 @@ Route::middleware(['auth', 'role:citizen'])
         Route::get('/digital-documents', [\App\Http\Controllers\CitizenPortalFeaturesController::class, 'digitalDocuments'])->name('digital-documents');
         Route::get('/family', [\App\Http\Controllers\CitizenPortalFeaturesController::class, 'family'])->name('family');
         Route::post('/family/dependents', [\App\Http\Controllers\CitizenPortalFeaturesController::class, 'storeDependent'])->middleware('throttle:20,1')->name('family.dependents.store');
+        Route::patch('/family/dependents/{id}', [\App\Http\Controllers\CitizenPortalFeaturesController::class, 'updateDependent'])->whereNumber('id')->name('family.dependents.update');
         Route::delete('/family/dependents/{id}', [\App\Http\Controllers\CitizenPortalFeaturesController::class, 'destroyDependent'])->whereNumber('id')->name('family.dependents.destroy');
         Route::get('/vehicles', [\App\Http\Controllers\CitizenPortalFeaturesController::class, 'vehicles'])->name('vehicles');
         Route::post('/vehicles', [\App\Http\Controllers\CitizenPortalFeaturesController::class, 'storeVehicle'])->middleware('throttle:20,1')->name('vehicles.store');

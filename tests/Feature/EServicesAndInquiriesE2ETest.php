@@ -67,10 +67,12 @@ class EServicesAndInquiriesE2ETest extends TestCase
             'data' => [
                 'full_name' => 'أحمد سالم يحيى العمري',
                 'nationality' => 'يمني',
+                'gender' => 'ذكر',
                 'birth_date' => '1994-05-15',
                 'passport_number' => 'PP-E2E-101',
                 'passport_expiry' => '2030-05-15',
                 'sponsor_name' => 'شركة اختبارية',
+                'sponsor_id' => '700100200',
                 'city' => 'صنعاء',
                 'phone' => '777555444',
             ],

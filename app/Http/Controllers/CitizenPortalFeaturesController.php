@@ -98,8 +98,8 @@ class CitizenPortalFeaturesController extends Controller
             'relation' => $data['relation'],
             'identity_number' => $data['identity_number'],
             'birth_date' => $data['birth_date'],
-            'nationality' => $data['nationality'] ?: 'يمني',
-            'document_type' => $data['document_type'] ?: 'هوية تابع / شهادة ميلاد',
+            'nationality' => ! empty($data['nationality']) ? $data['nationality'] : 'يمني',
+            'document_type' => ! empty($data['document_type']) ? $data['document_type'] : 'هوية تابع / شهادة ميلاد',
             'document_expiry' => $data['document_expiry'] ?? null,
             'notes' => $data['notes'] ?? null,
         ]);
@@ -113,6 +113,23 @@ class CitizenPortalFeaturesController extends Controller
         );
 
         return redirect()->route('citizen.family')->with('status', 'تمت إضافة التابع وحفظ بياناته بنجاح.');
+    }
+
+    public function updateDependent(Request $request, int $id): RedirectResponse
+    {
+        $dependent = CitizenDependent::where('user_id', $request->user()->id)->findOrFail($id);
+        $data = $request->validate([
+            'relation' => ['required', 'string', 'max:60'],
+            'document_type' => ['nullable', 'string', 'max:80'],
+            'document_expiry' => ['nullable', 'date'],
+        ]);
+        $dependent->update([
+            'relation' => trim($data['relation']),
+            'document_type' => $data['document_type'] ? trim($data['document_type']) : $dependent->document_type,
+            'document_expiry' => $data['document_expiry'] ?: null,
+        ]);
+
+        return redirect()->route('citizen.family')->with('status', 'تم تحديث بيانات التابع بنجاح.');
     }
 
     public function destroyDependent(Request $request, int $id): RedirectResponse

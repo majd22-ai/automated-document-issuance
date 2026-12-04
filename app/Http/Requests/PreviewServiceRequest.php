@@ -57,10 +57,15 @@ class PreviewServiceRequest extends FormRequest
         }
         $rules = ['data' => ['sometimes', 'array', $fields ? 'array:'.implode(',', array_column($fields, 'key')) : 'size:0'], 'notes' => ['nullable', 'string', 'max:2000']];
         foreach ($fields as $field) {
-            $rules['data.'.$field['key']] = [($field['required'] ?? false) ? 'required' : 'nullable', ...match ($field['type']) {
+            $typeRule = match ($field['type']) {
                 'text', 'textarea' => ['string', 'max:'.($field['max_length'] ?? 1000)],
-                'integer' => ['integer'], 'date' => ['date_format:Y-m-d'], 'boolean' => ['boolean'], default => ['prohibited'],
-            }];
+                'integer' => ['integer'],
+                'date' => ['date_format:Y-m-d'],
+                'boolean' => ['boolean'],
+                'select' => ['string', \Illuminate\Validation\Rule::in($field['options'] ?? [])],
+                default => ['prohibited'],
+            };
+            $rules['data.'.$field['key']] = [($field['required'] ?? false) ? 'required' : 'nullable', ...$typeRule];
         }
         if ($service->code === 'birth-certificate-first-issue') {
             $rules['data.child_gender'] = ['required', Rule::in(['ذكر', 'أنثى'])];

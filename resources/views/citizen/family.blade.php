@@ -65,6 +65,14 @@
               <td>{{ $dep->document_type }}</td>
               <td>{{ $dep->document_expiry?->format('Y-m-d') ?? 'غير محدد' }}</td>
               <td>
+                <form method="POST" action="{{ route('citizen.family.dependents.update', $dep->id) }}" style="display:flex;gap:.35rem;flex-wrap:wrap;align-items:center;margin-bottom:.35rem;">
+                  @csrf
+                  @method('PATCH')
+                  <input type="text" name="relation" class="form-control" value="{{ $dep->relation }}" style="width:95px;" aria-label="صلة القرابة">
+                  <input type="text" name="document_type" class="form-control" value="{{ $dep->document_type }}" style="width:130px;" aria-label="نوع الوثيقة">
+                  <input type="date" name="document_expiry" class="form-control" value="{{ $dep->document_expiry?->format('Y-m-d') }}" style="width:140px;" aria-label="تاريخ الانتهاء">
+                  <button type="submit" class="btn btn-outline">تحديث</button>
+                </form>
                 <form method="POST" action="{{ route('citizen.family.dependents.destroy', $dep->id) }}">
                   @csrf
                   @method('DELETE')

@@ -22,10 +22,13 @@
       </dl>
 
       @if(is_array($application->request_data) && $application->request_data !== [])
+        @php
+          $fieldLabels = collect($application->service_snapshot['application_fields'] ?? $application->service?->application_fields ?? [])->pluck('label', 'key')->all();
+        @endphp
         <h3 style="margin-top:1.25rem;">البيانات المدخلة في النموذج</h3>
         <dl style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:.75rem;">
           @foreach($application->request_data as $key => $val)
-            <div><dt>{{ $key }}</dt><dd>{{ is_array($val) ? json_encode($val, JSON_UNESCAPED_UNICODE) : $val }}</dd></div>
+            <div><dt>{{ $fieldLabels[$key] ?? $key }}</dt><dd>{{ is_array($val) ? json_encode($val, JSON_UNESCAPED_UNICODE) : $val }}</dd></div>
           @endforeach
         </dl>
       @endif
@@ -35,16 +38,19 @@
       <h2>المرفقات</h2>
       <div class="ops-table-wrap">
         <table>
-          <thead><tr><th>المستند</th><th>اسم الملف</th><th>حالة المراجعة</th></tr></thead>
+          <thead><tr><th>المستند</th><th>اسم الملف</th><th>حالة المراجعة</th><th>إجراء</th></tr></thead>
           <tbody>
             @forelse($application->attachments as $att)
               <tr>
                 <td>{{ $att->document_name }}</td>
                 <td>{{ $att->display_name }}</td>
                 <td>{{ $att->review_status }}</td>
+                <td>
+                  <a class="btn btn-outline" href="{{ route('attachments.download', $att) }}">تنزيل</a>
+                </td>
               </tr>
             @empty
-              <tr><td colspan="3" class="ops-empty">لا توجد مرفقات لهذا الطلب.</td></tr>
+              <tr><td colspan="4" class="ops-empty">لا توجد مرفقات لهذا الطلب.</td></tr>
             @endforelse
           </tbody>
         </table>
