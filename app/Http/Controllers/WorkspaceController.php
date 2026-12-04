@@ -36,6 +36,15 @@ class WorkspaceController extends Controller
             ->limit(5)
             ->get();
 
-        return response()->view('citizen.dashboard', compact('metrics', 'recentApplications'))->header('Cache-Control', 'no-store, private');
+        $expiringDocuments = $user->documents()
+            ->where('status', 'active')
+            ->whereNotNull('expires_at')
+            ->whereDate('expires_at', '<=', today()->addDays(90))
+            ->orderBy('expires_at')
+            ->get();
+
+        $unreadNotifications = $user->unreadNotifications()->latest()->limit(3)->get();
+
+        return response()->view('citizen.dashboard', compact('metrics', 'recentApplications', 'expiringDocuments', 'unreadNotifications'))->header('Cache-Control', 'no-store, private');
     }
 }

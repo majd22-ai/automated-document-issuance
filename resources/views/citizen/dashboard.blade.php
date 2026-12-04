@@ -63,14 +63,36 @@
     ['label' => 'بياناتي', 'description' => 'مراجعة بيانات الحساب المسجلة.', 'route' => 'citizen.data'],
     ['label' => 'مواعيدي', 'description' => 'عرض المواعيد والحجوزات الخاصة بك.', 'route' => 'citizen.appointments.index'],
     ['label' => 'وثائقي', 'description' => 'استعراض الوثائق المسجلة لحسابك.', 'route' => 'citizen.documents.index'],
+    ['label' => 'الوثائق الرقمية QR', 'description' => 'بطاقات رقمية للوثائق مع رمز تحقق QR.', 'route' => 'citizen.digital-documents'],
     ['label' => 'التقارير الرسمية', 'description' => 'ملخص موثق لحسابك ووثائقك وطلباتك.', 'route' => 'citizen.reports'],
-    ['label' => 'أفراد الأسرة', 'description' => 'استعراض السجل العائلي وطلبات الأسرة.', 'route' => 'citizen.family'],
-    ['label' => 'المركبات والقيود', 'description' => 'رخص القيادة والاستمارات وإيقاف الخدمات.', 'route' => 'citizen.vehicles'],
+    ['label' => 'التابعين والأسرة', 'description' => 'إضافة التابعين واستعراض السجل العائلي.', 'route' => 'citizen.family'],
+    ['label' => 'المركبات والمخالفات', 'description' => 'المركبات ورخص القيادة والمخالفات والقيود.', 'route' => 'citizen.vehicles'],
     ['label' => 'الإشعارات', 'description' => 'متابعة التحديثات المرتبطة بطلباتك.', 'route' => 'citizen.notifications.index'],
     ['label' => 'تفعيل الحساب', 'description' => 'عرض حالة التفعيل والإجراء المناسب.', 'route' => 'citizen.account.status'],
     ['label' => 'التحقق من الوثائق', 'description' => 'التحقق الإلكتروني برقم الوثيقة أو الرمز.', 'route' => 'public.verify'],
 ]))" />
 <div class="ops-grid" aria-label="ملخص حسابي">@foreach($metrics as $label=>$value)<article class="ops-metric"><strong>{{ $value }}</strong><p>{{ $label }}</p></article>@endforeach</div>
+@if(isset($expiringDocuments) && $expiringDocuments->isNotEmpty())
+<article class="card ops-card">
+  <h2>تنبيه: وثائق اقترب تاريخ انتهائها</h2>
+  <ul>
+    @foreach($expiringDocuments as $expDoc)
+      <li><strong>{{ $expDoc->document_type }}</strong> (<span dir="ltr">{{ $expDoc->document_number }}</span>) — ينتهي في: {{ $expDoc->expires_at?->format('Y-m-d') }}</li>
+    @endforeach
+  </ul>
+</article>
+@endif
+@if(isset($unreadNotifications) && $unreadNotifications->isNotEmpty())
+<article class="card ops-card">
+  <h2>أحدث التنبيهات غير المقروءة</h2>
+  <ul>
+    @foreach($unreadNotifications as $notif)
+      <li><strong>{{ $notif->data['title'] ?? 'إشعار جديد' }}:</strong> {{ $notif->data['body'] ?? '' }}</li>
+    @endforeach
+  </ul>
+  <p style="margin-top:.5rem;"><a href="{{ route('citizen.notifications.index') }}">عرض كل الإشعارات</a></p>
+</article>
+@endif
 <article class="card ops-card"><h2>أحدث معاملاتي</h2><p class="ops-help">ابدأ بالطلبات التي تحتاج استكمال بيانات أو مستندات.</p><div class="ops-table-wrap"><table><thead><tr><th>المرجع الداخلي</th><th>الحالة</th><th>الإجراء</th></tr></thead><tbody>@forelse($recentApplications as $application)<tr><td>{{ $application->reference }}</td><td><span class="ops-status">{{ $application->statusLabel() }}</span></td><td>
 @if($application->service_code === 'identity-first-issue')
     @if($application->status === 'requires_correction' && $application->identityCardForm)

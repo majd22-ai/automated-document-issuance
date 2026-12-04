@@ -352,8 +352,14 @@ Route::middleware(['auth', 'role:citizen'])
 
         Route::get('/dashboard', [\App\Http\Controllers\WorkspaceController::class, 'citizen'])->name('dashboard');
         Route::get('/reports', [\App\Http\Controllers\CitizenPortalFeaturesController::class, 'reports'])->name('reports');
+        Route::get('/digital-documents', [\App\Http\Controllers\CitizenPortalFeaturesController::class, 'digitalDocuments'])->name('digital-documents');
         Route::get('/family', [\App\Http\Controllers\CitizenPortalFeaturesController::class, 'family'])->name('family');
+        Route::post('/family/dependents', [\App\Http\Controllers\CitizenPortalFeaturesController::class, 'storeDependent'])->middleware('throttle:20,1')->name('family.dependents.store');
+        Route::delete('/family/dependents/{id}', [\App\Http\Controllers\CitizenPortalFeaturesController::class, 'destroyDependent'])->whereNumber('id')->name('family.dependents.destroy');
         Route::get('/vehicles', [\App\Http\Controllers\CitizenPortalFeaturesController::class, 'vehicles'])->name('vehicles');
+        Route::post('/vehicles', [\App\Http\Controllers\CitizenPortalFeaturesController::class, 'storeVehicle'])->middleware('throttle:20,1')->name('vehicles.store');
+        Route::post('/vehicles/violations/{id}/pay', [\App\Http\Controllers\CitizenPortalFeaturesController::class, 'payViolation'])->whereNumber('id')->middleware('throttle:20,1')->name('vehicles.violations.pay');
+        Route::patch('/contact-profile', [\App\Http\Controllers\CitizenPortalFeaturesController::class, 'updateContact'])->middleware('throttle:20,1')->name('contact.update');
 
         Route::get('/data', [CitizenDataController::class, 'show'])->name('data');
         Route::get('/account/status', [CitizenAccountController::class, 'status'])->name('account.status');

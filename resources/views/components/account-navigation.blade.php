@@ -21,7 +21,7 @@
         @endforeach
       @endunless
     @else
-      @foreach(['citizen.dashboard'=>'ملخص حسابي','citizen.account.status'=>'تفعيل حسابي','citizen.data'=>'بياناتي','citizen.identity-card.index'=>'إصدار البطاقة الشخصية','citizen.applications.index'=>'طلباتي','citizen.appointments.index'=>'مواعيدي','citizen.payments.index'=>'رسومي ومدفوعاتي','citizen.documents.index'=>'وثائقي'] as $destination=>$label)
+      @foreach(['citizen.dashboard'=>'ملخص حسابي','citizen.account.status'=>'تفعيل حسابي','citizen.data'=>'بياناتي','citizen.identity-card.index'=>'إصدار البطاقة الشخصية','citizen.applications.index'=>'طلباتي','citizen.appointments.index'=>'مواعيدي','citizen.payments.index'=>'رسومي ومدفوعاتي','citizen.documents.index'=>'وثائقي','citizen.digital-documents'=>'الوثائق الرقمية','citizen.family'=>'التابعين والأسرة','citizen.vehicles'=>'المركبات والمخالفات','citizen.reports'=>'التقارير الرسمية'] as $destination=>$label)
       <a href="{{ route($destination) }}" @if(request()->routeIs($destination)) aria-current="page" @endif>{{ $label }}</a>
       @endforeach
     @endif
