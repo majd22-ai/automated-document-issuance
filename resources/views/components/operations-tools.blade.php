@@ -42,9 +42,6 @@
 <script src="{{ asset('js/simulation-modals.js') }}?v={{ filemtime(public_path('js/simulation-modals.js')) }}" defer></script>
 @endpush
 @endif
-<button type="button" class="operations-tools-launcher" data-ops-open="home" aria-controls="operations-tools" aria-expanded="false">
-    المحاكاة والأنظمة المتكاملة
-</button>
 <aside id="operations-tools" class="operations-tools" dir="rtl" aria-labelledby="operations-tools-title" hidden>
     <div class="operations-tools-resize" data-ops-resize role="separator" aria-label="عرض لوحة المحاكاة" aria-controls="operations-tools" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" tabindex="0"></div>
     <header class="operations-tools-header">
