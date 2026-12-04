@@ -92,6 +92,18 @@ class LostCardReplacementIssuanceTest extends TestCase
             'issued_at' => '2022-01-01',
         ]);
 
+        $personId = DB::table('mock_civil_persons')->insertGetId([
+            'fixture_key' => 'lost_card_test_'.Str::random(6),
+            'national_id' => '99010000112',
+            'name' => 'سالم أحمد ناصر العمري',
+            'birth_date' => '1995-01-01',
+            'birth_place' => 'صنعاء',
+            'family_role' => 'father',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $citizen->forceFill(['mock_person_id' => $personId])->save();
+
         $workflow = app(LostCardWorkflow::class);
         $case = $workflow->report($citizen, [
             'card' => 'document:'.$originalCard->id,

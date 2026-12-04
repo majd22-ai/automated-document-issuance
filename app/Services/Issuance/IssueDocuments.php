@@ -62,14 +62,23 @@ class IssueDocuments
                 }
                 $previous = null;
                 if ($replacement) {
-                    $charge = $request->charge()->first();
+                    $charge = $request->charge()->lockForUpdate()->first();
                     $payment = collect(app(\App\Services\Operations\RequestPrerequisites::class)->checks($service, $request, ServiceRequestStatus::Processing))
                         ->firstWhere('code', 'payment');
                     if (! $charge || $charge->status !== 'paid' || $payment?->state !== RequirementState::Met) {
                         throw ValidationException::withMessages(['charge' => 'يلزم سداد فاتورة بدل الفاقد قبل الإصدار.']);
                     }
+                    $loss = \App\Models\LostCardCase::where('application_id', $request->id)->lockForUpdate()->first();
+                    if (! $loss || ! $loss->ready()) {
+                        throw ValidationException::withMessages(['lost_card' => 'بلاغ الفقدان غير موجود أو غير معتمد بعد؛ يلزم اعتماد بلاغ الشرطة ونشر إعلان الفقدان قبل الإصدار.']);
+                    }
                     $previous = app(\App\Services\LostCardWorkflow::class)->previousCard($request, $owner);
                     $holder['replacement'] = true;
+                    $holder['lost_card_case_id'] = $loss->id;
+                    $holder['lost_card_reference'] = $loss->reference;
+                    $holder['previous_card_number'] = $loss->card_number;
+                    $holder['charge_id'] = $charge->id;
+                    $holder['approved_by'] = $request->reviewDecisions()->where('action', 'approve')->latest('id')->value('actor_id');
                 } elseif ($service->operation === 'renewal') {
                     if ($request->identityCardForm?->isRenewal() && (int) ($data['previous_document_id'] ?? 0) !== (int) data_get($request->identityCardForm->data, 'previous_document_id')) {
                         throw ValidationException::withMessages(['previous_document_id' => 'يجب إصدار التجديد للبطاقة السابقة المحددة في الطلب نفسه.']);

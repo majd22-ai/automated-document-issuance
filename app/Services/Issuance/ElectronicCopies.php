@@ -12,7 +12,13 @@ class ElectronicCopies
 {
     public function generate(CitizenDocument $document, User $actor): DocumentCopy
     {
-        if (! in_array($document->document_type_code, ['identity', 'passport', 'driving_license', 'birth_certificate', 'criminal_clearance', 'firearm_license', 'airgun_loss_report', 'security_statement'], true)) {
+        $supported = [
+            'identity', 'passport', 'driving_license', 'birth_certificate',
+            'death_certificate', 'civil_correction', 'family_record',
+            'vehicle_registration', 'vehicle_transfer', 'traffic_violation',
+            'criminal_clearance', 'firearm_license', 'airgun_loss_report', 'security_statement',
+        ];
+        if (! in_array($document->document_type_code, $supported, true)) {
             throw new \RuntimeException('Unsupported internal document template');
         }
         $path = 'copies/'.Str::uuid().'.html';
@@ -29,7 +35,8 @@ class ElectronicCopies
             }
             $template = ($identityPhoto && $document->application?->service_code === 'identity-first-issue') || ($document->holder_snapshot['replacement'] ?? false)
                 ? 'identity-card' : $document->document_type_code;
-            $html = view('documents.copies.'.$template, compact('document', 'identityPhoto'))->render();
+            $viewName = view()->exists('documents.copies.'.$template) ? 'documents.copies.'.$template : 'documents.copies.generic';
+            $html = view($viewName, compact('document', 'identityPhoto'))->render();
             if (! Storage::disk('documents')->put($path, $html)) {
                 throw new \RuntimeException('Document storage unavailable');
             }

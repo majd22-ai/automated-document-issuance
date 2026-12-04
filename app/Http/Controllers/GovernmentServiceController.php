@@ -19,7 +19,8 @@ class GovernmentServiceController extends Controller
         $type = $request->route('documentType');
         $services = GovernmentService::where('is_active', true)
             ->when($type, fn ($query) => $query->whereIn('document_type', match ($type) {
-                'identity' => ['identity', 'birth_certificate'],
+                'identity' => ['identity', 'birth_certificate', 'death_certificate', 'civil_correction', 'family_record'],
+                'driving_license' => ['driving_license', 'vehicle_registration', 'vehicle_transfer', 'traffic_violation'],
                 'criminal_clearance' => ['criminal_clearance', 'firearm_license', 'airgun_loss_report', 'security_statement'],
                 default => [$type],
             }))
