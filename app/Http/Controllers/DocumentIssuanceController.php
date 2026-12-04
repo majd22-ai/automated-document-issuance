@@ -79,6 +79,13 @@ class DocumentIssuanceController extends Controller
     {
         $document = $this->document($request, $id);
         Gate::authorize('download', $document);
+        if ($document->application && \App\Services\DocumentRenewal::applies($document->application)) {
+            $html = $document->copies()->latest('id')->first()?->contents();
+            abort_if($html === null, 409, 'نسخة الوثيقة المجددة غير متوفرة أو تالفة.');
+
+            return app('dompdf.wrapper')->setOption(['isRemoteEnabled' => false, 'defaultFont' => 'DejaVu Sans'])
+                ->loadHTML($html)->download('renewed-document-'.$document->id.'.pdf')->header('Cache-Control', 'no-store, private');
+        }
         if ($document->document_type_code === 'birth_certificate') {
             return app(BirthCertificateController::class)->download($request, $document->id);
         }

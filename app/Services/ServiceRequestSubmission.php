@@ -36,6 +36,9 @@ class ServiceRequestSubmission
         Gate::forUser($citizen)->authorize('create', CitizenServiceRequest::class);
         $this->assertEligible($citizen, $service, $firstIssueIntake);
         $payload = Validator::make($payload, PreviewServiceRequest::payloadRules($service))->validate();
+        if (DocumentRenewal::applies($service)) {
+            app(DocumentRenewal::class)->selected($citizen, $service, data_get($payload, 'data.previous_document_id'));
+        }
 
         return [
             'user_id' => $citizen->id, 'service_id' => $service->id,
@@ -98,6 +101,9 @@ class ServiceRequestSubmission
                 $firstIssueIntake = $identityForm && $service->code === 'identity-first-issue';
                 $report = $this->assertEligible($citizen, $service, $firstIssueIntake);
                 $payload = Validator::make($preview['payload'], PreviewServiceRequest::payloadRules($service))->validate();
+                if (DocumentRenewal::applies($service)) {
+                    app(DocumentRenewal::class)->selected($citizen, $service, data_get($payload, 'data.previous_document_id'));
+                }
                 $request = $citizen->serviceRequests()->make(['reference' => 'REQ-'.Str::ulid(), 'service_code' => $service->code, 'status' => 'submitted']);
                 $request->forceFill([
                     'request_type' => $service->operation, 'request_data' => $payload['data'] ?? [],

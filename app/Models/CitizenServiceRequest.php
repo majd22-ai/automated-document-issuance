@@ -139,6 +139,15 @@ class CitizenServiceRequest extends Model
                     $locked->completed_by = $actor->id;
                 }
                 $locked->save();
+                if ($next === ServiceRequestStatus::Approved && \App\Services\DocumentRenewal::applies($locked)) {
+                    app(\App\Services\Operations\AppointmentBookings::class)->reserveForAcceptance($actor, $citizen, $service, $locked, $context);
+                    $charge = app(\App\Services\Operations\RequestCharges::class)->ensure($locked);
+                    if (! $charge || $charge->status !== 'due' || ! $charge->invoice_number) {
+                        throw ValidationException::withMessages(['charge' => 'تعذر إنشاء فاتورة التجديد.']);
+                    }
+                    app(\App\Services\Identity\IdentityJourney::class)->notify($citizen, $locked, 'renewal-invoice:'.$charge->id,
+                        'تم قبول طلبك للاستكمال', 'يرجى دفع رسوم الخدمة عبر مكتب البريد التجريبي باستخدام رقم الفاتورة '.$charge->invoice_number.'.', 'renewal_invoice');
+                }
                 if ($next === ServiceRequestStatus::Approved && \App\Services\LostCardWorkflow::applies($locked)) {
                     $old = app(\App\Services\LostCardWorkflow::class)->previousCard($locked, $citizen, true);
                     app(\App\Services\Oversight\AuditTrail::class)->record('lost_card.invalidated', 'citizen_document', $old->id, $actor, changes: ['status' => 'lost']);

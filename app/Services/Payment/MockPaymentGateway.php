@@ -387,6 +387,9 @@ class MockPaymentGateway
 
     private function assertWalletAvailable(CitizenServiceRequest $request): void
     {
+        if (\App\Services\DocumentRenewal::applies($request)) {
+            throw ValidationException::withMessages(['charge' => 'تسدد فاتورة التجديد في مكتب البريد التجريبي.']);
+        }
         if (\App\Services\LostCardWorkflow::applies($request) && ! $request->charge()->exists()) {
             throw ValidationException::withMessages(['charge' => 'تتاح الفاتورة بعد اعتماد طلب بدل الفاقد.']);
         }

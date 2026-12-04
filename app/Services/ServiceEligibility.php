@@ -32,6 +32,7 @@ class ServiceEligibility
 
     public function evaluate(User $citizen, GovernmentService $service, ?CitizenServiceRequest $request = null, ?ServiceRequestStatus $target = null, bool $firstIssueIntake = false): EligibilityResult
     {
+        $renewal = DocumentRenewal::applies($service);
         $deferManualAssessment = $firstIssueIntake || ($target === ServiceRequestStatus::Accepted
             && $request?->service_code === 'identity-first-issue'
             && \App\Services\Identity\IdentityJourney::applies($request));
@@ -82,7 +83,7 @@ class ServiceEligibility
         $current = $assessment && $assessment->rules_version === $service->rules_version
             && filled($assessment->verification_reference) && $assessment->reviewed_by && $assessment->reviewed_at && $assessment->reviewed_at->lte(now());
         foreach (['identity' => ['identity_verified', 'توثيق ارتباط الهوية بالحساب'], 'conditions' => ['conditions_met', 'استيفاء الشروط المسجلة']] as $code => [$field, $label]) {
-            $met = $current && $assessment->{$field};
+            $met = $renewal ? DocumentRenewal::matchesRegistry($citizen) : $current && $assessment->{$field};
             $report->add(new RequirementResult($code, $label, $met ? State::Met : State::NeedsReview, $met ? $label.' موثق وفق التقييم المسجل.' : 'يلزم تقييم موثّق أو تحديث تقييم '.$label.' لدى الجهة المختصة.', mandatory: ! $deferManualAssessment));
         }
         if ($service->minimum_age !== null) {
@@ -104,12 +105,19 @@ class ServiceEligibility
         } elseif (($rules['restriction_source'] ?? 'manual') === 'external') {
             $report->add($this->evidence->restrictions($citizen, $service, $request));
         } elseif (($rules['restriction_source'] ?? 'manual') === 'manual') {
-            $report->add(new RequirementResult('restrictions', 'التحقق من الموانع', $current ? State::Met : State::Unverifiable, $current ? 'التقييم اليدوي الموثق لا يسجل مانعًا لهذه الخدمة.' : 'تعذّر التحقق من الموانع دون تقييم موثق حالي؛ غياب البيانات ليس دليلًا على الخلو.', mandatory: ! $deferManualAssessment));
+            $report->add(new RequirementResult('restrictions', 'التحقق من الموانع', $current ? State::Met : State::Unverifiable, $current ? 'التقييم اليدوي الموثق لا يسجل مانعًا لهذه الخدمة.' : 'لا يوجد تقييم مستقل للموانع.', mandatory: ! $deferManualAssessment && ! $renewal));
         } else {
             $report->add(new RequirementResult('restrictions', 'التحقق من الموانع', State::Unverifiable, 'نوع مصدر الموانع غير معرّف بصورة صحيحة.'));
         }
         if ($service->operation === 'renewal') {
             $selected = null;
+            if ($renewal && $request) {
+                try {
+                    $selected = app(DocumentRenewal::class)->selected($citizen, $service, data_get($request->request_data, 'previous_document_id'));
+                } catch (ValidationException $error) {
+                    $report->add(new RequirementResult('selected_document', 'الوثيقة المحددة', State::Unmet, $error->getMessage()));
+                }
+            }
             try {
                 $externalRules = $request ? app(IntegrationRules::class)->effective($request) : ($service->integration_rules ?? []);
                 if ($request && ($externalRules['document']['required'] ?? false)) {
@@ -145,6 +153,9 @@ class ServiceEligibility
             if (! $valid) {
                 $report->add(new RequirementResult('attachment.'.substr(hash('sha256', $name), 0, 16), $name, State::Unverifiable, 'لم تعتمد قاعدة النوع والمراجعة للمستند المطلوب: '.$name.'.'));
             } else {
+                if ($renewal && ! $request) {
+                    $rule['requires_review'] = false;
+                }
                 $report->add($this->evidence->attachment($citizen, $service, $rule, $request));
             }
         }

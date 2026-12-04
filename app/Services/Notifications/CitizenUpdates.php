@@ -69,8 +69,13 @@ class CitizenUpdates
         $document = $event->document;
         $kind = $event->action;
         if ($kind === 'issued') {
+            $renewal = $document->application && \App\Services\DocumentRenewal::applies($document->application);
             $title = 'صدرت وثيقتك داخل المنصة';
             $body = 'أنشئ سجل الوثيقة. راجع تفاصيلها وطريقة استلامها؛ لا يمثل ذلك اعتمادًا حكوميًا.';
+            if ($renewal) {
+                $title = 'الوثيقة المجددة جاهزة للاستلام';
+                $body = 'احضر شخصيًا إلى مركز الاستلام في الموعد المؤكد. يمكنك تنزيل نسخة PDF من تفاصيل الوثيقة.';
+            }
             if ($document->holder_snapshot['replacement'] ?? false) {
                 $title = 'بطاقة بدل الفاقد جاهزة للتسليم';
                 $body = 'احضر شخصيًا للاستلام من '.\App\Services\LostCardWorkflow::CENTER.'.';

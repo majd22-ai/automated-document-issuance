@@ -46,6 +46,7 @@ class IssueDocuments
                 app(ReviewActions::class)->assertCurrent($request, $data);
                 app(ApprovalReadiness::class)->check($request);
                 $replacement = \App\Services\LostCardWorkflow::applies($request);
+                $renewal = \App\Services\DocumentRenewal::applies($request);
                 $rules = app(IssuanceRules::class)->get($replacement ? \App\Services\LostCardWorkflow::ISSUANCE_RULES : $service->issuance_rules);
                 $holder = ['name' => $owner->name];
                 if ($service->code === 'license-first-issue') {
@@ -80,6 +81,12 @@ class IssueDocuments
                     $holder['charge_id'] = $charge->id;
                     $holder['approved_by'] = $request->reviewDecisions()->where('action', 'approve')->latest('id')->value('actor_id');
                 } elseif ($service->operation === 'renewal') {
+                    if ($renewal) {
+                        $selected = (int) data_get($request->request_data, 'previous_document_id');
+                        if (! $selected || $selected !== (int) ($data['previous_document_id'] ?? 0)) {
+                            throw ValidationException::withMessages(['previous_document_id' => 'أصدر التجديد للوثيقة المحددة في الطلب.']);
+                        }
+                    }
                     if ($request->identityCardForm?->isRenewal() && (int) ($data['previous_document_id'] ?? 0) !== (int) data_get($request->identityCardForm->data, 'previous_document_id')) {
                         throw ValidationException::withMessages(['previous_document_id' => 'يجب إصدار التجديد للبطاقة السابقة المحددة في الطلب نفسه.']);
                     }
@@ -90,6 +97,13 @@ class IssueDocuments
                     [$check,$candidate] = app(PriorDocumentRequirements::class)->evaluate($owner, $service, $previous);
                     if (! $candidate) {
                         throw ValidationException::withMessages(['previous_document_id' => $check->message]);
+                    }
+                    if ($renewal && $service->code === 'license-renewal') {
+                        $holder['license_class'] = \App\Services\DocumentRenewal::licenseClass($previous);
+                    }
+                    if ($renewal && $service->code === 'passport-renewal') {
+                        $photo = $request->attachments()->where('document_code', 'renewal_photo')->where('review_status', 'approved')->latest('id')->firstOrFail();
+                        $holder['identity_card_photo'] = ['attachment_id' => $photo->id, 'sha256' => $photo->sha256];
                     }
                     if ($service->verification_rules['document_authenticity_required'] ?? false) {
                         $authenticity = app(EvidenceRequirements::class)->authenticity($owner, $service, $previous, $request);
@@ -165,12 +179,20 @@ class IssueDocuments
                     'user_id' => $owner->id, 'citizen_service_request_id' => $request->id, 'government_service_id' => $service->id, 'previous_document_id' => $previous?->id,
                     'document_type' => GovernmentService::DOCUMENT_TYPES[$service->document_type], 'document_type_code' => $service->document_type,
                     'document_number' => app(DocumentNumbers::class)->next($rules), 'status' => 'active', 'issued_at' => today(),
-                    'expires_at' => $rules['expiry']['required'] ? today()->addDays($rules['expiry']['validity_days']) : null,
+                    'expires_at' => $renewal ? today()->addYearsNoOverflow($service->code === 'passport-renewal' ? 6 : 5)
+                        : ($rules['expiry']['required'] ? today()->addDays($rules['expiry']['validity_days']) : null),
                     'issued_by' => $actor->id, 'issued_recorded_at' => now(), 'issuance_rules' => $rules, 'holder_snapshot' => $holder, 'workflow_version' => 0,
                 ]);
                 $document->save();
-                (new DocumentDelivery)->forceFill(['citizen_document_id' => $document->id, 'status' => $replacement ? 'ready' : 'awaiting_choice']
-                    + ($replacement ? ['method' => 'pickup', 'center' => \App\Services\LostCardWorkflow::CENTER] : []))->save();
+                $center = $replacement ? \App\Services\LostCardWorkflow::CENTER : null;
+                if ($renewal) {
+                    $center = $request->appointments()->where('status', 'confirmed')->with('slot')->first()?->slot?->center;
+                    if (! $center) {
+                        throw ValidationException::withMessages(['delivery' => 'يلزم موعد استلام مؤكد لإصدار الوثيقة.']);
+                    }
+                }
+                (new DocumentDelivery)->forceFill(['citizen_document_id' => $document->id, 'status' => $center ? 'ready' : 'awaiting_choice']
+                    + ($center ? ['method' => 'pickup', 'center' => $center] : []))->save();
                 if ($rules['electronic_copy'] !== 'none') {
                     try {
                         $copy = $this->copies->generate($document, $actor);

@@ -7,9 +7,16 @@ use Illuminate\Support\Facades\Gate;
 
 class CitizenNotificationController extends Controller
 {
+    private function paidForVisit(\App\Models\CitizenServiceRequest $application): bool
+    {
+        return \App\Services\DocumentRenewal::applies($application)
+            ? $application->charge?->status === 'paid' && (bool) $application->charge->postalCollection
+            : app(\App\Services\Identity\IdentityJourney::class)->paid($application);
+    }
+
     private function isVisitNotice($notification): bool
     {
-        return ($notification->data['kind'] ?? null) === 'identity_first_issue_paid'
+        return in_array($notification->data['kind'] ?? null, ['identity_first_issue_paid', 'renewal_paid'], true)
             || in_array($notification->data['title'] ?? null, ['تم دفع رسوم إصدار بطاقة شخصية', 'تم قبول طلبك وتأكيد السداد'], true);
     }
 
@@ -34,9 +41,9 @@ class CitizenNotificationController extends Controller
         if (isset($filters['visit'])) {
             $notice = $request->user()->notifications()->findOrFail($filters['visit']);
             abort_unless($notice->request_id && $this->isVisitNotice($notice), 404);
-            $visitApplication = $request->user()->serviceRequests()->where('service_code', 'identity-first-issue')->findOrFail($notice->request_id);
+            $visitApplication = $request->user()->serviceRequests()->whereIn('service_code', ['identity-first-issue', ...\App\Services\DocumentRenewal::CODES])->findOrFail($notice->request_id);
             abort_unless(in_array($visitApplication->status, ['accepted', 'approved', 'processing', 'completed'], true)
-                && app(\App\Services\Identity\IdentityJourney::class)->paid($visitApplication), 404);
+                && $this->paidForVisit($visitApplication), 404);
             $visit = $visitApplication->appointments()->whereIn('status', ['booked', 'confirmed', 'completed'])
                 ->with('slot')->latest('id')->first()?->slot;
         }
@@ -112,6 +119,18 @@ class CitizenNotificationController extends Controller
         $document = $notification->document_id ? $request->user()->documents()->findOrFail($notification->document_id) : null;
         if ($application) {
             Gate::authorize('track', $application);
+            if (\App\Services\DocumentRenewal::applies($application)) {
+                if ($this->isVisitNotice($notification) && $this->paidForVisit($application)) {
+                    $notification->markAsRead();
+
+                    return redirect()->route('citizen.notifications.index', ['visit' => $notification->id]);
+                }
+                if (($notification->data['kind'] ?? null) === 'renewal_invoice' && $application->charge?->status === 'due') {
+                    $notification->markAsRead();
+
+                    return redirect()->route('citizen.demo-postal.show', ['invoice' => $application->charge->invoice_number]);
+                }
+            }
             if ($application->service_code === 'identity-first-issue' && \App\Services\Identity\IdentityJourney::applies($application)) {
                 if ($this->isVisitNotice($notification) && in_array($application->status, ['accepted', 'approved', 'processing', 'completed'], true)
                     && app(\App\Services\Identity\IdentityJourney::class)->paid($application)) {

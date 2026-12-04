@@ -6,7 +6,7 @@
 <form method="POST" action="{{ route('citizen.notifications.read-all') }}">@csrf<button class="btn btn-outline">تعليم الكل كمقروء</button></form>
 @forelse($notifications as $notification)<article class="card" style="padding:1.5rem;margin-block:1rem"><h2>{{ is_string($notification->data['title']??null)?$notification->data['title']:'إشعار في حسابك' }}</h2><p>{{ $notification->read_at?'مقروء':'جديد' }} — {{ $notification->created_at->format('Y-m-d H:i') }}</p><p>{{ is_string($notification->data['body']??null)?$notification->data['body']:'' }}</p>
 <div style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;">
-@if($notification->request_id && !$firstIssueRequestIds->has($notification->request_id) && !$notification->document_id && !isset($notification->data['passport_application_id']))
+@if($notification->request_id && !$firstIssueRequestIds->has($notification->request_id) && !$notification->document_id && !isset($notification->data['passport_application_id']) && !in_array($notification->data['kind'] ?? null, ['renewal_paid','renewal_invoice'], true))
     {{-- فتح التفاصيل يفتح مباشرة النافذة المنبثقة المدمجة الشاملة --}}
     <button type="button" class="btn btn-primary" data-open-payment-modal="{{ $notification->request_id }}">فتح التفاصيل</button>
 @elseif($notification->request_id || $notification->document_id || isset($notification->data['identity_form_id']) || in_array($notification->data['kind']??'', ['account_status','employee_account','employee_permission','attachment_update'], true))
@@ -36,19 +36,23 @@
 @if($visitApplication)
     <dialog id="identity-visit-details" aria-labelledby="identity-visit-title"
             style="width:min(38rem,calc(100vw - 2rem));max-height:calc(100dvh - 2rem);padding:1.5rem;border:1px solid #b5cbd2;border-radius:.65rem">
-        <h2 id="identity-visit-title">موعد الحضور لاستكمال إصدار البطاقة</h2>
+        <h2 id="identity-visit-title">{{ \App\Services\DocumentRenewal::applies($visitApplication) ? 'موعد استلام الوثيقة المجددة' : 'موعد الحضور لاستكمال إصدار البطاقة' }}</h2>
         <p>مرجع الطلب <bdi>{{ $visitApplication->reference }}</bdi></p>
         @if($visit)
             <dl>
                 <dt>تاريخ ووقت الحضور</dt><dd><bdi>{{ $visit->starts_at->setTimezone(config('operations.timezone'))->format('Y-m-d H:i') }}</bdi></dd>
                 <dt>مركز الحضور</dt><dd>{{ $visit->center }}</dd>
             </dl>
+            @if(\App\Services\DocumentRenewal::applies($visitApplication))
+            <p>احضر شخصيًا في الموعد المحدد وأحضر الوثيقة السابقة ومرجع الطلب. تابع إشعار جاهزية الوثيقة.</p>
+            @else
             <ol>
                 <li>راجع مصلحة الأحوال المدنية في الموعد المحدد وأحضر أصول الوثائق.</li>
                 <li>أجرِ فحص الدم داخل المصلحة وسلّم النتيجة إلى الموظف المختص.</li>
                 <li>سجّل بصمات الأصابع والوجه على أجهزة الأحوال المدنية.</li>
                 <li>استلم بطاقتك بعد اعتمادها وإصدارها، ثم غادر المركز.</li>
             </ol>
+            @endif
         @else
             <p>بانتظار تحديد موعد الحضور. تابع إشعاراتك للحصول على الموعد.</p>
         @endif

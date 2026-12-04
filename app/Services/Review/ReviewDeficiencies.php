@@ -50,6 +50,9 @@ class ReviewDeficiencies
         $open = $request->deficiencies()->where('status', '!=', 'resolved')->get();
         $allowed = $open->where('target_type', 'field')->pluck('target_key')->all();
         $data = $context['data'] ?? [];
+        if (\App\Services\DocumentRenewal::applies($request) && array_key_exists('previous_document_id', $data)) {
+            throw ValidationException::withMessages(['data' => 'الوثيقة السابقة ثابتة بعد تقديم الطلب.']);
+        }
         if (! is_array($data) || array_diff(array_keys($data), $allowed)) {
             throw ValidationException::withMessages(['data' => 'يمكن تعديل الحقول المحددة في النواقص فقط؛ البيانات الرسمية وهوية الطلب ثابتة.']);
         }

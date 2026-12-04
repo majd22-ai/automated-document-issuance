@@ -30,6 +30,9 @@ class PreviewServiceRequest extends FormRequest
             // Versioned renewal forms enforce selection themselves; historical generic requests remain valid.
             $fields[] = ['key' => 'previous_document_id', 'type' => 'integer', 'required' => false];
         }
+        if (\App\Services\DocumentRenewal::applies($service)) {
+            $fields[] = ['key' => 'previous_document_id', 'type' => 'integer', 'required' => true];
+        }
         if ($service->code === 'license-first-issue') {
             $existing = array_column($fields, 'key');
             foreach (['license_class', 'city', 'residence_address', 'street', 'building_number', 'alternate_phone', 'social_status', 'education_level', 'blood_type', 'relative_one_name', 'relative_one_relation', 'relative_one_phone', 'relative_two_name', 'relative_two_relation', 'relative_two_phone', 'training_completed'] as $key) {

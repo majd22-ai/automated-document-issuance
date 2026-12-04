@@ -44,8 +44,8 @@ class ManageDocuments
             $this->active($document);
             $rules = app(IssuanceRules::class)->get($document->issuance_rules);
             $delivery = $document->delivery;
-            if (\App\Services\LostCardWorkflow::applies($request)) {
-                throw ValidationException::withMessages(['delivery' => 'استلام بطاقة بدل الفاقد شخصيًا من مركز الأحوال المدنية في صنعاء.']);
+            if (\App\Services\LostCardWorkflow::applies($request) || \App\Services\DocumentRenewal::applies($request)) {
+                throw ValidationException::withMessages(['delivery' => 'استلم الوثيقة شخصيًا من المركز المحدد في الإشعار.']);
             }
             if (! in_array($delivery->status, ['awaiting_choice', 'ready'], true)) {
                 throw ValidationException::withMessages(['delivery' => 'بدأت إجراءات التسليم؛ لا يمكن تغيير الطريقة أو العنوان.']);
@@ -92,12 +92,15 @@ class ManageDocuments
                 throw ValidationException::withMessages(['reason' => 'سبب موثق مطلوب للفشل أو الإرجاع أو إعادة التجهيز.']);
             }
             if ($next === 'delivered') {
-                if (\App\Services\LostCardWorkflow::applies($request)) {
+                if (\App\Services\LostCardWorkflow::applies($request) || \App\Services\DocumentRenewal::applies($request)) {
                     $name = \Illuminate\Support\Str::squish($data['recipient_name'] ?? '');
                     if ($name === '' || $name !== \Illuminate\Support\Str::squish($document->holder_snapshot['name'] ?? '')) {
                         throw ValidationException::withMessages(['recipient_name' => 'اكتب اسم المواطن المطابق لسجل البطاقة لتأكيد الاستلام الشخصي.']);
                     }
                     $delivery->recipient_name = $name;
+                    if (\App\Services\DocumentRenewal::applies($request)) {
+                        $request->appointments()->where('status', 'confirmed')->update(['status' => 'completed', 'active_request_key' => null]);
+                    }
                 }
                 if (! filled($data['proof_reference'] ?? null)) {
                     throw ValidationException::withMessages(['proof_reference' => 'مرجع تأكيد الاستلام الداخلي مطلوب دون بيانات شخصية إضافية.']);

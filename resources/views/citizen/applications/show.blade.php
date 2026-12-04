@@ -4,6 +4,13 @@
 <section class="section"><div class="container"><div class="card" style="padding:1.5rem;">
   <h1>تفاصيل الطلب</h1>
   @include('components.request-details')
+  @if(\App\Services\DocumentRenewal::applies($application) && $application->charge?->status === 'due')
+    <p>رقم فاتورة التجديد <bdi>{{ $application->charge->invoice_number }}</bdi></p>
+    <a class="btn btn-primary" href="{{ route('citizen.demo-postal.show', ['invoice' => $application->charge->invoice_number]) }}">الدفع في مكتب البريد التجريبي</a>
+  @endif
+  @if(\App\Services\DocumentRenewal::applies($application) && $application->issuedDocument)
+    <a class="btn btn-outline" href="{{ route('citizen.documents.show', $application->issuedDocument) }}">عرض الوثيقة المجددة</a>
+  @endif
   @if($application->service_code === 'license-first-issue' && $application->submitted_at)
     <p><a class="btn btn-outline" href="{{ route('citizen.applications.driving-license.pdf', $application->id) }}">تحميل استمارة رخصة القيادة PDF</a></p>
     @if($application->service_fee !== null && (float) $application->service_fee > 0)

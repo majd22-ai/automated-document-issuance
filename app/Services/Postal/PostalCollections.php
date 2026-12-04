@@ -37,10 +37,11 @@ class PostalCollections
                 $request = CitizenServiceRequest::whereKey($request->id)->lockForUpdate()->firstOrFail();
                 $charge = RequestCharge::whereKey($charge->id)->lockForUpdate()->firstOrFail();
                 $replacement = \App\Services\LostCardWorkflow::applies($request);
+                $renewal = \App\Services\DocumentRenewal::applies($request);
                 if ($payer) {
                     abort_unless($owner->is($payer) && $owner->is_active && $owner->role === 'citizen'
-                        && ($request->service_code === 'identity-first-issue' || $replacement), 403);
-                    if (($replacement ? $charge->status === 'paid' : app(IdentityJourney::class)->paid($request)) && $charge->postalCollection) {
+                        && ($request->service_code === 'identity-first-issue' || $replacement || $renewal), 403);
+                    if (($replacement || $renewal ? $charge->status === 'paid' : app(IdentityJourney::class)->paid($request)) && $charge->postalCollection) {
                         return $charge->postalCollection;
                     }
                 }
@@ -59,7 +60,10 @@ class PostalCollections
 
                     return $existing;
                 }
-                $payable = $replacement ? $request->status === 'approved' : IdentityJourney::applies($request) && $request->status === 'accepted';
+                $payable = $replacement || $renewal ? $request->status === 'approved' : IdentityJourney::applies($request) && $request->status === 'accepted';
+                if ($renewal && ! app(\App\Services\Operations\AppointmentBookings::class)->existingForAcceptance($request)) {
+                    $this->fail('يلزم موعد استلام قائم قبل سداد فاتورة التجديد.');
+                }
                 if (! $payable || ! $charge->invoice_number
                     || $charge->status !== 'due' || $charge->amount === '0.00' || $charge->amount !== $request->service_fee
                     || $charge->currency !== $request->service_currency || $charge->user_id !== $request->user_id
@@ -72,6 +76,12 @@ class PostalCollections
                     'command_hash' => $hash, 'amount' => $charge->amount, 'currency' => $charge->currency, 'collected_at' => now()]);
                 $receipt->save();
                 $charge->forceFill(['status' => 'paid'])->save();
+                if ($renewal) {
+                    $request->appointments()->where('status', 'booked')->update(['status' => 'confirmed']);
+                    $documentLabel = $request->service_code === 'passport-renewal' ? 'جواز السفر المجدد' : 'رخصة القيادة المجددة';
+                    app(IdentityJourney::class)->notify($owner, $request, 'renewal-paid:'.$receipt->id,
+                        'تم قبول طلب إصدار '.$documentLabel, 'تم سداد الرسوم وتأكيد موعد الاستلام. افتح التفاصيل لعرض الموعد.', 'renewal_paid');
+                }
                 app(AuditTrail::class)->record('postal_collection_confirmed', PostalCollection::class, $receipt->id, $payer,
                     changes: ['status' => 'paid', 'action' => $payer ? 'citizen_simulated_payment' : 'local_cash_collection']);
                 $journey = app(IdentityJourney::class);
@@ -83,9 +93,11 @@ class PostalCollections
                 $citizenBody = $firstIssue
                     ? 'تم دفع رسوم خدمة إصدار بطاقتك الشخصية. يرجى الحضور إلى مصلحة الأحوال المدنية لاستكمال الإجراءات التي تتطلب حضورك. اضغط «فتح التفاصيل» لعرض الموعد وتعليمات الزيارة.'
                     : $body;
-                $journey->notify($request->citizen, $request, 'postal:'.$receipt->id,
-                    $firstIssue ? 'تم دفع رسوم إصدار بطاقة شخصية' : 'تأكيد سداد رسوم الهوية', $citizenBody,
-                    $firstIssue ? 'identity_first_issue_paid' : 'request_activity');
+                if (! $renewal) {
+                    $journey->notify($request->citizen, $request, 'postal:'.$receipt->id,
+                        $firstIssue ? 'تم دفع رسوم إصدار بطاقة شخصية' : 'تأكيد سداد رسوم الهوية', $citizenBody,
+                        $firstIssue ? 'identity_first_issue_paid' : 'request_activity');
+                }
                 $staff = $request->assignee;
                 if ($staff?->is_active && $staff->role === 'employee' && $staff->canReviewService($request->government_service_id, 'can_review')) {
                     $journey->notify($staff, $request, 'postal:'.$receipt->id, 'تم سداد طلب مسند إليك', $body);

@@ -59,6 +59,9 @@ class MockWalletPaymentController extends Controller
 
         // موعد الحضور إن وجد مع تعليمات الزيارة
         $appointment = $application->appointments()->with('slot')->whereIn('status', ['booked', 'confirmed'])->latest('id')->first();
+        if (\App\Services\DocumentRenewal::applies($application) && $charge?->status !== 'paid' && $request->user()->role === 'citizen') {
+            $appointment = null;
+        }
         $appointmentDetails = $appointment ? [
             'date_time' => $appointment->slot?->starts_at->setTimezone(config('operations.timezone'))->format('Y-m-d H:i'),
             'center' => $appointment->slot?->center,

@@ -30,7 +30,7 @@
 @php($decisionTitle = $action==='accept' && \App\Services\Identity\IdentityJourney::applies($application) ? 'قبول مبدئي وإنشاء الفاتورة' : $definition[2])
 @if($initialIdentity && in_array($action, ['return', 'reject']))<details><summary>{{ $decisionTitle }}</summary>@endif
 <section class="card ops-card" style="padding:1.5rem;margin-block:1rem"><h2>{{ $decisionTitle }}</h2><form method="POST" action="{{ route('employee.applications.decisions',$application->id) }}">@csrf<input type="hidden" name="action" value="{{ $action }}"><input type="hidden" name="decision_token" value="{{ \Illuminate\Support\Str::uuid() }}"><input type="hidden" name="expected_version" value="{{ $application->review_version }}"><input type="hidden" name="expected_rules_version" value="{{ $application->service->rules_version }}"><input type="hidden" name="expected_fingerprint" value="{{ $fingerprint }}">
-@if($action === 'accept' && $initialIdentity && $application->service_code === 'identity-first-issue')
+@if(($action === 'accept' && $initialIdentity && $application->service_code === 'identity-first-issue') || ($action === 'approve' && \App\Services\DocumentRenewal::applies($application)))
     @php($existingVisit = app(\App\Services\Operations\AppointmentBookings::class)->existingForAcceptance($application)?->slot)
     @if($existingVisit)
         <p>موعد الحضور المسجل <bdi>{{ $existingVisit->starts_at->setTimezone(config('operations.timezone'))->format('Y-m-d H:i') }}</bdi> · {{ $existingVisit->center }}</p>

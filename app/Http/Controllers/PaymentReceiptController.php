@@ -17,23 +17,30 @@ class PaymentReceiptController extends Controller
         Gate::authorize('view', $application);
         abort_unless($request->user()->role === 'citizen' && $application->submitted_at, 404);
 
-        $charge = $application->charge()->with(['payment', 'mockWalletPayments'])->firstOrFail();
+        $charge = $application->charge()->with(['payment', 'mockWalletPayments', 'postalCollection'])->firstOrFail();
         $walletPayment = $charge->mockWalletPayments
             ->where('status', MockPaymentGateway::STATUS_SUCCESS)
             ->sortByDesc('id')->first();
         $payment = $charge->payment;
-        abort_unless($charge->status === 'paid' && ($payment || $walletPayment), 404);
-        abort_unless($payment
-            ? $payment->amount === $charge->amount && $payment->currency === $charge->currency
-            : $walletPayment->amount === $charge->amount && $walletPayment->currency === $charge->currency
-                && $walletPayment->user_id === $application->user_id
-                && ($walletPayment->gateway_response['verified'] ?? false) === true, 404);
-
-        $reference = $payment?->receipt_reference ?? $walletPayment->transaction_reference;
-        $method = $payment?->method === 'cash' ? 'نقدي مسجل من الموظف المالي'
-            : ($payment?->method === 'bank_transfer' ? 'تحويل بنكي تم التحقق منه'
-                : 'محفظة إلكترونية تجريبية — '.$walletPayment?->walletLabel());
-        $paidAt = $payment?->paid_at ?? $walletPayment->paid_at;
+        $postal = $charge->postalCollection;
+        abort_unless($charge->status === 'paid' && ($postal || $payment || $walletPayment), 404);
+        if ($postal) {
+            abort_unless($postal->amount === $charge->amount && $postal->currency === $charge->currency, 404);
+            $reference = $postal->receipt_reference;
+            $method = 'مكتب البريد التجريبي';
+            $paidAt = $postal->collected_at;
+        } else {
+            abort_unless($payment
+                ? $payment->amount === $charge->amount && $payment->currency === $charge->currency
+                : $walletPayment->amount === $charge->amount && $walletPayment->currency === $charge->currency
+                    && $walletPayment->user_id === $application->user_id
+                    && ($walletPayment->gateway_response['verified'] ?? false) === true, 404);
+            $reference = $payment?->receipt_reference ?? $walletPayment->transaction_reference;
+            $method = $payment?->method === 'cash' ? 'نقدي مسجل من الموظف المالي'
+                : ($payment?->method === 'bank_transfer' ? 'تحويل بنكي تم التحقق منه'
+                    : 'محفظة إلكترونية تجريبية — '.$walletPayment?->walletLabel());
+            $paidAt = $payment?->paid_at ?? $walletPayment->paid_at;
+        }
         $qrCode = Builder::create()->writer(new SvgWriter)->data('سند محاكاة '.$reference)->size(120)->margin(2)->build()->getDataUri();
         $pdf = app('dompdf.wrapper')->loadView('payments.receipt-pdf', compact('application', 'charge', 'reference', 'method', 'paidAt', 'qrCode'))
             ->setPaper('a4', 'portrait')->setOptions(['isRemoteEnabled' => false]);

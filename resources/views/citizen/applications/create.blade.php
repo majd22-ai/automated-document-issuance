@@ -18,6 +18,18 @@
     <p>مقدم الطلب: {{ auth()->user()->name }} — الرقم الوطني: {{ auth()->user()->nationalIdentity() }}</p>
     <form method="POST" action="{{ route('citizen.services.preview', $service) }}">
       @csrf
+      @if(\App\Services\DocumentRenewal::applies($service))
+        <label for="renewal-previous">الوثيقة المطلوب تجديدها</label>
+        <select id="renewal-previous" class="form-control" name="data[previous_document_id]" required>
+          <option value="">اختر الوثيقة</option>
+          @foreach(auth()->user()->documents()->where('document_type_code', $service->document_type)->whereDoesntHave('successor')->get() as $previous)
+            @continue(!app(\App\Services\Requirements\PriorDocumentRequirements::class)->evaluate(auth()->user(), $service, $previous)[1])
+            @php($class = \App\Services\DocumentRenewal::licenseClass($previous))
+            @continue($service->code === 'license-renewal' && !$class)
+            <option value="{{ $previous->id }}">{{ $previous->document_number }} · {{ $previous->expires_at->format('Y-m-d') }}{{ $class ? ' · '.$class : '' }}</option>
+          @endforeach
+        </select>
+      @endif
       @if($service->code === 'license-first-issue')
         @include('components.driving-license-fields')
         @foreach($service->application_fields ?? [] as $field)
