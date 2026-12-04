@@ -10,6 +10,14 @@
       <p><button type="button" class="btn btn-primary" data-open-payment-modal="{{ $application->id }}">تفاصيل الفاتورة والدفع التجريبي</button></p>
     @endif
   @endif
+  @if($application->service_code === 'identity-lost' && $application->charge?->status === 'due')
+    <p>رقم الفاتورة <bdi>{{ $application->charge->invoice_number }}</bdi></p>
+    <button type="button" class="btn btn-primary" data-open-payment-modal="{{ $application->id }}">الدفع بمحفظة جيب أو جوالي</button>
+    <a class="btn btn-outline" href="{{ route('citizen.dashboard', ['tools' => 'citizen-postal', 'invoice' => $application->charge->invoice_number]) }}">مكتب البريد التجريبي</a>
+  @endif
+  @if($application->service_code === 'identity-lost' && $application->issuedDocument)
+    <a class="btn btn-outline" href="{{ route('citizen.documents.show', $application->issuedDocument) }}">عرض البطاقة وحالة التسليم</a>
+  @endif
   @if($application->submitted_at && $application->charge?->status === 'paid')
     <p><a class="btn btn-outline" href="{{ route('citizen.applications.payment-receipt.pdf', $application->id) }}">تحميل سند الدفع التجريبي PDF</a></p>
   @endif

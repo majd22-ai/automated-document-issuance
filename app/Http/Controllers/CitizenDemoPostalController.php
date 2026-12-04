@@ -33,8 +33,9 @@ class CitizenDemoPostalController extends Controller
         );
         $charge = RequestCharge::where('user_id', $request->user()->id)
             ->where('invoice_number', $invoice)
-            ->whereHas('application', fn ($query) => $query->where('service_code', 'identity-first-issue'))->first();
-        if (! $charge || ! IdentityJourney::applies($charge->application)) {
+            ->whereHas('application', fn ($query) => $query->whereIn('service_code', ['identity-first-issue', 'identity-lost']))->first();
+        if (! $charge || (! IdentityJourney::applies($charge->application)
+                && ! \App\Services\LostCardWorkflow::applies($charge->application))) {
             throw ValidationException::withMessages(['invoice' => 'أدخل رقم فاتورة إصدار بطاقة مرتبط بحسابك.']);
         }
         $office = PostalOffice::firstOrCreate(['code' => 'DEMO-ONLINE'], [

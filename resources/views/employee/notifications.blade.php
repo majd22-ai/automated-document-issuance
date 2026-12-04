@@ -18,9 +18,27 @@
         default => $notification->request_id ? 'فتح ملف الطلب' : 'عرض التفاصيل',
     };
 @endphp
-<form method="POST" action="{{ route('employee.notifications.open', $notification->id) }}">@csrf<button class="btn btn-primary" type="submit">{{ $notificationButton }}</button></form>
+@if (isset($notification->data['passport_application_id']))
+    <button type="button" class="btn btn-primary" data-passport-notification="passport-notification-{{ $notification->id }}">عرض ملخص الطلب</button>
+    <dialog id="passport-notification-{{ $notification->id }}" aria-label="ملخص طلب الجواز" style="width:min(30rem,calc(100vw - 2rem));margin:auto;padding:1.5rem">
+        <h2>ملخص طلب الجواز</h2>
+        <p><bdi>{{ $notification->data['request_reference'] ?? '' }}</bdi> · {{ $notification->data['status_label'] ?? '' }}</p>
+        <p>{{ $notification->data['office_name'] ?? '' }}</p>
+        <div class="ops-toolbar">
+            <form method="POST" action="{{ route('employee.notifications.open', $notification->id) }}">@csrf<button class="btn btn-primary">فتح ملف الطلب</button></form>
+            <form method="dialog"><button class="btn btn-outline">إغلاق</button></form>
+        </div>
+    </dialog>
+@else
+    <form method="POST" action="{{ route('employee.notifications.open', $notification->id) }}">@csrf<button class="btn btn-primary" type="submit">{{ $notificationButton }}</button></form>
+@endif
 @if(!$notification->read_at)<form method="POST" action="{{ route('employee.notifications.read', $notification->id) }}">@csrf<button class="btn btn-outline" type="submit">تعليم كمقروء</button></form>@endif</div></article>
 @empty<div class="card ops-card ops-empty"><h2>صندوقك خالٍ من الإشعارات المطابقة</h2><p>ستظهر هنا العمليات الموجهة إلى حسابك أو طلباتك المسندة عند تسجيلها فعليًا.</p></div>@endforelse
 {{ $notifications->links() }}
 </div></section>
+<script>
+    document.querySelectorAll('[data-passport-notification]').forEach(button => {
+        button.addEventListener('click', () => document.getElementById(button.dataset.passportNotification).showModal());
+    });
+</script>
 @endsection

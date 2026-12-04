@@ -13,6 +13,10 @@ class CitizenServiceRequestPolicy
 {
     public function verifyExternal(User $user, CitizenServiceRequest $application): bool
     {
+        if ($application->service_code === 'passport-first-issue' && $application->passportApplication) {
+            return false;
+        }
+
         return $user->canReviewService($application->government_service_id, 'can_verify');
     }
 
@@ -29,6 +33,10 @@ class CitizenServiceRequestPolicy
 
     public function track(User $user, CitizenServiceRequest $application): bool
     {
+        if ($application->service_code === 'passport-first-issue' && $application->passportApplication) {
+            return $user->can('view', $application->passportApplication);
+        }
+
         if (! $user->is_active) {
             return false;
         }
@@ -46,6 +54,10 @@ class CitizenServiceRequestPolicy
 
     public function view(User $user, CitizenServiceRequest $application): bool
     {
+        if ($application->service_code === 'passport-first-issue' && $application->passportApplication) {
+            return $user->is_active && $user->role === 'citizen' && $application->user_id === $user->id;
+        }
+
         return $user->is_active && (($user->role === 'citizen' && $application->user_id === $user->id)
             || ($user->role === 'employee' && in_array((int) $application->government_service_id, app(EmployeeWorkspace::class)->serviceIds($user), true)));
     }
@@ -67,6 +79,10 @@ class CitizenServiceRequestPolicy
 
     public function transition(User $user, CitizenServiceRequest $application, ?ServiceRequestStatus $next = null): bool
     {
+        if ($application->service_code === 'passport-first-issue' && $application->passportApplication) {
+            return false;
+        }
+
         if (in_array($next, [ServiceRequestStatus::Processing, ServiceRequestStatus::Completed], true)) {
             return $this->issueDocument($user, $application) || ($next === ServiceRequestStatus::Completed && $this->deliverDocument($user, $application));
         }
@@ -97,12 +113,20 @@ class CitizenServiceRequestPolicy
 
     public function operate(User $user, CitizenServiceRequest $application): bool
     {
+        if ($application->service_code === 'passport-first-issue' && $application->passportApplication) {
+            return false;
+        }
+
         if (\App\Services\Identity\IdentityJourney::applies($application) && ($user->role !== 'employee' || ! $user->canReviewService($application->government_service_id, 'can_review'))) { return false; }
         return $this->view($user, $application) && in_array($application->status, ['submitted', 'under_review', 'requires_correction', 'accepted', 'approved'], true);
     }
 
     public function issueDocument(User $user, CitizenServiceRequest $application): bool
     {
+        if ($application->service_code === 'passport-first-issue' && $application->passportApplication) {
+            return false;
+        }
+
         return $user->canReviewService($application->government_service_id, 'can_issue') || $this->simulateIdentityVisit($user, $application);
     }
 
@@ -115,6 +139,10 @@ class CitizenServiceRequestPolicy
 
     public function deliverDocument(User $user, CitizenServiceRequest $application): bool
     {
+        if ($application->service_code === 'passport-first-issue' && $application->passportApplication) {
+            return false;
+        }
+
         return $user->canReviewService($application->government_service_id, 'can_deliver');
     }
 

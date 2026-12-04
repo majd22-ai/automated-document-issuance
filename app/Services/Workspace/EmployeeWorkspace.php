@@ -47,6 +47,11 @@ class EmployeeWorkspace
         if ($user->can('manageCitizenActivation', User::class)) {
             $add('activation', 'تفعيل الحسابات', 'employee.accounts.index', 'employee.accounts.*', 'مراجعة الهوية والصور واتخاذ قرار التفعيل.');
         }
+        if (\App\Services\Registration\MockCivilSystems::enabled() && \App\Models\PassportOfficeEmployee::where('user_id', $user->id)
+            ->where('is_active', true)->where(fn ($query) => $query->where('can_review', true)->orWhere('can_approve', true)
+                ->orWhere('can_issue', true)->orWhere('can_deliver', true)->orWhere('can_view_reports', true))->exists()) {
+            $add('passport', 'طلبات الجوازات', 'employee.passport.index', 'employee.passport.*', 'طلبات إصدار الجوازات في مكاتبك المفوضة.');
+        }
         if ($has(['can_review', 'can_approve', 'can_assign'])) {
             $add('review', 'مراجعة الطلبات', 'employee.applications.index', 'employee.applications.*', 'المراجعة والقرار وفق تفويضك لكل خدمة.');
         }

@@ -60,6 +60,11 @@ class GovernmentServiceController extends Controller
 
     public function start(Request $request, GovernmentService $service, ServiceEligibility $eligibility): Response|\Illuminate\Http\RedirectResponse
     {
+        if ($service->code === 'passport-first-issue' && MockCivilSystems::enabled()) {
+            abort_unless($service->is_active, 404);
+
+            return redirect()->route('citizen.passport.create');
+        }
         if ($service->code === 'identity-lost' && \App\Services\LostCardWorkflow::enabled()) {
             return redirect()->route('citizen.lost-cards.index');
         }

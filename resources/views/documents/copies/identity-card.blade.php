@@ -24,7 +24,7 @@
 <body>
     <main class="sheet">
         <article class="card">
-            <header><h1>بطاقة شخصية تجريبية</h1><span>منصة الإصدار الآلي للوثائق</span></header>
+            <header><h1>{{ ($document->holder_snapshot['replacement'] ?? false) ? 'بطاقة شخصية بدل فاقد – تجريبية' : 'بطاقة شخصية تجريبية' }}</h1><span>منصة الإصدار الآلي للوثائق</span></header>
             <section>
                 <dl>
                     <dt>الاسم</dt><dd>{{ $document->holder_snapshot['name'] }}</dd>
@@ -34,7 +34,7 @@
                         <dt>تاريخ الانتهاء</dt><dd><bdi>{{ $document->expires_at->format('Y-m-d') }}</bdi></dd>
                     @endif
                 </dl>
-                <img src="{{ $identityPhoto }}" alt="صورة صاحب البطاقة المحفوظة وقت الإصدار">
+                @if ($identityPhoto)<img src="{{ $identityPhoto }}" alt="صورة صاحب البطاقة المحفوظة وقت الإصدار">@endif
             </section>
             <footer>نموذج أكاديمي تجريبي · غير صالح لإثبات الهوية</footer>
         </article>

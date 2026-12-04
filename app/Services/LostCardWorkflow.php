@@ -17,6 +17,52 @@ class LostCardWorkflow
 {
     public const SERVICE = 'identity-lost';
 
+    public const CENTER = 'مركز الأحوال المدنية – صنعاء (تجريبي)';
+
+    public const ISSUANCE_RULES = [
+        'enabled' => true, 'source_reference' => 'سياسة بدل الفاقد للمحاكاة الأكاديمية',
+        'expiry' => ['required' => false], 'number_prefix' => 'SIM-IDR', 'include_year' => true,
+        'electronic_copy' => 'internal_html', 'citizen_download' => true,
+        'delivery' => ['methods' => ['pickup'], 'centers' => [self::CENTER]],
+        'completion_stage' => 'delivery',
+    ];
+
+    public static function applies(CitizenServiceRequest $request): bool
+    {
+        return $request->service_code === self::SERVICE && self::enabled();
+    }
+
+    public function previousCard(CitizenServiceRequest $request, User $citizen, bool $invalidate = false): \App\Models\CitizenDocument
+    {
+        $case = LostCardCase::where('application_id', $request->id)->where('user_id', $citizen->id)->lockForUpdate()->first();
+        $person = $case && $case->ready() ? DB::table('mock_civil_persons')->where('national_id', $case->national_id)
+            ->when($citizen->mock_person_id, fn ($query) => $query->where('id', $citizen->mock_person_id))->first() : null;
+        if (! $person || Str::squish($person->name) !== Str::squish($case->holder_name)
+            || Str::squish($citizen->name) !== Str::squish($case->holder_name)
+            || ($citizen->nationalIdentity() && $citizen->nationalIdentity() !== $case->national_id)) {
+            throw ValidationException::withMessages(['identity' => 'يلزم بلاغ مرتبط ومطابقة هوية صاحب الطلب مع السجل المدني التجريبي.']);
+        }
+        $old = $citizen->documents()->where('document_type_code', 'identity')->where('document_number', $case->card_number)->lockForUpdate()->first();
+        $mock = DB::table('mock_identity_cards')->where('person_id', $person->id)->where('number', $case->card_number)->lockForUpdate()->first();
+        if ($invalidate && ! $old && $mock?->status === 'active') {
+            $old = $citizen->documents()->create([
+                'document_type' => 'بطاقة شخصية', 'document_type_code' => 'identity',
+                'document_number' => $case->card_number, 'status' => 'active', 'issued_at' => $case->previous_issued_on,
+            ]);
+        }
+        if (! $old || $old->successor()->exists() || ! in_array($old->status, $invalidate ? ['active', 'lost'] : ['lost'], true)) {
+            throw ValidationException::withMessages(['document' => 'تعذر مطابقة البطاقة المفقودة أو سبق استبدالها.']);
+        }
+        if ($invalidate) {
+            $old->forceFill(['status' => 'lost', 'workflow_version' => $old->workflow_version + 1])->save();
+            if ($mock) {
+                DB::table('mock_identity_cards')->where('id', $mock->id)->update(['status' => 'lost']);
+            }
+        }
+
+        return $old;
+    }
+
     public const EDITABLE_FIELDS = [
         'given_name' => 'اسم الفرد', 'father_name' => 'اسم الأب', 'grandfather_name' => 'اسم الجد', 'family_name' => 'اللقب',
         'issuing_governorate' => 'محافظة الإصدار', 'issuing_center' => 'مركز الإصدار', 'previous_issued_on' => 'تاريخ الإصدار السابق',

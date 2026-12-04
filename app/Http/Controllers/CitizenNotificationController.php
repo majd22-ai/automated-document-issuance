@@ -61,6 +61,19 @@ class CitizenNotificationController extends Controller
     public function open(Request $request, string $id)
     {
         $notification = $request->user()->notifications()->findOrFail($id);
+        if (isset($notification->data['passport_application_id'])) {
+            $passport = \App\Models\PassportApplication::findOrFail($notification->data['passport_application_id']);
+            Gate::authorize('view', $passport);
+            $notification->markAsRead();
+
+            $parameters = ['passport' => $passport];
+            if (($notification->data['kind'] ?? null) === 'passport_invoice'
+                && $passport->statusEnum() === \App\Enums\PassportApplicationStatus::AwaitingPayment) {
+                $parameters['invoice'] = 1;
+            }
+
+            return redirect()->route('citizen.passport.show', $parameters);
+        }
         if (($notification->data['kind'] ?? null) === 'lost_card_ready') {
             $case = \App\Models\LostCardCase::where('user_id', $request->user()->id)->findOrFail($notification->data['lost_card_case_id'] ?? 0);
             $notification->markAsRead();

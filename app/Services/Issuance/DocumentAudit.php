@@ -13,7 +13,7 @@ class DocumentAudit
 {
     public function hash(string $action, array $data): string
     {
-        return hash('sha256', json_encode([$action, array_intersect_key($data, array_flip(['previous_document_id', 'method', 'center', 'address', 'status', 'reason', 'proof_reference']))], JSON_THROW_ON_ERROR));
+        return hash('sha256', json_encode([$action, array_intersect_key($data, array_flip(['previous_document_id', 'method', 'center', 'address', 'status', 'reason', 'proof_reference', 'recipient_name']))], JSON_THROW_ON_ERROR));
     }
 
     public function replay(CitizenDocument $document, User $actor, string $action, array $data): bool

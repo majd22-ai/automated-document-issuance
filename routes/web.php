@@ -559,3 +559,30 @@ foreach (['admin', 'employee'] as $staffRole) {
 }
 
 // نهاية الملف — لا تضف وسم إغلاق PHP
+
+Route::middleware(['auth', 'role:admin'])->prefix('admin/passport')->name('admin.passport.')
+    ->controller(\App\Http\Controllers\PassportAdminController::class)->group(function () {
+        Route::get('/manage', 'index')->name('manage');
+        Route::post('/manage', 'store')->name('manage.store');
+    });
+
+foreach (['citizen', 'employee', 'admin'] as $passportRole) {
+    Route::middleware(['auth', 'role:'.$passportRole])->prefix($passportRole.'/passport')->name($passportRole.'.passport.')
+        ->controller(\App\Http\Controllers\PassportApplicationController::class)->group(function () use ($passportRole) {
+            if ($passportRole === 'citizen') {
+                Route::get('/', 'create')->name('create');
+                Route::post('/lookup', 'lookup')->middleware('throttle:20,1')->name('lookup');
+                Route::post('/', 'submit')->name('submit');
+                Route::post('/{passport}/correct', 'correct')->name('correct');
+            } else {
+                Route::get('/', 'index')->name('index');
+                if ($passportRole === 'employee') {
+                    Route::post('/{passport}/action', 'action')->name('action');
+                }
+            }
+            Route::get('/{passport}', 'show')->name('show');
+            Route::get('/{passport}/files/{file}', 'file')->name('file');
+            Route::get('/{passport}/preview', 'preview')->name('preview');
+            Route::get('/{passport}/verify/{token}', 'verifyDocument')->where('token', '[a-f0-9]{64}')->name('verify');
+        });
+}

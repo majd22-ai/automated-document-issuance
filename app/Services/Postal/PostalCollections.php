@@ -36,10 +36,11 @@ class PostalCollections
                 GovernmentService::whereKey($request->government_service_id)->lockForUpdate()->firstOrFail();
                 $request = CitizenServiceRequest::whereKey($request->id)->lockForUpdate()->firstOrFail();
                 $charge = RequestCharge::whereKey($charge->id)->lockForUpdate()->firstOrFail();
+                $replacement = \App\Services\LostCardWorkflow::applies($request);
                 if ($payer) {
                     abort_unless($owner->is($payer) && $owner->is_active && $owner->role === 'citizen'
-                        && $request->service_code === 'identity-first-issue', 403);
-                    if (app(IdentityJourney::class)->paid($request) && $charge->postalCollection) {
+                        && ($request->service_code === 'identity-first-issue' || $replacement), 403);
+                    if (($replacement ? $charge->status === 'paid' : app(IdentityJourney::class)->paid($request)) && $charge->postalCollection) {
                         return $charge->postalCollection;
                     }
                 }
@@ -58,7 +59,8 @@ class PostalCollections
 
                     return $existing;
                 }
-                if (! IdentityJourney::applies($request) || $request->status !== 'accepted' || ! $charge->invoice_number
+                $payable = $replacement ? $request->status === 'approved' : IdentityJourney::applies($request) && $request->status === 'accepted';
+                if (! $payable || ! $charge->invoice_number
                     || $charge->status !== 'due' || $charge->amount === '0.00' || $charge->amount !== $request->service_fee
                     || $charge->currency !== $request->service_currency || $charge->user_id !== $request->user_id
                     || $charge->government_service_id !== $request->government_service_id
@@ -75,7 +77,8 @@ class PostalCollections
                 $journey = app(IdentityJourney::class);
                 $appointment = $request->appointments()->whereIn('status', ['booked', 'confirmed'])->with('slot')->latest('id')->first()?->slot;
                 $body = 'تم تأكيد سداد الفاتورة '.$charge->invoice_number.' بقيمة '.$charge->amount.' '.$charge->currency.'، السند '.$receipt->receipt_reference
-                    .($appointment ? '. موعد حضورك '.$appointment->starts_at->setTimezone(config('operations.timezone'))->format('Y-m-d H:i').' في '.$appointment->center.'.' : '. سيحدد الموظف موعد حضورك.');
+                    .($replacement ? '. سيصلك إشعار عند تجهيز البطاقة للاستلام الشخصي.'
+                        : ($appointment ? '. موعد حضورك '.$appointment->starts_at->setTimezone(config('operations.timezone'))->format('Y-m-d H:i').' في '.$appointment->center.'.' : '. سيحدد الموظف موعد حضورك.'));
                 $firstIssue = $request->service_code === 'identity-first-issue';
                 $citizenBody = $firstIssue
                     ? 'تم دفع رسوم خدمة إصدار بطاقتك الشخصية. يرجى الحضور إلى مصلحة الأحوال المدنية لاستكمال الإجراءات التي تتطلب حضورك. اضغط «فتح التفاصيل» لعرض الموعد وتعليمات الزيارة.'

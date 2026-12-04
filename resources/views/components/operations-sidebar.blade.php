@@ -21,6 +21,9 @@
     ));
   }
   if (\App\Models\NeighborhoodOfficial::residenceOnly($operator)) $navigation = array_values(array_filter($navigation, fn ($item) => in_array($item[1], ['employee.dashboard','employee.notifications.index','employee.neighborhood-attestations.index'], true)));
+  if ($adminWorkspace && \App\Services\Registration\MockCivilSystems::enabled()) {
+    $navigation[] = ['طلبات الجوازات', 'admin.passport.index', 'admin.passport.*'];
+  }
 @endphp
 <aside class="ops-sidebar" aria-label="التنقل داخل مساحة العمل">
   <div class="ops-sidebar-identity"><span class="ops-role">{{ $adminWorkspace ? 'الإدارة والرقابة' : 'الموظف المختص' }}</span><strong>{{ $operator->name }}</strong><small>اختر القسم للوصول إلى إجراءاته</small></div>

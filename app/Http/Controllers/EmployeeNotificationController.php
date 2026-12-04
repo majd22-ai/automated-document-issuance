@@ -29,6 +29,13 @@ class EmployeeNotificationController extends Controller
     {
         $notification = $request->user()->notifications()->findOrFail($id);
         $kind = $notification->data['kind'] ?? null;
+        if (isset($notification->data['passport_application_id'])) {
+            $passport = \App\Models\PassportApplication::findOrFail($notification->data['passport_application_id']);
+            Gate::authorize('view', $passport);
+            $notification->markAsRead();
+
+            return redirect()->route('employee.passport.show', $passport);
+        }
         if ($kind === 'lost_card_report') {
             abort_unless(app(\App\Services\LostCardWorkflow::class)->canOperate($request->user()), 403);
             $case = \App\Models\LostCardCase::findOrFail($notification->data['lost_card_case_id'] ?? 0);

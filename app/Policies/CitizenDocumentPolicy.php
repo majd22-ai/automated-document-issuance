@@ -9,6 +9,9 @@ class CitizenDocumentPolicy
 {
     public function view(User $user, CitizenDocument $document): bool
     {
+        if ($document->document_type_code === 'passport' && $document->application?->passportApplication) {
+            return $user->can('view', $document->application->passportApplication);
+        }
         return $user->is_active && (($user->role === 'citizen' && $document->user_id === $user->id)
             || $user->canReviewService($document->government_service_id, 'can_issue') || $user->canReviewService($document->government_service_id, 'can_deliver'));
     }
@@ -20,16 +23,25 @@ class CitizenDocumentPolicy
 
     public function regenerate(User $user, CitizenDocument $document): bool
     {
+        if ($document->document_type_code === 'passport' && $document->application?->passportApplication) {
+            return false;
+        }
         return $this->view($user, $document) && $user->canReviewService($document->government_service_id, 'can_issue');
     }
 
     public function chooseDelivery(User $user, CitizenDocument $document): bool
     {
+        if ($document->document_type_code === 'passport' && $document->application?->passportApplication) {
+            return false;
+        }
         return $this->view($user, $document) && ($user->role === 'citizen' || $user->canReviewService($document->government_service_id, 'can_deliver'));
     }
 
     public function updateDelivery(User $user, CitizenDocument $document): bool
     {
+        if ($document->document_type_code === 'passport' && $document->application?->passportApplication) {
+            return false;
+        }
         return $this->view($user, $document) && $user->canReviewService($document->government_service_id,'can_deliver');
     }
 }

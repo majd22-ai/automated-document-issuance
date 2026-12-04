@@ -41,7 +41,8 @@ class IssueDocuments
                 }
                 app(ReviewActions::class)->assertCurrent($request, $data);
                 app(ApprovalReadiness::class)->check($request);
-                $rules = app(IssuanceRules::class)->get($service->issuance_rules);
+                $replacement = \App\Services\LostCardWorkflow::applies($request);
+                $rules = app(IssuanceRules::class)->get($replacement ? \App\Services\LostCardWorkflow::ISSUANCE_RULES : $service->issuance_rules);
                 $holder = ['name' => $owner->name];
                 if (\App\Services\Identity\IdentityJourney::applies($request)) {
                     $rules['completion_stage'] = 'delivery';
@@ -50,7 +51,16 @@ class IssueDocuments
                     $holder['identity_card_photo'] = ['attachment_id' => $photo->id, 'sha256' => $photo->sha256];
                 }
                 $previous = null;
-                if ($service->operation === 'renewal') {
+                if ($replacement) {
+                    $charge = $request->charge()->first();
+                    $payment = collect(app(\App\Services\Operations\RequestPrerequisites::class)->checks($service, $request, ServiceRequestStatus::Processing))
+                        ->firstWhere('code', 'payment');
+                    if (! $charge || $charge->status !== 'paid' || $payment?->state !== RequirementState::Met) {
+                        throw ValidationException::withMessages(['charge' => 'يلزم سداد فاتورة بدل الفاقد قبل الإصدار.']);
+                    }
+                    $previous = app(\App\Services\LostCardWorkflow::class)->previousCard($request, $owner);
+                    $holder['replacement'] = true;
+                } elseif ($service->operation === 'renewal') {
                     if ($request->identityCardForm?->isRenewal() && (int) ($data['previous_document_id'] ?? 0) !== (int) data_get($request->identityCardForm->data, 'previous_document_id')) {
                         throw ValidationException::withMessages(['previous_document_id' => 'يجب إصدار التجديد للبطاقة السابقة المحددة في الطلب نفسه.']);
                     }
@@ -86,7 +96,8 @@ class IssueDocuments
                     'issued_by' => $actor->id, 'issued_recorded_at' => now(), 'issuance_rules' => $rules, 'holder_snapshot' => $holder, 'workflow_version' => 0,
                 ]);
                 $document->save();
-                (new DocumentDelivery)->forceFill(['citizen_document_id' => $document->id, 'status' => 'awaiting_choice'])->save();
+                (new DocumentDelivery)->forceFill(['citizen_document_id' => $document->id, 'status' => $replacement ? 'ready' : 'awaiting_choice']
+                    + ($replacement ? ['method' => 'pickup', 'center' => \App\Services\LostCardWorkflow::CENTER] : []))->save();
                 if ($rules['electronic_copy'] !== 'none') {
                     try {
                         $copy = $this->copies->generate($document, $actor);
@@ -105,7 +116,9 @@ class IssueDocuments
                 }
                 $this->audit->record($document, $actor, 'issued', $data, from: null, to: 'active', details: ['request_id' => $request->id, 'rules_version' => $service->rules_version, 'previous_document_id' => $previous?->id]);
                 $request = $request->transitionTo(ServiceRequestStatus::Processing, $actor);
-                if ($previous) {
+                if ($replacement) {
+                    $this->audit->record($previous, $actor, 'replaced', from: 'lost', to: 'lost', details: ['successor_id' => $document->id]);
+                } elseif ($previous) {
                     $from = $previous->status;
                     $previous->forceFill(['status' => 'superseded', 'workflow_version' => $previous->workflow_version + 1])->save();
                     $this->audit->record($previous, $actor, 'renewed', from: $from, to: 'superseded', details: ['successor_id' => $document->id]);

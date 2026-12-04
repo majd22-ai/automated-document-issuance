@@ -66,6 +66,9 @@ class CitizenDocument extends Model
 
     public function validityLabel(): string
     {
+        if ($this->status === 'lost') {
+            return 'مفقودة وغير صالحة';
+        }
         if ($this->status === 'superseded') {
             return 'مستبدلة بوثيقة مجددة';
         }

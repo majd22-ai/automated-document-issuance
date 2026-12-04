@@ -19,6 +19,10 @@ class MockWalletPaymentController extends Controller
     public function details(Request $request, CitizenServiceRequest $application): JsonResponse
     {
         abort_unless($request->user()->is_active && ($request->user()->id === $application->user_id || $request->user()->role === 'admin' || $request->user()->role === 'employee'), 403);
+        $passport = $application->service_code === 'passport-first-issue' ? $application->passportApplication : null;
+        if ($passport) {
+            Gate::authorize('view', $passport);
+        }
 
         $charge = $application->charge()->first();
         $successfulPayment = MockWalletPayment::where('citizen_service_request_id', $application->id)
@@ -30,7 +34,8 @@ class MockWalletPaymentController extends Controller
         $paymentNumber = $charge?->invoice_number ?? ('PAY-' . str_pad((string) $application->id, 8, '0', STR_PAD_LEFT));
 
         // رقم الهاتف المسجل لصاحب الطلب
-        $registeredPhone = $application->request_data['phone']
+        $registeredPhone = $passport?->phone
+            ?? $application->request_data['phone']
             ?? $application->identityCardForm?->data['phone']
             ?? $application->citizen?->phone
             ?? $request->user()->phone;
@@ -65,10 +70,19 @@ class MockWalletPaymentController extends Controller
             ]
         ] : null;
 
+        if ($passport?->paid_at && $visit = $passport->activeAppointment) {
+            $appointmentDetails = [
+                'date_time' => $visit->appointment_date->format('Y-m-d').' '.$visit->start_time,
+                'center' => $passport->office->name,
+                'instructions' => ['أحضر أصول الوثائق إلى مكتب الجوازات في الموعد المحدد.'],
+            ];
+        }
+
         return response()->json([
             'request_id' => $application->id,
             'reference' => $application->reference,
             'service_name' => $application->service?->name ?? 'خدمة إصدار رسمي',
+            'service_type' => $passport ? 'passport_issuance' : null,
             'citizen_name' => $subscriberName,
             'subscriber_name' => $subscriberName,
             'applicant_phone' => $registeredPhone,

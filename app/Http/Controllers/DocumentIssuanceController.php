@@ -32,6 +32,7 @@ class DocumentIssuanceController extends Controller
     {
         $filters = $request->validate(['search' => ['nullable', 'string', 'max:100'], 'page' => ['sometimes', 'integer', 'min:1']]);
         $applications = CitizenServiceRequest::with(['citizen', 'service', 'issuedDocument'])->whereIn('government_service_id', $this->serviceIds($request, ['can_issue']))
+            ->whereDoesntHave('passportApplication')
             ->whereIn('status', ['approved', 'processing', 'completed'])->when($filters['search'] ?? null, fn ($q, $term) => $q->where('reference', $term))->latest('id')->paginate(15)->withQueryString();
 
         return response()->view('employee.issuance.index', compact('applications'))->header('Cache-Control', 'no-store, private');
@@ -93,8 +94,9 @@ class DocumentIssuanceController extends Controller
     {
         $document = $request->user()->documents()->findOrFail($id);
         Gate::authorize('view', $document);
-        abort_unless($document->document_type_code === 'identity' && $document->application?->service_code === 'identity-first-issue'
-            && isset($document->holder_snapshot['identity_card_photo']), 404);
+        abort_unless($document->document_type_code === 'identity' && $document->status === 'active'
+            && (($document->application?->service_code === 'identity-first-issue' && isset($document->holder_snapshot['identity_card_photo']))
+                || ($document->application?->service_code === 'identity-lost' && ($document->holder_snapshot['replacement'] ?? false))), 404);
         $html = $document->copies()->latest('id')->first()?->contents();
         abort_if($html === null, 409, 'نسخة البطاقة غير متوفرة أو تالفة.');
         $bytes = app('dompdf.wrapper')->setOption(['isRemoteEnabled' => false, 'defaultFont' => 'DejaVu Sans'])

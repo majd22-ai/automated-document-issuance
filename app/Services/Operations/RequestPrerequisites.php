@@ -76,11 +76,15 @@ class RequestPrerequisites
             $checks[] = new RequirementResult('appointment', 'موعد الخدمة', $met ? State::Met : State::Unmet, $met ? 'الموعد يستوفي حالة الخدمة المسجلة.' : 'يلزم موعد بالحالة المعتمدة قبل مرحلة '.$rule['stage'].'.', 'citizen', $due);
         }
         $amount = $request ? $request->service_fee : $service->fee;
-        $required = $rules['payment']['required'] ?? ($amount !== null && RequestCharges::money($amount) !== '0.00');
+        $replacement = $request && \App\Services\LostCardWorkflow::applies($request);
+        $required = $replacement || ($rules['payment']['required'] ?? ($amount !== null && RequestCharges::money($amount) !== '0.00'));
         if ($required) {
             $due = $request?->service_code === 'license-first-issue' && $target === ServiceRequestStatus::Accepted
                 ? false
                 : $this->due($rules['payment']['stage'] ?? 'processing', $request, $target);
+            if ($replacement && ! in_array($request->status, ['approved', 'processing', 'completed'], true)) {
+                $due = false;
+            }
             $charge = $request?->charge;
             $receipt = $charge?->payment;
             $walletReceipt = $charge?->mockWalletPayments()->where('status', \App\Services\Payment\MockPaymentGateway::STATUS_SUCCESS)->latest('id')->first();
@@ -90,7 +94,9 @@ class RequestPrerequisites
             $walletPaid = $walletReceipt && $walletReceipt->amount === $charge?->amount && $walletReceipt->currency === $charge?->currency
                 && $walletReceipt->user_id === $request->user_id && $walletReceipt->citizen_service_request_id === $request->id
                 && ($walletReceipt->gateway_response['verified'] ?? false) === true && $walletReceipt->paid_at?->lte(now());
-            $paid = $charge && $charge->status === 'paid' && ($manualPaid || $walletPaid);
+            $postal = $replacement ? $charge?->postalCollection : null;
+            $postalPaid = $postal && $postal->amount === $charge->amount && $postal->currency === $charge->currency;
+            $paid = $charge && $charge->status === 'paid' && ($replacement ? ($postalPaid || $walletPaid) : ($manualPaid || $walletPaid));
             $met = ($zero || $paid) && $charge->user_id === $request->user_id && $charge->government_service_id === $service->id && $charge->amount === $request->service_fee && $charge->currency === $request->service_currency;
             $checks[] = new RequirementResult('payment', 'سداد رسوم الطلب', $met ? State::Met : ($amount === null ? State::Unverifiable : State::Unmet), $met ? 'تم استيفاء السداد أو الرسوم الصفرية المسجلة.' : 'السداد غير مكتمل أو بيانات الرسوم غير متوفرة؛ راجع تفاصيل رسوم الطلب.', 'staff', $due);
         }

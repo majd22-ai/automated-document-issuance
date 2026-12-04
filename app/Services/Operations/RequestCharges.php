@@ -32,6 +32,8 @@ class RequestCharges
             GovernmentService::whereKey($application->government_service_id)->lockForUpdate()->firstOrFail();
             $application = CitizenServiceRequest::whereKey($application->id)->lockForUpdate()->firstOrFail();
             $journey = \App\Services\Identity\IdentityJourney::applies($application);
+            $replacement = \App\Services\LostCardWorkflow::applies($application);
+            if ($replacement && ! in_array($application->status, ['approved', 'processing', 'completed'], true)) { return null; }
             if ($journey && ! in_array($application->status, ['accepted', 'approved', 'processing', 'completed'], true)) { return null; }
             if ($application->service_code === 'license-first-issue' && ! in_array($application->status, ['accepted', 'approved', 'processing'], true)) { return null; }
             $existing = $application->charge()->first();
@@ -46,7 +48,7 @@ class RequestCharges
                 throw ValidationException::withMessages(['charge' => 'بيانات رسم الطلب التاريخية غير مكتملة؛ لا يمكن افتراض رسوم.']);
             }
             $charge = (new RequestCharge)->forceFill(['user_id' => $application->user_id, 'government_service_id' => $application->government_service_id, 'citizen_service_request_id' => $application->id, 'amount' => $amount, 'currency' => $application->service_currency, 'status' => $amount === '0.00' ? 'not_required' : 'due', 'source_reference' => $application->service_snapshot['source_reference'] ?? null]);
-            if ($journey) {
+            if ($journey || $replacement) {
                 $invoice = 'INV-'.\Illuminate\Support\Str::ulid();
                 if ($application->service_code === 'identity-first-issue') {
                     do {
@@ -68,6 +70,9 @@ class RequestCharges
     {
         try {
             return $this->locks->run($actor, $application, 'recordOperations', function ($actor, $owner, $service, $request) use ($data) {
+                if (\App\Services\LostCardWorkflow::applies($request)) {
+                    throw ValidationException::withMessages(['charge' => 'سدد فاتورة بدل الفاقد عبر البريد التجريبي أو المحفظة.']);
+                }
                 if (\App\Services\Identity\IdentityJourney::applies($request)) { throw ValidationException::withMessages(['charge' => 'سداد رحلة الهوية الجديدة من بوابة البريد فقط.']); }
                 if ($request->service_code === 'license-first-issue' && ! $actor->canReviewService($service->id, 'can_manage_finance')) { abort(403); }
                 if ($request->service_code === 'license-first-issue' && ! app(RequestPrerequisites::class)->paymentAvailable($request)) {

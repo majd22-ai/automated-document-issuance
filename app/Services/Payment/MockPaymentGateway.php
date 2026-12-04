@@ -100,7 +100,8 @@ class MockPaymentGateway
         $transactionReference = $prefix . '-' . date('Ymd') . '-' . strtoupper(Str::random(8));
 
         // رقم الهاتف المسجل لصاحب الطلب
-        $registeredPhone = $request->request_data['phone']
+        $registeredPhone = ($request->service_code === 'passport-first-issue' ? $request->passportApplication?->phone : null)
+            ?? $request->request_data['phone']
             ?? $request->identityCardForm?->data['phone']
             ?? $request->citizen?->phone
             ?? $user->phone;
@@ -179,7 +180,8 @@ class MockPaymentGateway
         }
 
         // 1. التحقق من مطابقة رقم الهاتف لرقم هاتف صاحب الطلب المسجل
-        $registeredPhone = $request->request_data['phone']
+        $registeredPhone = ($request->service_code === 'passport-first-issue' ? $request->passportApplication?->phone : null)
+            ?? $request->request_data['phone']
             ?? $request->identityCardForm?->data['phone']
             ?? $request->citizen?->phone
             ?? $request->user?->phone;
@@ -277,6 +279,19 @@ class MockPaymentGateway
 
         // تنفيذ الدفع الناجح ذرياً (Atomic Transaction)
         return DB::transaction(function () use ($payment, $charge, $request, $phone, $idempotencyKey) {
+            $replacement = \App\Services\LostCardWorkflow::applies($request);
+            if ($replacement) {
+                $request = CitizenServiceRequest::whereKey($request->id)->lockForUpdate()->firstOrFail();
+                $charge = RequestCharge::whereKey($charge->id)->lockForUpdate()->firstOrFail();
+                if ($request->status !== 'approved' || $charge->status !== 'due') {
+                    throw ValidationException::withMessages(['charge' => 'الفاتورة غير مستحقة أو سبق سدادها.']);
+                }
+            }
+            $passport = $request->service_code === 'passport-first-issue'
+                ? $request->passportApplication()->lockForUpdate()->first() : null;
+            if ($passport && $passport->statusEnum() !== \App\Enums\PassportApplicationStatus::AwaitingPayment) {
+                throw ValidationException::withMessages(['charge' => 'تمت معالجة فاتورة الجواز مسبقًا.']);
+            }
             $paidAt = now();
             $payment->update([
                 'status' => self::STATUS_SUCCESS,
@@ -298,6 +313,18 @@ class MockPaymentGateway
             ])->save();
 
             // جدولة موعد الحضور لمصلحة الأحوال المدنية تلقائياً إن لم يكن هناك موعد سابق
+            if ($passport) {
+                app(\App\Services\Passport\PassportWorkflow::class)->confirmPayment($passport);
+
+                return ['status' => self::STATUS_SUCCESS, 'message' => 'تم سداد رسوم الجواز وتأكيد الموعد.', 'payment' => $payment];
+            }
+            if ($replacement) {
+                app(\App\Services\Identity\IdentityJourney::class)->notify($request->citizen, $request, 'wallet:'.$payment->id,
+                    'تم سداد رسوم بدل الفاقد', 'تم السداد بنجاح. سيصلك إشعار عند تجهيز البطاقة للاستلام.');
+
+                return ['status' => self::STATUS_SUCCESS, 'message' => 'تم سداد رسوم بدل الفاقد.', 'payment' => $payment];
+            }
+
             $appointment = $request->appointments()->whereIn('status', ['booked', 'confirmed'])->with('slot')->latest('id')->first();
             if (!$appointment) {
                 $start = now()->addDays(3)->setTime(9, 30, 0);
@@ -360,6 +387,12 @@ class MockPaymentGateway
 
     private function assertWalletAvailable(CitizenServiceRequest $request): void
     {
+        if (\App\Services\LostCardWorkflow::applies($request) && ! $request->charge()->exists()) {
+            throw ValidationException::withMessages(['charge' => 'تتاح الفاتورة بعد اعتماد طلب بدل الفاقد.']);
+        }
+        if ($request->service_code === 'passport-first-issue' && $request->passportApplication && ! $request->charge) {
+            throw ValidationException::withMessages(['charge' => 'تتاح فاتورة الجواز بعد الموافقة على الطلب وحجز الموعد.']);
+        }
         if ($request->service_code === 'identity-first-issue' && \App\Services\Identity\IdentityJourney::applies($request)) {
             throw ValidationException::withMessages(['charge' => 'تُسدّد رسوم إصدار البطاقة لأول مرة برقم الفاتورة في مكتب البريد التجريبي.']);
         }

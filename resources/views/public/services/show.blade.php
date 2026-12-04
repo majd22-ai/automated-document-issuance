@@ -49,6 +49,8 @@
           <p>أكمل الاستمارة خطوة بخطوة، واحفظها كمسودة للعودة إليها لاحقًا.</p>
           <a class="btn btn-primary" href="{{ route('citizen.identity-card.index') }}">بدء الطلب أو استكمال مسودتي</a>
           <small>حفظ المسودة لا يعني قبول الطلب؛ تُراجع الشروط قبل الإرسال.</small>
+        @elseif($service->code === 'passport-first-issue' && $service->is_active && $service->rules_approved && \App\Services\Registration\MockCivilSystems::enabled())
+          <a class="btn btn-primary" href="{{ route('citizen.passport.create') }}">بدء طلب إصدار الجواز</a>
         @elseif($service->code === 'identity-renewal' && $service->is_active && $service->rules_approved)
           <p>اختر بطاقتك السابقة وحدّث العنوان وارفع الصورة الحديثة وصورة البطاقة. لا يُطلب شاهدان أو مصادقة عاقل للتجديد العادي.</p>
           <a class="btn btn-primary" href="{{ route('citizen.identity-renewal.start') }}">بدء التجديد أو استكمال مسودتي</a>

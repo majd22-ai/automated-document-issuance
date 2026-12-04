@@ -71,6 +71,10 @@ class CitizenUpdates
         if ($kind === 'issued') {
             $title = 'صدرت وثيقتك داخل المنصة';
             $body = 'أنشئ سجل الوثيقة. راجع تفاصيلها وطريقة استلامها؛ لا يمثل ذلك اعتمادًا حكوميًا.';
+            if ($document->holder_snapshot['replacement'] ?? false) {
+                $title = 'بطاقة بدل الفاقد جاهزة للتسليم';
+                $body = 'احضر شخصيًا للاستلام من '.\App\Services\LostCardWorkflow::CENTER.'.';
+            }
             if ($document->application?->service_code === 'identity-first-issue' && isset($document->holder_snapshot['identity_card_photo'])) {
                 $kind = 'identity_first_issue_issued';
                 $title = 'تم إصدار بطاقتك بنجاح';
@@ -83,6 +87,10 @@ class CitizenUpdates
                 return;
             } $title = $titles[$kind];
             $body = 'راجع تفاصيل الوثيقة وتعليمات الاستلام. التوصيل مسجل داخليًا في المنصة.';
+            if ($kind === 'delivery_delivered' && ($document->holder_snapshot['replacement'] ?? false)) {
+                $title = 'تم تسليم بطاقة بدل الفاقد';
+                $body = 'سُجل استلامك للبطاقة من مركز الأحوال المدنية في صنعاء.';
+            }
             if ($kind === 'delivery_delivered' && $document->application?->service_code === 'identity-first-issue') {
                 $title = 'تم إصدار وتسليم بطاقتك بنجاح';
                 $body = 'تم توثيق استلام بطاقتك الشخصية في المنصة. يمكنك مراجعة تفاصيل الوثيقة من حسابك.';

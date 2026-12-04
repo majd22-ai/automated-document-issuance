@@ -79,6 +79,9 @@ class ServiceRequestSubmission
                 $citizen = User::whereKey($actor->id)->lockForUpdate()->firstOrFail();
                 Gate::forUser($citizen)->authorize('create', CitizenServiceRequest::class);
                 $service = GovernmentService::whereKey($service->id)->lockForUpdate()->firstOrFail();
+                if ($service->code === 'passport-first-issue' && \App\Services\Registration\MockCivilSystems::enabled()) {
+                    throw ValidationException::withMessages(['service' => 'استخدم استمارة إصدار جواز السفر المخصصة.']);
+                }
                 $existing = $citizen->serviceRequests()->where('submission_token', $token)->first();
                 if ($existing) {
                     abort_unless($existing->government_service_id === $service->id, 404);

@@ -33,10 +33,13 @@ class PassportCivilLookupService
     {
         $nationalId = trim($nationalId);
         $accountNationalId = $citizen->nationalIdentity();
+        if (! $citizen->mock_person_id && (! $accountNationalId || $accountNationalId !== $nationalId)) {
+            throw ValidationException::withMessages(['national_id' => 'يلزم أن يطابق الرقم الوطني حساب المواطن.']);
+        }
 
         if ($citizen->mock_person_id) {
             $accountPerson = DB::table('mock_civil_persons')->where('id', $citizen->mock_person_id)->first();
-            if ($accountPerson && $accountPerson->national_id !== $nationalId) {
+            if (! $accountPerson || $accountPerson->national_id !== $nationalId) {
                 throw ValidationException::withMessages([
                     'national_id' => 'الرقم الوطني المُدخل لا يطابق السجل المدني المرتبط بحسابك. في طلب البالغ (لنفسي) يجب التقديم برقم بطاقتك الشخصية.',
                 ]);
@@ -53,6 +56,9 @@ class PassportCivilLookupService
                 'national_id' => 'لم يتم العثور على سجل مطابق لهذا الرقم الوطني في السجل المدني المحاكى.',
             ]);
         }
+        if ($person->birth_date > today()->subYears(18)->toDateString()) {
+            throw ValidationException::withMessages(['national_id' => 'يُقدّم طلب القاصر عبر ولي الأمر.']);
+        }
 
         $card = DB::table('mock_identity_cards')
             ->where('person_id', $person->id)
@@ -62,12 +68,6 @@ class PassportCivilLookupService
         if (! $card || $card->status !== 'active') {
             throw ValidationException::withMessages([
                 'national_id' => 'البطاقة الشخصية غير موجودة أو غير سارية في السجل المدني المحاكى. يرجى مراجعة خدمة تصحيح/تجديد الهوية.',
-            ]);
-        }
-
-        if (PassportApplication::where('active_holder_key', 'self:' . $person->id)->exists()) {
-            throw ValidationException::withMessages([
-                'national_id' => 'يوجد طلب إصدار جواز سفر مفتوح بالفعل لهذا المواطن. لا يمكن تقديم طلب مكرر.',
             ]);
         }
 
@@ -87,10 +87,13 @@ class PassportCivilLookupService
     {
         $nationalId = trim($nationalId);
         $accountNationalId = $citizen->nationalIdentity();
+        if (! $citizen->mock_person_id && (! $accountNationalId || $accountNationalId !== $nationalId)) {
+            throw ValidationException::withMessages(['guardian_national_id' => 'يلزم أن يطابق الرقم الوطني حساب ولي الأمر.']);
+        }
 
         if ($citizen->mock_person_id) {
             $accountPerson = DB::table('mock_civil_persons')->where('id', $citizen->mock_person_id)->first();
-            if ($accountPerson && $accountPerson->national_id !== $nationalId) {
+            if (! $accountPerson || $accountPerson->national_id !== $nationalId) {
                 throw ValidationException::withMessages([
                     'guardian_national_id' => 'يجب أن يطابق الرقم الوطني لولي الأمر حسابك المسجل في المنصة.',
                 ]);
@@ -169,13 +172,17 @@ class PassportCivilLookupService
                 ]);
             }
 
-            if ($birthRecordNumber !== '' && $birthRecord && $birthRecord->number !== $birthRecordNumber) {
-                throw ValidationException::withMessages([
-                    'minor_birth_record_number' => 'رقم قيد الميلاد لا يطابق سجل القاصر في قاعدة البيانات المحاكاة.',
-                ]);
-            }
-
             $card = DB::table('mock_identity_cards')->where('person_id', $person->id)->orderByDesc('id')->first();
+            if (! $birthRecord) {
+                throw ValidationException::withMessages(['minor_birth_record_number' => 'يلزم وجود قيد ميلاد للقاصر الذي لا يُبحث عنه برقمه الوطني.']);
+            }
+        }
+
+        if (($birthRecordNumber !== '' && $birthRecord?->number !== $birthRecordNumber)
+            || ($minorBirthDate !== '' && $person->birth_date !== $minorBirthDate)
+            || ($minorBirthPlace !== '' && $this->normalize($person->birth_place) !== $this->normalize($minorBirthPlace))
+            || ($minorName !== '' && $this->normalize($person->name) !== $this->normalize($minorName))) {
+            throw ValidationException::withMessages(['minor_birth_record_number' => 'بيانات القاصر المدخلة لا تطابق القيد التجريبي.']);
         }
 
         if ((int) $person->id === (int) $guardianSnapshot['id']) {
@@ -184,16 +191,9 @@ class PassportCivilLookupService
             ]);
         }
 
-        if ($person->birth_date && Carbon::parse($person->birth_date)->diffInYears(today()) >= 18) {
+        if (! $person->birth_date || Carbon::parse($person->birth_date)->isFuture() || Carbon::parse($person->birth_date)->diffInYears(today()) >= 18) {
             throw ValidationException::withMessages([
                 'minor_birth_date' => 'صاحب السجل بالغ (18 عاماً فأكثر)؛ مسار القاصر مخصص لمن هم دون سن 18 عاماً فقط.',
-            ]);
-        }
-
-        $holderKey = 'minor:' . $person->id;
-        if (PassportApplication::where('active_holder_key', $holderKey)->exists()) {
-            throw ValidationException::withMessages([
-                'minor_national_id' => 'يوجد طلب إصدار جواز سفر مفتوح بالفعل لهذا القاصر.',
             ]);
         }
 
@@ -230,16 +230,17 @@ class PassportCivilLookupService
             ? DB::table('mock_birth_records')->where('person_id', $holderPerson->id)->first()
             : null;
 
-        $holderKey = $app->passport_holder_type . ':' . ($app->passport_holder_civil_record_id ?? 'user-' . $app->applicant_user_id);
         $duplicateOpen = PassportApplication::where('id', '!=', $app->id)
-            ->where('active_holder_key', $holderKey)
+            ->where('passport_holder_civil_record_id', $app->passport_holder_civil_record_id)
+            ->whereNotNull('active_holder_key')
             ->exists();
 
         $priorPassport = $holderPerson
             ? $this->findPriorActivePassport($holderPerson->id, $app->passport_holder_type === 'self' ? $app->applicant_user_id : null)
             : null;
 
-        $blocked = $this->isBlockedInAssessments($app->applicant_user_id);
+        $holderAccountId = $app->isMinor() ? User::where('mock_person_id', $app->passport_holder_civil_record_id)->value('id') : $app->applicant_user_id;
+        $blocked = $holderAccountId ? $this->isBlockedInAssessments($holderAccountId) : null;
 
         return [
             'civil_record_exists' => (bool) $holderPerson,
@@ -294,19 +295,12 @@ class PassportCivilLookupService
             return false;
         }
 
-        if ($minor->family_id && $guardian->family_id && (int) $minor->family_id === (int) $guardian->family_id) {
+        if ($minor->family_id && $guardian->family_id && (int) $minor->family_id === (int) $guardian->family_id
+            && in_array($guardian->family_role, ['father', 'mother'], true)) {
             return true;
         }
 
         if ($minor->family_id && DB::table('mock_civil_families')->where('id', $minor->family_id)->where('mother_person_id', $guardianPersonId)->exists()) {
-            return true;
-        }
-
-        $gNorm = $this->normalize($guardian->name);
-        if ($minor->father_name && $this->normalize($minor->father_name) === $gNorm) {
-            return true;
-        }
-        if ($minor->mother_name && $this->normalize($minor->mother_name) === $gNorm) {
             return true;
         }
 
@@ -329,10 +323,14 @@ class PassportCivilLookupService
             ];
         }
 
-        if ($userId) {
-            $platformDoc = CitizenDocument::where('user_id', $userId)
-                ->where('document_type_code', 'passport')
-                ->where('status', 'active')
+        $issuedId = PassportApplication::where('passport_holder_civil_record_id', $personId)
+            ->whereHas('documentRecord')->with('documentRecord')->latest('id')->first()?->documentRecord?->citizen_document_id;
+        if ($issuedId || $userId) {
+            $platformDoc = CitizenDocument::where('document_type_code', 'passport')->where('status', 'active')
+                ->where(fn ($query) => $query->whereKey($issuedId)->when($userId, fn ($query) => $query
+                    ->orWhere(fn ($query) => $query->where('user_id', $userId)
+                        ->whereDoesntHave('application.passportApplication'))))
+                ->where(fn ($query) => $query->whereNull('expires_at')->orWhereDate('expires_at', '>=', today()))
                 ->first();
             if ($platformDoc) {
                 return [

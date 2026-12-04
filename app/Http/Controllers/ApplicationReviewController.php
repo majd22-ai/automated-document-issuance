@@ -42,6 +42,7 @@ class ApplicationReviewController extends Controller
         $serviceIds = $request->user()->reviewPermissions()->where(fn ($q) => $q->where('can_review', true)->orWhere('can_approve', true)->orWhere('can_assign', true))->pluck('government_service_id');
         $services = GovernmentService::whereIn('id', $serviceIds)->get(['id', 'name']);
         $applications = CitizenServiceRequest::with(['citizen', 'assignee', 'charge'])->whereIn('government_service_id', $serviceIds)->whereHas('citizen', fn ($q) => $q->where('role', 'citizen'))
+            ->whereDoesntHave('passportApplication')
             ->when(filled($filters['search'] ?? null), fn ($q) => $q->where('reference', $filters['search']))
             ->when($filters['service'] ?? null, fn ($q, $id) => $q->where('government_service_id', $id))
             ->when($filters['status'] ?? null, fn ($q, $state) => $q->where('status', $state))
@@ -160,6 +161,9 @@ class ApplicationReviewController extends Controller
     public function correction(Request $request, string $id)
     {
         $initial = $request->user()->serviceRequests()->findOrFail($id);
+        if ($initial->service_code === 'passport-first-issue' && $initial->passportApplication) {
+            return redirect()->route('citizen.passport.show', $initial->passportApplication);
+        }
         if (\App\Services\Identity\IdentityJourney::applies($initial) && $initial->status === 'requires_correction') {
             return redirect()->route('citizen.identity-card.show', $initial->identityCardForm);
         }

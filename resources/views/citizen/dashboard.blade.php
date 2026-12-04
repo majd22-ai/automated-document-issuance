@@ -21,6 +21,8 @@
     @else
         <a href="{{ route('citizen.notifications.index') }}">الإشعارات</a>
     @endif
+@elseif($application->service_code === 'passport-first-issue' && $application->passportApplication)
+    <a href="{{ route('citizen.passport.show', $application->passportApplication) }}">تفاصيل طلب الجواز</a>
 @elseif($application->status==='requires_correction')
     <a href="{{ route('citizen.applications.show',$application->id) }}">استكمال المطلوب</a>
 @else

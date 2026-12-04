@@ -19,7 +19,7 @@ class DocumentCommandRequest extends FormRequest
             return array_merge($rules, ['method' => ['required', Rule::in(['pickup', 'address'])], 'center' => ['nullable', 'string', 'max:200'], 'address' => ['nullable', 'string', 'min:10', 'max:1000'], 'status' => ['missing'], 'proof_reference' => ['missing']]);
         }
         if (str_ends_with($this->route()->getName(), '.delivery.status')) {
-            return array_merge($rules, ['status' => ['required', Rule::in(['ready', 'preparing', 'out_for_delivery', 'delivered', 'failed', 'returned'])], 'reason' => ['nullable', 'string', 'min:3', 'max:500'], 'proof_reference' => ['nullable', 'string', 'min:3', 'max:150']]);
+            return array_merge($rules, ['status' => ['required', Rule::in(['ready', 'preparing', 'out_for_delivery', 'delivered', 'failed', 'returned'])], 'reason' => ['nullable', 'string', 'min:3', 'max:500'], 'proof_reference' => ['nullable', 'string', 'min:3', 'max:150'], 'recipient_name' => ['nullable', 'string', 'max:200']]);
         }
 
         return array_merge($rules, ['reason' => ['required', 'string', 'min:3', 'max:500'], 'status' => ['missing']]);

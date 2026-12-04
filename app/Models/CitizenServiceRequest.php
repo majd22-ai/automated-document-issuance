@@ -142,6 +142,11 @@ class CitizenServiceRequest extends Model
                     $locked->completed_by = $actor->id;
                 }
                 $locked->save();
+                if ($next === ServiceRequestStatus::Approved && \App\Services\LostCardWorkflow::applies($locked)) {
+                    $old = app(\App\Services\LostCardWorkflow::class)->previousCard($locked, $citizen, true);
+                    app(\App\Services\Oversight\AuditTrail::class)->record('lost_card.invalidated', 'citizen_document', $old->id, $actor, changes: ['status' => 'lost']);
+                    app(\App\Services\Operations\RequestCharges::class)->ensure($locked);
+                }
                 if ($next === ServiceRequestStatus::Accepted && \App\Services\Identity\IdentityJourney::applies($locked)) {
                     $charge = app(\App\Services\Operations\RequestCharges::class)->ensure($locked);
                     if (! $charge) { throw ValidationException::withMessages(['charge' => 'الرسم المعتمد غير معروف؛ لا يمكن إنشاء الفاتورة.']); }

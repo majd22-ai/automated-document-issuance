@@ -47,6 +47,9 @@ class ApplicationTrackingController extends Controller
         $ids = $employee ? $request->user()->reviewPermissions()->where(fn ($q) => $q->where('can_review', true)->orWhere('can_approve', true)->orWhere('can_assign', true)->orWhere('can_issue', true)->orWhere('can_deliver', true))->pluck('government_service_id') : null;
         $services = GovernmentService::when($employee, fn ($q) => $q->whereIn('id', $ids))->get(['id', 'name']);
         $query = $employee ? CitizenServiceRequest::whereIn('government_service_id', $ids) : $request->user()->serviceRequests()->getQuery();
+        if ($employee) {
+            $query->whereDoesntHave('passportApplication');
+        }
         $query->with(['issuedDocument.delivery', 'service']);
         foreach (['search' => 'reference', 'status' => 'status', 'service' => 'government_service_id'] as $key => $column) {
             if (filled($filters[$key] ?? null)) {
@@ -69,6 +72,11 @@ class ApplicationTrackingController extends Controller
     public function show(Request $request, string $id)
     {
         $application = $request->user()->role === 'citizen' ? $request->user()->serviceRequests()->findOrFail($id) : CitizenServiceRequest::findOrFail($id);
+        if ($application->service_code === 'passport-first-issue' && $passport = $application->passportApplication) {
+            Gate::authorize('view', $passport);
+
+            return redirect()->route($request->user()->role.'.passport.show', $passport);
+        }
         Gate::authorize('track', $application);
         if ($request->user()->role === 'citizen' && $application->service_code === 'identity-first-issue'
             && \App\Services\Identity\IdentityJourney::applies($application)) {
