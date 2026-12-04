@@ -1,0 +1,104 @@
+@extends('layouts.public')
+@section('title', 'تفاصيل الطلب - لوحة الإدارة')
+@section('content')
+<section class="ops-section">
+  <div class="container">
+    <div class="ops-page-head">
+      <h1>تفاصيل الطلب: <span dir="ltr">{{ $application->reference }}</span></h1>
+      <p>{{ $application->service_name }} — الحالة الحالية: <strong>{{ $application->statusLabel() }}</strong></p>
+    </div>
+
+    @include('operations.messages')
+
+    <article class="card ops-card">
+      <h2>بيانات الطلب ومقدمه</h2>
+      <dl style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:.75rem;">
+        <div><dt>الرقم المرجعي</dt><dd dir="ltr">{{ $application->reference }}</dd></div>
+        <div><dt>مقدم الطلب</dt><dd>{{ $application->citizen?->name }}</dd></div>
+        <div><dt>الرقم الوطني</dt><dd dir="ltr">{{ $application->citizen?->nationalIdentity() ?? '-' }}</dd></div>
+        <div><dt>الخدمة</dt><dd>{{ $application->service_name }}</dd></div>
+        <div><dt>تاريخ التقديم</dt><dd>{{ $application->submitted_at?->format('Y-m-d H:i') ?? $application->created_at?->format('Y-m-d H:i') }}</dd></div>
+        <div><dt>آخر تحديث</dt><dd>{{ $application->updated_at?->format('Y-m-d H:i') }}</dd></div>
+      </dl>
+
+      @if(is_array($application->request_data) && $application->request_data !== [])
+        <h3 style="margin-top:1.25rem;">البيانات المدخلة في النموذج</h3>
+        <dl style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:.75rem;">
+          @foreach($application->request_data as $key => $val)
+            <div><dt>{{ $key }}</dt><dd>{{ is_array($val) ? json_encode($val, JSON_UNESCAPED_UNICODE) : $val }}</dd></div>
+          @endforeach
+        </dl>
+      @endif
+    </article>
+
+    <article class="card ops-card">
+      <h2>المرفقات</h2>
+      <div class="ops-table-wrap">
+        <table>
+          <thead><tr><th>المستند</th><th>اسم الملف</th><th>حالة المراجعة</th></tr></thead>
+          <tbody>
+            @forelse($application->attachments as $att)
+              <tr>
+                <td>{{ $att->document_name }}</td>
+                <td>{{ $att->display_name }}</td>
+                <td>{{ $att->review_status }}</td>
+              </tr>
+            @empty
+              <tr><td colspan="3" class="ops-empty">لا توجد مرفقات لهذا الطلب.</td></tr>
+            @endforelse
+          </tbody>
+        </table>
+      </div>
+    </article>
+
+    <article class="card ops-card">
+      <h2>تحديث حالة الطلب وإرسال إشعار</h2>
+      <form method="POST" action="{{ route('admin.requests.status', $application->id) }}">
+        @csrf
+        <div class="ops-form-grid">
+          <div class="form-group">
+            <label for="adm-action">الإجراء الإداري</label>
+            <select id="adm-action" name="action" class="form-control" required>
+              <option value="start_review">تحويل إلى قيد المراجعة</option>
+              <option value="accept">قبول أولي</option>
+              <option value="approve">اعتماد / موافقة نهائية</option>
+              <option value="requires_correction">طلب استكمال مستندات / تصحيح</option>
+              <option value="reject">رفض الطلب</option>
+              <option value="complete">إكمال الطلب</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="adm-reason">السبب / الملاحظة الإدارية (مطلوب عند الاستكمال أو الرفض)</label>
+            <input id="adm-reason" type="text" name="reason" class="form-control" value="{{ old('reason') }}">
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary" style="margin-top:1rem;">حفظ وتحديث الحالة</button>
+        <a href="{{ route('admin.requests.index') }}" class="btn btn-outline" style="margin-top:1rem;">العودة لقائمة الطلبات</a>
+      </form>
+    </article>
+
+    <article class="card ops-card">
+      <h2>السجل الزمني لتغييرات الحالة</h2>
+      <div class="ops-table-wrap">
+        <table>
+          <thead><tr><th>التاريخ والوقت</th><th>الإجراء</th><th>من</th><th>إلى</th><th>المسؤول</th><th>الملاحظة</th></tr></thead>
+          <tbody>
+            @forelse($application->reviewDecisions as $dec)
+              <tr>
+                <td>{{ $dec->decided_at?->format('Y-m-d H:i') }}</td>
+                <td>{{ $dec->action }}</td>
+                <td>{{ $dec->from_status ?? '-' }}</td>
+                <td>{{ $dec->to_status }}</td>
+                <td>{{ $dec->actor?->name ?? '-' }}</td>
+                <td>{{ $dec->public_reason ?? '-' }}</td>
+              </tr>
+            @empty
+              <tr><td colspan="6" class="ops-empty">لا توجد قرارات مسجلة حتى الآن.</td></tr>
+            @endforelse
+          </tbody>
+        </table>
+      </div>
+    </article>
+  </div>
+</section>
+@endsection

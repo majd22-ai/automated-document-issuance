@@ -2,6 +2,21 @@
 @section('title', 'بدء الخدمة - منصة الإصدار الآلي')
 @section('content')
 @php($draftData = $draftData ?? [])
+@php
+  $prefillUser = auth()->user();
+  $prefillMap = [
+    'full_name' => $prefillUser?->name,
+    'head_full_name' => $prefillUser?->name,
+    'national_id' => $prefillUser?->nationalIdentity(),
+    'head_national_id' => $prefillUser?->nationalIdentity(),
+    'owner_national_id' => $prefillUser?->nationalIdentity(),
+    'residency_number' => $prefillUser?->residency_number,
+    'phone' => $prefillUser?->phone,
+    'email' => $prefillUser?->email,
+    'nationality' => $prefillUser?->nationality ?? 'يمني',
+    'residence_address' => $prefillUser?->national_address,
+  ];
+@endphp
 <section class="section"><div class="container"><div class="card" style="padding:1.5rem;">
   <h1>{{ $service->name }}</h1>
   @if($service->is_active && $service->rules_approved)<p><a class="btn btn-outline" href="{{ route('citizen.services.attachments.index', $service) }}">رفع الصور والمستندات ومعاينتها</a></p>@endif
@@ -44,8 +59,10 @@
         @include('components.birth-certificate-fields')
       @else
       @foreach($service->application_fields ?? [] as $field)
-        @php($fieldValue = old('data.'.$field['key'], $draftData[$field['key']] ?? null))
-        @php($fieldValue = is_scalar($fieldValue) ? $fieldValue : '')
+        @php
+          $fieldValue = old('data.'.$field['key'], $draftData[$field['key']] ?? ($prefillMap[$field['key']] ?? null));
+          $fieldValue = is_scalar($fieldValue) ? $fieldValue : '';
+        @endphp
         <div class="form-group"><label class="form-label" for="request-{{ $field['key'] }}">{{ $field['label'] }} {{ $field['required'] ? '(مطلوب)' : '(اختياري)' }}</label>
           @if($field['type'] === 'textarea')
             <textarea class="form-control" id="request-{{ $field['key'] }}" name="data[{{ $field['key'] }}]" maxlength="{{ $field['max_length'] ?? 1000 }}" @required($field['required'])>{{ $fieldValue }}</textarea>

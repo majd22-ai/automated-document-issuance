@@ -5,6 +5,7 @@
       'label' => 'بوابة الخدمات',
       'icon' => 'briefcase',
       'items' => [
+        ['الخدمات الإلكترونية الشاملة', route('e-services.index'), 'جميع القطاعات والخدمات'],
         ['جميع الخدمات الحكومية', route('services.index'), ''],
         ['خدمات الهوية والأحوال المدنية', route('services.identity'), ''],
         ...(\App\Services\LostCardWorkflow::enabled() ? [['فقدت بطاقتي', route('citizen.lost-cards.index'), '']] : []),
@@ -42,6 +43,11 @@
       'label' => 'الاستعلام',
       'icon' => 'search',
       'items' => [
+        [
+          'قسم الاستعلامات الموحد',
+          route('inquiries.index'),
+          'البحث والتصفية حسب القطاع والخدمة والحالة',
+        ],
         [
           'الاستعلام عن حالة طلب',
           route('inquiry.reference'),

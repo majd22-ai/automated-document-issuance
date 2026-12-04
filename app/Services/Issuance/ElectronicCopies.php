@@ -13,7 +13,7 @@ class ElectronicCopies
     public function generate(CitizenDocument $document, User $actor): DocumentCopy
     {
         $supported = [
-            'identity', 'passport', 'driving_license', 'birth_certificate',
+            'identity', 'passport', 'residency', 'driving_license', 'birth_certificate',
             'death_certificate', 'civil_correction', 'family_record',
             'vehicle_registration', 'vehicle_transfer', 'traffic_violation',
             'criminal_clearance', 'firearm_license', 'airgun_loss_report', 'security_statement',

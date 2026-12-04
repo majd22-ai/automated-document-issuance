@@ -14,6 +14,7 @@ class GovernmentService extends Model
         'passport' => 'جواز السفر',
         'driving_license' => 'رخصة القيادة',
         'birth_certificate' => 'شهادة الميلاد',
+        'residency' => 'هوية مقيم',
         'death_certificate' => 'شهادة الوفاة',
         'civil_correction' => 'تصحيح السجل المدني',
         'family_record' => 'القيد العائلي',

@@ -136,6 +136,9 @@ Route::get('/platform/{page}', function (string $page) {
 Route::view('/help/technical-issue', 'public.contact', ['mode' => 'technical'])->name('help.technical-issue');
 
 Route::get('/services', [GovernmentServiceController::class, 'index'])->name('services.index');
+Route::get('/e-services', [\App\Http\Controllers\EServicesHubController::class, 'index'])->name('e-services.index');
+Route::get('/inquiries', [\App\Http\Controllers\InquiryHubController::class, 'index'])->name('inquiries.index');
+Route::get('/inquiries/{sector}', [\App\Http\Controllers\InquiryHubController::class, 'index'])->whereIn('sector', ['all', 'identity', 'passports', 'residency', 'traffic', 'public_security', 'appointments', 'documents', 'dependents', 'payments'])->name('inquiries.sector');
 Route::get('/verify', [\App\Http\Controllers\UnifiedVerificationController::class, 'index'])->name('public.verify');
 Route::post('/verify', [\App\Http\Controllers\UnifiedVerificationController::class, 'verify'])->middleware('throttle:30,1')->name('public.verify.submit');
 Route::get('/verify/birth-certificate/{token}', [BirthCertificateController::class, 'showPublic'])->where('token', '[a-f0-9]{64}')->middleware('throttle:30,1')->name('birth-certificates.verify');
@@ -527,6 +530,9 @@ Route::middleware(['auth', 'role:admin'])
         Route::patch('/neighborhood-officials/{official}', [NeighborhoodOfficialController::class, 'update'])->name('neighborhood-officials.update');
 
         Route::get('/dashboard', [OperationalReportController::class, 'index'])->name('dashboard');
+        Route::get('/requests', [\App\Http\Controllers\AdminRequestController::class, 'index'])->name('requests.index');
+        Route::get('/requests/{id}', [\App\Http\Controllers\AdminRequestController::class, 'show'])->whereNumber('id')->name('requests.show');
+        Route::post('/requests/{id}/status', [\App\Http\Controllers\AdminRequestController::class, 'updateStatus'])->whereNumber('id')->middleware('throttle:30,1')->name('requests.status');
 
         Route::get('/users', [AdminUserController::class, 'index'])->name('users.index');
         Route::get('/users/suggestions', [AdminUserController::class, 'suggestions'])->middleware('throttle:90,1')->name('users.suggestions');
