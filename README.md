@@ -1,67 +1,79 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# منصة الإصدار الآلي للوثائق الرسمية (محاكاة تعليمية مستقلة)
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+منصة خدمات حكومية إلكترونية متكاملة مبنية بـ **Laravel 12 / PHP 8.3**، تمثّل محاكاة أكاديمية مستقلة لإدارة وإصدار الوثائق الرسمية (الأحوال المدنية، الجوازات، المرور والمركبات، والأمن العام) مع بوابة مواطن متكاملة وبوابة موظفين وإدارة.
 
-## مزامنة قاعدة المحاكاة للمتعاونين
+> **تنبيه:** هذه المنصة محاكاة تعليمية مستقلة تمامًا وليست خدمة حكومية رسمية أو مرتبطة بأي جهة حكومية فعلية.
 
-اضبط `.env` محليًا على `APP_ENV=local` وقاعدة MySQL محلية فارغة أو قائمة، أو SQLite محلي. للتثبيت الأول، ثبّت اعتماديات Composer وأنشئ مفتاح التطبيق إذا كان ملف البيئة جديدًا، ثم نفّذ `php artisan demo:sync-db`.
+---
 
-لتشغيل المزامنة بعد `git pull` على هذه النسخة من المستودع، فعّل خطافات المشروع مرة واحدة بالأمر `git config --local core.hooksPath .githooks`. على Linux وmacOS اجعل الملفين قابلين للتنفيذ باستخدام `chmod +x .githooks/post-merge .githooks/post-rewrite` إذا وصلا دون إذن التنفيذ. يعمل الخطاف بعد الدمج أو إعادة الأساس، ويستخدم إعدادات قاعدة البيانات المحلية. يمكن تشغيل `php artisan demo:sync-db` مباشرة بعد السحب أيضًا.
+## التقنيات المستخدمة
+- **Backend:** PHP 8.3، Laravel Framework، Eloquent ORM، Policies & Gates، Form Requests.
+- **Frontend:** Blade Templates، HTML5، CSS3 (`portal-theme.css`، `operations-workspace.css`)، Vanilla JS، RTL كامل.
+- **قواعد البيانات:** MySQL 8 (InnoDB / `utf8mb4_unicode_ci`) عبر Laravel Migrations أو SQLite للتشغيل المحلي السريع.
+- **الوثائق والرموز:** `barryvdh/laravel-dompdf` لإنشاء ملفات PDF، و`endroid/qr-code` لتوليد رموز QR.
 
-تطبّق ترحيلات Laravel بناء الجداول، ويستعيد الترحيل المحلي بيانات السجل التجريبي المشتركة من `database/fixtures` عند تشغيله لأول مرة. الربط يعتمد على معرّف القيد التجريبي ومرجع الأسرة، وتحافظ الاستعادة على السجلات المحلية القائمة. تحتوي النسخة على 34 قيدًا تجريبيًا و5 أسر و24 بطاقة و30 سجل ميلاد و56 وثيقة تجريبية. الحسابات وكلمات المرور والطلبات والوثائق الصادرة وإعدادات الخدمة المحلية والملفات والصور الخاصة تُجهّز بشكل مستقل لكل متعاون.
+---
 
-## About Laravel
+## المتطلبات اللازمة للتشغيل
+- PHP >= 8.2 مع الإضافات: `pdo_mysql` (أو `pdo_sqlite`)، `mbstring`، `openssl`، `fileinfo`، `gd`.
+- Composer
+- MySQL 8.0+ (أو MariaDB 10.6+) أو SQLite 3.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+---
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## خطوات التثبيت والتشغيل
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+### 1. تثبيت الاعتماديات
+```bash
+composer install
+```
 
-## Learning Laravel
+### 2. إعداد ملف البيئة (`.env`)
+انسخ `.env.example` إلى `.env` ثم ولّد مفتاح التطبيق:
+```bash
+cp .env.example .env
+php artisan key:generate
+```
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+### 3. إعداد قاعدة بيانات MySQL
+1. فعّل `extension=pdo_mysql` في ملف `php.ini`.
+2. أنشئ قاعدة بيانات `automated_document_issuance` بترميز `utf8mb4_unicode_ci` (أو نفّذ [`database/schema.sql`](database/schema.sql)).
+3. اضبط إعدادات الاتصال في `.env`:
+```env
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=automated_document_issuance
+DB_USERNAME=your_db_user
+DB_PASSWORD=your_db_password
+```
+4. نفّذ الترحيلات والبيانات الأولية:
+```bash
+php artisan migrate --seed
+```
+*(أو للتشغيل الفوري محليًا على SQLite: `DB_CONNECTION=sqlite` ثم `php artisan migrate --force`)*.
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+### 4. تشغيل الخادم المحلي (Backend & Frontend)
+```bash
+php artisan serve --host=127.0.0.1 --port=8000
+```
+ثم افتح المتصفح على: `http://127.0.0.1:8000`
 
-## Laravel Sponsors
+### 5. الحسابات التجريبية الآمنة
+لا يضع المشروع كلمات مرور إدارية مكشوفة في الكود؛ يمكنك إنشاء حساب مواطن من صفحة التسجيل (`/register`) أو إنشاء حساب اختباري/إداري محلي عبر `DatabaseSeeder` أو `php artisan tinker` في بيئتك المحلية فقط.
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+---
 
-### Premium Partners
+## تشغيل الاختبارات
+```bash
+php artisan test tests/Feature/CitizenAbsherFeaturesTest.php tests/Feature/LostCardWorkflowTest.php tests/Feature/LostCardReplacementIssuanceTest.php tests/Feature/DrivingLicenseJourneyTest.php
+```
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+---
 
-## Contributing
-
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
-
-## Code of Conduct
-
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
-
-## Security Vulnerabilities
-
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
-
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+## ملفات التوثيق الإضافية
+- [`docs/SYSTEM_DOCUMENTATION.md`](docs/SYSTEM_DOCUMENTATION.md)
+- [`docs/DATABASE_DOCUMENTATION.md`](docs/DATABASE_DOCUMENTATION.md)
+- [`docs/API_DOCUMENTATION.md`](docs/API_DOCUMENTATION.md)
+- [`docs/TEST_REPORT.md`](docs/TEST_REPORT.md)
+- [`docs/FINAL_REPORT.md`](docs/FINAL_REPORT.md)
