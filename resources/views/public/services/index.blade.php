@@ -11,7 +11,7 @@
             'passport-first-issue', 'passport-renewal',
             'license-first-issue', 'license-renewal',
             'birth-certificate-first-issue' => $service->code,
-            default => ['identity' => 'identity', 'passport' => 'passport', 'driving_license' => 'car', 'birth_certificate' => 'file'][$service->document_type] ?? 'file',
+            default => ['identity' => 'identity', 'passport' => 'passport', 'driving_license' => 'car', 'birth_certificate' => 'file', 'criminal_clearance' => 'shield', 'firearm_license' => 'shield', 'airgun_loss_report' => 'shield', 'security_statement' => 'file'][$service->document_type] ?? 'file',
         };
         $serviceIconSprite = str_contains($serviceIcon, '-') ? 'service' : 'outline';
         $startPath = $service->code === 'identity-first-issue'

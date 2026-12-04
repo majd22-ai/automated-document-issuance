@@ -14,8 +14,23 @@ class RegisterCitizenRequest extends FormRequest
     public static function captchaMatches(Request $request, mixed $value): bool
     {
         $challenge = $request->session()->get('registration_captcha');
+        if (! is_array($challenge) || ($challenge['expires'] ?? 0) <= now()->timestamp) {
+            return false;
+        }
 
-        return is_string($value) && strlen($value) === 6 && $challenge && $challenge['expires'] > now()->timestamp && Hash::check(strtoupper($value), $challenge['hash']);
+        if (is_string($value) && strlen($value) === 6 && Hash::check(strtoupper($value), (string) ($challenge['hash'] ?? ''))) {
+            return true;
+        }
+
+        $attempts = (int) ($challenge['attempts'] ?? 0) + 1;
+        if ($attempts >= 3) {
+            $request->session()->forget('registration_captcha');
+        } else {
+            $challenge['attempts'] = $attempts;
+            $request->session()->put('registration_captcha', $challenge);
+        }
+
+        return false;
     }
 
     public function authorize(): bool

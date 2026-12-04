@@ -62,6 +62,11 @@
           <h3>خدمات مصلحة الهجرة والجوازات والجنسية</h3>
           <p>إصدار جواز سفر لأول مرة وتجديد جواز السفر.</p>
         </a>
+        <a href="{{ route('services.public-security') }}" class="gov-service-card">
+          <div class="gov-service-icon" aria-hidden="true"><x-icon name="shield" /></div>
+          <h3>خدمات الأمن العام</h3>
+          <p>شهادة خلو سوابق، رخصة سلاح، بلاغ فقدان/تلف رخصة سلاح هوائي، وطلبات الإفادة.</p>
+        </a>
 
         <a href="{{ route('appointments.book') }}" class="gov-service-card">
           <div class="gov-service-icon" aria-hidden="true"><x-icon name="calendar" /></div>

@@ -3,10 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Services\Attachments\ValidateAttachmentFile;
 use App\Services\Registration\RemoteActivation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 
 class RemoteActivationController extends Controller
 {
@@ -35,6 +37,18 @@ class RemoteActivationController extends Controller
             $rules[$field] = [$field === 'back' ? 'required_if:document_kind,identity_card' : 'required', 'nullable', 'file', 'image', 'mimes:jpg,jpeg,png', 'max:5120', 'dimensions:min_width=300,min_height=300'];
         }
         $data = $request->validate($rules, ['*.required' => 'هذا الحقل مطلوب.', '*.required_if' => 'هذا الملف مطلوب لنوع الوثيقة المختار.', '*.image' => 'ارفع صورة صالحة.', '*.mimes' => 'الصيغ المقبولة JPG وPNG.', '*.max' => 'حجم الصورة لا يتجاوز 5 ميجابايت.', '*.dimensions' => 'أبعاد الصورة لا تقل عن 300 × 300.', '*.accepted' => 'يلزم تأكيد هذا الإقرار.', '*.accepted_if' => 'أكد عدم توفر البطاقة الشخصية لاستخدام شهادة الميلاد.']);
+        foreach (['front', 'back', 'selfie'] as $field) {
+            if (isset($data[$field])) {
+                try {
+                    app(ValidateAttachmentFile::class)->inspect($data[$field], [
+                        'max_kb' => 5120,
+                        'allowed_mime_types' => ['image/jpeg', 'image/png'],
+                    ]);
+                } catch (ValidationException $error) {
+                    throw ValidationException::withMessages([$field => $error->errors()['file'] ?? ['تعذر التحقق من الصورة.']]);
+                }
+            }
+        }
         $flow->submit($request->user(), $data);
 
         return redirect()->route('citizen.account.status')->with('status', 'أُرسل طلب التفعيل الإلكتروني إلى الموظف للمراجعة دون اشتراط الحضور.');

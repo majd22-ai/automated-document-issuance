@@ -2,12 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\Attachments\ValidateAttachmentFile;
 use App\Services\Registration\LinkedRegistration;
 use App\Services\Registration\MockCivilSystems;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rules\Password;
+use Illuminate\Validation\ValidationException;
 
 class LinkedRegistrationController extends Controller
 {
@@ -73,6 +75,14 @@ class LinkedRegistrationController extends Controller
         $path = null;
         try {
             if ($r->hasFile('birth_certificate')) {
+                try {
+                    app(ValidateAttachmentFile::class)->inspect($r->file('birth_certificate'), [
+                        'max_kb' => 2048,
+                        'allowed_mime_types' => ['image/jpeg', 'image/png'],
+                    ]);
+                } catch (ValidationException $error) {
+                    throw ValidationException::withMessages(['birth_certificate' => $error->errors()['file'] ?? ['تعذر التحقق من الصورة.']]);
+                }
                 $path = $r->file('birth_certificate')->store('mock-registration-evidence', 'attachments');
             }
             unset($data['birth_certificate']);

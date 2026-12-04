@@ -10,7 +10,7 @@
 <p>الحالة: {{ $attestation->statusLabel() }}</p>@if($attestation->rejection_reason)<p>{{ $attestation->rejection_reason }}</p>@endif</article>
 @include('components.identity-attestation-stamp')
 @if($attestation->status === 'pending')
-<button type="button" class="btn btn-primary" onclick="document.getElementById('attestation-confirm').showModal()">أوافق على اعتماد شهادة السكن</button>
+<button type="button" class="btn btn-primary" data-open-dialog="attestation-confirm">أوافق على اعتماد شهادة السكن</button>
 <dialog id="attestation-confirm" aria-labelledby="confirmation-title" style="max-width:min(92vw,480px);padding:24px;border-radius:16px">
 <form method="dialog"><button aria-label="إغلاق" class="btn btn-outline">×</button></form><h2 id="confirmation-title">تأكيد تجريبي للموافقة</h2>
 <p>اختر محاكاة طريقة التأكيد. لا تُدخل رمز قفل هاتفك أو أي بيانات حيوية.</p>

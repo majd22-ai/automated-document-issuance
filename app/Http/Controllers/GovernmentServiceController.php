@@ -18,10 +18,15 @@ class GovernmentServiceController extends Controller
     {
         $type = $request->route('documentType');
         $services = GovernmentService::where('is_active', true)
-            ->when($type, fn ($query) => $query->whereIn('document_type', $type === 'identity' ? ['identity', 'birth_certificate'] : [$type]))
+            ->when($type, fn ($query) => $query->whereIn('document_type', match ($type) {
+                'identity' => ['identity', 'birth_certificate'],
+                'criminal_clearance' => ['criminal_clearance', 'firearm_license', 'airgun_loss_report', 'security_statement'],
+                default => [$type],
+            }))
             ->orderBy('id')->paginate(12);
         $title = match ($type) {
             'identity' => 'خدمات الأحوال المدنية',
+            'criminal_clearance' => 'خدمات الأمن العام',
             null => 'الخدمات الحكومية',
             default => 'خدمات '.GovernmentService::DOCUMENT_TYPES[$type],
         };

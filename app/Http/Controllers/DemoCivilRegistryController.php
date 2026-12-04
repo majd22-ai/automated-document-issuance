@@ -12,6 +12,7 @@ use App\Models\DemoCivilPerson;
 use App\Models\DemoCivilRecord;
 use App\Models\DemoCivilRecordParty;
 use App\Models\DemoCivilRegistryAudit;
+use App\Services\Attachments\ValidateAttachmentFile;
 use App\Services\DemoCivilRegistry\AuditLogger;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -260,15 +261,27 @@ class DemoCivilRegistryController extends Controller
         abort_unless(! $person->archived_at && $person->is_synthetic, 404);
         $data = $request->validate(['photo' => ['required', 'image', 'mimes:jpg,jpeg,png', 'max:4096']]);
         $file = $data['photo'];
-        $mime = $file->getMimeType();
-        abort_unless(in_array($mime, ['image/jpeg', 'image/png'], true), 422);
-        $extension = $mime === 'image/png' ? 'png' : 'jpg';
-        $path = 'people/'.Str::uuid().'.'.$extension;
+        try {
+            $metadata = app(ValidateAttachmentFile::class)->inspect($file, [
+                'max_kb' => 4096,
+                'allowed_mime_types' => ['image/jpeg', 'image/png'],
+            ]);
+        } catch (ValidationException $error) {
+            throw ValidationException::withMessages(['photo' => $error->errors()['file'] ?? ['تعذر التحقق من الصورة.']]);
+        }
+        $path = 'people/'.Str::uuid().'.'.$metadata['extension'];
         $disk = Storage::disk('demo-civil-registry');
-        $disk->put($path, file_get_contents($file->getRealPath()));
+        $stream = fopen($file->getRealPath(), 'rb');
+        try {
+            abort_unless($disk->put($path, $stream, ['visibility' => 'private']), 503);
+        } finally {
+            if (is_resource($stream)) {
+                fclose($stream);
+            }
+        }
         $oldPath = $person->photo_path;
         try {
-            $person->forceFill(['photo_path' => $path, 'photo_sha256' => hash_file('sha256', $file->getRealPath()), 'photo_byte_size' => $file->getSize()])->save();
+            $person->forceFill(['photo_path' => $path, 'photo_sha256' => $metadata['sha256'], 'photo_byte_size' => $metadata['size']])->save();
         } catch (\Throwable $exception) {
             $disk->delete($path);
             throw $exception;
@@ -397,9 +410,11 @@ class DemoCivilRegistryController extends Controller
         $person = DemoCivilPerson::whereNull('archived_at')->where('is_synthetic', true)->findOrFail($data['person_id']);
         $record = isset($data['record_id']) ? DemoCivilRecord::where('person_id', $person->id)->whereNull('archived_at')->findOrFail($data['record_id']) : null;
         $file = $data['file'];
-        $mime = $file->getMimeType();
-        abort_unless(in_array($mime, ['image/jpeg', 'image/png', 'application/pdf'], true), 422);
-        $path = $this->storePrivateFile($file, 'documents', $mime);
+        $metadata = app(ValidateAttachmentFile::class)->inspect($file, [
+            'max_kb' => 5120,
+            'allowed_mime_types' => ['image/jpeg', 'image/png', 'application/pdf'],
+        ]);
+        $path = $this->storePrivateFile($file, 'documents', $metadata['mime_type']);
         try {
             $document = new DemoCivilDocument;
             $document->forceFill([
@@ -408,9 +423,9 @@ class DemoCivilRegistryController extends Controller
                 'demo_identifier' => 'DEMO-DOC-'.strtoupper(Str::random(8)).'-'.str_pad((string) random_int(0, 9999), 4, '0', STR_PAD_LEFT),
                 'label' => $data['label'],
                 'storage_path' => $path,
-                'mime_type' => $mime,
-                'byte_size' => $file->getSize(),
-                'sha256' => hash_file('sha256', $file->getRealPath()),
+                'mime_type' => $metadata['mime_type'],
+                'byte_size' => $metadata['size'],
+                'sha256' => $metadata['sha256'],
             ])->save();
         } catch (\Throwable $exception) {
             Storage::disk('demo-civil-registry')->delete($path);
@@ -428,13 +443,15 @@ class DemoCivilRegistryController extends Controller
         abort_unless($document->safeStoragePath(), 404);
         $data = $request->validate(['label' => ['required', 'string', 'max:160'], 'file' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120']]);
         $file = $data['file'];
-        $mime = $file->getMimeType();
-        abort_unless(in_array($mime, ['image/jpeg', 'image/png', 'application/pdf'], true), 422);
-        $path = $this->storePrivateFile($file, 'documents', $mime);
+        $metadata = app(ValidateAttachmentFile::class)->inspect($file, [
+            'max_kb' => 5120,
+            'allowed_mime_types' => ['image/jpeg', 'image/png', 'application/pdf'],
+        ]);
+        $path = $this->storePrivateFile($file, 'documents', $metadata['mime_type']);
         $oldPath = $document->storage_path;
         $deleteOldUpload = $document->uploadedStoragePath();
         try {
-            $document->forceFill(['label' => $data['label'], 'storage_path' => $path, 'mime_type' => $mime, 'byte_size' => $file->getSize(), 'sha256' => hash_file('sha256', $file->getRealPath())])->save();
+            $document->forceFill(['label' => $data['label'], 'storage_path' => $path, 'mime_type' => $metadata['mime_type'], 'byte_size' => $metadata['size'], 'sha256' => $metadata['sha256']])->save();
         } catch (\Throwable $exception) {
             Storage::disk('demo-civil-registry')->delete($path);
             throw $exception;
@@ -541,7 +558,14 @@ class DemoCivilRegistryController extends Controller
     {
         $extension = $this->extension($mime);
         $path = $directory.'/'.Str::uuid().'.'.$extension;
-        Storage::disk('demo-civil-registry')->put($path, file_get_contents($file->getRealPath()));
+        $stream = fopen($file->getRealPath(), 'rb');
+        try {
+            abort_unless(Storage::disk('demo-civil-registry')->put($path, $stream, ['visibility' => 'private']), 503);
+        } finally {
+            if (is_resource($stream)) {
+                fclose($stream);
+            }
+        }
 
         return $path;
     }

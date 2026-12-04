@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
 
 class SaveEmployeeRequest extends FormRequest
 {
@@ -20,7 +21,7 @@ class SaveEmployeeRequest extends FormRequest
             'employee_number' => ['nullable', 'string', 'max:50', Rule::unique('users')->ignore($id)], 'job_title' => ['nullable', 'string', 'max:150'],
             'department_id' => ['nullable', 'integer', 'exists:departments,id'], 'role' => ['required', Rule::in(['employee', 'admin'])], 'is_active' => ['required', 'boolean'],
             'report_scope' => ['required', Rule::in(['none', 'department'])], 'can_export_reports' => ['required', 'boolean'],
-            'password' => $id ? ['missing'] : ['required', 'string', 'min:12', 'max:255', 'confirmed']];
+            'password' => $id ? ['missing'] : ['required', 'string', 'max:255', 'confirmed', Password::min(12)->mixedCase()->letters()->numbers()->symbols()]];
     }
 
     public function messages(): array

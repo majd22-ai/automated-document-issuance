@@ -100,7 +100,7 @@ class RegistrationController extends Controller
         for ($i = 0; $i < 6; $i++) {
             $code .= $alphabet[random_int(0, strlen($alphabet) - 1)];
         }
-        $request->session()->put('registration_captcha', ['hash' => Hash::make($code), 'expires' => now()->addMinutes(5)->timestamp]);
+        $request->session()->put('registration_captcha', ['hash' => Hash::make($code), 'expires' => now()->addMinutes(5)->timestamp, 'attempts' => 0]);
         $svg = '<svg xmlns="http://www.w3.org/2000/svg" width="220" height="64" viewBox="0 0 220 64"><rect width="220" height="64" fill="#f1f5f9"/>';
         for ($i = 0; $i < 8; $i++) {
             $svg .= '<path d="M0 '.random_int(0, 64).' L220 '.random_int(0, 64).'" stroke="#94a3b8"/>';

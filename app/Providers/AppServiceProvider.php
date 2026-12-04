@@ -33,7 +33,10 @@ use App\Services\Requirements\LocalAttachmentEvidenceSource;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Logout;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\ServiceProvider;
 
@@ -55,6 +58,28 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        RateLimiter::for('login', function (Request $request) {
+            $identifier = mb_strtolower(trim((string) $request->input('identifier', '')));
+            $limits = [Limit::perMinute(6)->by('login-ip:'.$request->ip())];
+            if ($identifier !== '') {
+                $digest = hash_hmac('sha256', $identifier, (string) config('app.key'));
+                $limits[] = Limit::perMinutes(15, 15)->by('login-id:'.$digest);
+            }
+
+            return $limits;
+        });
+
+        RateLimiter::for('postal-login', function (Request $request) {
+            $username = mb_strtolower(trim((string) $request->input('username', '')));
+            $limits = [Limit::perMinute(6)->by('postal-ip:'.$request->ip())];
+            if ($username !== '') {
+                $digest = hash_hmac('sha256', $username, (string) config('app.key'));
+                $limits[] = Limit::perMinutes(15, 15)->by('postal-id:'.$digest);
+            }
+
+            return $limits;
+        });
+
         CitizenServiceRequest::observe(IdentityAttestationObserver::class);
         foreach ([User::class, Department::class, CitizenServiceRequest::class, ReviewDecision::class, DocumentEvent::class, CitizenDocument::class, ManualPayment::class, RequestCharge::class, IntegrationAttempt::class, ServiceReviewPermission::class, GovernmentService::class, MedicalExamination::class, CitizenAppointment::class, CitizenAttachment::class] as $model) {
             $model::observe(OperationalAuditObserver::class);

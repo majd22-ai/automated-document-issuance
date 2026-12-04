@@ -12,7 +12,7 @@ class ElectronicCopies
 {
     public function generate(CitizenDocument $document, User $actor): DocumentCopy
     {
-        if (! in_array($document->document_type_code, ['identity', 'passport', 'driving_license', 'birth_certificate'], true)) {
+        if (! in_array($document->document_type_code, ['identity', 'passport', 'driving_license', 'birth_certificate', 'criminal_clearance', 'firearm_license', 'airgun_loss_report', 'security_statement'], true)) {
             throw new \RuntimeException('Unsupported internal document template');
         }
         $path = 'copies/'.Str::uuid().'.html';

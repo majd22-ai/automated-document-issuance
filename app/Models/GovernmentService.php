@@ -9,7 +9,7 @@ use Illuminate\Validation\ValidationException;
 
 class GovernmentService extends Model
 {
-    public const DOCUMENT_TYPES = ['identity' => 'البطاقة الشخصية', 'passport' => 'جواز السفر', 'driving_license' => 'رخصة القيادة', 'birth_certificate' => 'شهادة الميلاد'];
+    public const DOCUMENT_TYPES = ['identity' => 'البطاقة الشخصية', 'passport' => 'جواز السفر', 'driving_license' => 'رخصة القيادة', 'birth_certificate' => 'شهادة الميلاد', 'criminal_clearance' => 'شهادة خلو سوابق', 'firearm_license' => 'رخصة سلاح', 'airgun_loss_report' => 'بلاغ فقدان/تلف رخصة سلاح هوائي', 'security_statement' => 'إفادة أمنية'];
 
     public const OPERATIONS = ['issue' => 'إصدار', 'renewal' => 'تجديد', 'replacement' => 'بدل فاقد'];
 

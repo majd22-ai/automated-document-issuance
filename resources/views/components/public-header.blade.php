@@ -10,6 +10,7 @@
         ...(\App\Services\LostCardWorkflow::enabled() ? [['فقدت بطاقتي', route('citizen.lost-cards.index'), '']] : []),
         ['خدمات جواز السفر', route('services.passports'), ''],
         ['خدمات رخصة القيادة', route('services.driving-licenses'), ''],
+        ['خدمات الأمن العام', route('services.public-security'), ''],
         ['خدمة حجز المواعيد', route('appointments.book'), ''],
       ],
     ],

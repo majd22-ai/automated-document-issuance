@@ -48,4 +48,47 @@ document.addEventListener('DOMContentLoaded', () => {
       toggle?.focus();
     }
   });
+
+  document.addEventListener('click', event => {
+    const trigger = event.target.closest('[data-open-dialog]');
+    if (trigger) {
+      const dialog = document.getElementById(trigger.getAttribute('data-open-dialog'));
+      if (dialog && typeof dialog.showModal === 'function') {
+        dialog.showModal();
+      }
+    }
+  });
+
+  const bcModal = document.getElementById('bc-restrict-modal');
+  if (bcModal) {
+    const allowedCodes = ['identity-first-issue', 'birth-certificate-first-issue'];
+    const isRestricted = href => {
+      if (!href || href === '#') return false;
+      const match = href.match(/\/services\/catalog\/([^?#\/]+)/);
+      if (match) return allowedCodes.indexOf(match[1]) === -1;
+      if (/\/services\/(passports|driving-licenses)(\/|$)/.test(href)) return true;
+      if (/\/services\/identity\/(renewal|lost-replacement)/.test(href)) return true;
+      return false;
+    };
+
+    document.addEventListener('click', event => {
+      if (event.target.closest('[data-close-bc-modal]')) {
+        bcModal.style.display = 'none';
+        return;
+      }
+      const anchor = event.target.closest('a[href]');
+      if (anchor && isRestricted(anchor.getAttribute('href'))) {
+        event.preventDefault();
+        bcModal.style.display = 'flex';
+      }
+    });
+
+    bcModal.addEventListener('click', event => {
+      if (event.target === bcModal) bcModal.style.display = 'none';
+    });
+
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape') bcModal.style.display = 'none';
+    });
+  }
 });

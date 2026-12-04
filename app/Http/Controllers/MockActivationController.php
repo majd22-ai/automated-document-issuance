@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Services\Attachments\ValidateAttachmentFile;
 use App\Services\Oversight\AuditTrail;
 use App\Services\Registration\CitizenIdentifiers;
 use App\Services\Registration\MockCivilSystems;
@@ -63,6 +64,14 @@ class MockActivationController extends Controller
     {
         abort_unless(MockCivilSystems::enabled(), 404);
         $data = $r->validate(['selfie' => 'required|image|mimes:jpeg,jpg,png|max:2048|dimensions:min_width=300,min_height=300', 'operation_token' => 'required|uuid', 'camera_acknowledged' => 'accepted'], ['selfie.required' => 'التقط صورة الوجه.', 'selfie.dimensions' => 'الصورة لا تقل عن 300 × 300.', 'selfie.max' => 'حجم الصورة لا يتجاوز 2 ميجابايت.', 'camera_acknowledged.accepted' => 'أكد أنك التقطت الصورة بنفسك.']);
+        try {
+            app(ValidateAttachmentFile::class)->inspect($data['selfie'], [
+                'max_kb' => 2048,
+                'allowed_mime_types' => ['image/jpeg', 'image/png'],
+            ]);
+        } catch (ValidationException $error) {
+            throw ValidationException::withMessages(['selfie' => $error->errors()['file'] ?? ['تعذر التحقق من الصورة.']]);
+        }
         $result = $flow->capture($r->user(), $data['selfie'], $data['operation_token']);
 
         $citizen = $r->user()->fresh();
@@ -122,7 +131,12 @@ class MockActivationController extends Controller
         };
         abort_unless($path && Storage::disk('attachments')->exists($path), 404);
 
-        return Storage::disk('attachments')->response($path, null, ['Cache-Control' => 'no-store, private', 'X-Content-Type-Options' => 'nosniff']);
+        return Storage::disk('attachments')->response($path, null, [
+            'Cache-Control' => 'no-store, private',
+            'X-Content-Type-Options' => 'nosniff',
+            'Content-Security-Policy' => "default-src 'none'; sandbox",
+            'Referrer-Policy' => 'no-referrer',
+        ]);
     }
 
     public function systems(Request $r)

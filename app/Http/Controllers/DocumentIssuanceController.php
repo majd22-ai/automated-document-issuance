@@ -82,6 +82,18 @@ class DocumentIssuanceController extends Controller
         if ($document->document_type_code === 'birth_certificate') {
             return app(BirthCertificateController::class)->download($request, $document->id);
         }
+        if ($document->document_type_code === 'criminal_clearance') {
+            return app(CriminalClearanceController::class)->download($request, $document->id);
+        }
+        if ($document->document_type_code === 'firearm_license') {
+            return app(FirearmLicenseController::class)->download($request, $document->id);
+        }
+        if ($document->document_type_code === 'airgun_loss_report') {
+            return app(AirgunLossReportController::class)->download($request, $document->id);
+        }
+        if ($document->document_type_code === 'security_statement') {
+            return app(SecurityStatementController::class)->download($request, $document->id);
+        }
         $bytes = $document->copies()->latest('id')->first()?->contents();
         if ($bytes === null) {
             return response('النسخة الإلكترونية مفقودة أو غير سليمة؛ اطلب إعادة إنشائها من الموظف المختص.', 409, ['Content-Type' => 'text/plain; charset=UTF-8', 'Cache-Control' => 'no-store, private', 'X-Content-Type-Options' => 'nosniff']);

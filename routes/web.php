@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AdminGovernmentServiceController;
+use App\Http\Controllers\AirgunLossReportController;
 use App\Http\Controllers\ResidenceLocationController;
 use App\Http\Controllers\AdminUserController;
 use App\Http\Controllers\ApplicationReviewController;
@@ -13,6 +14,7 @@ use App\Http\Controllers\CitizenAttachmentController;
 use App\Http\Controllers\CitizenDataController;
 use App\Http\Controllers\CitizenNotificationController;
 use App\Http\Controllers\CivilRegistrySimulationController;
+use App\Http\Controllers\CriminalClearanceController;
 use App\Http\Controllers\DemoCivilRegistryController;
 use App\Http\Controllers\DocumentIssuanceController;
 use App\Http\Controllers\DrivingLicenseFormController;
@@ -23,6 +25,7 @@ use App\Http\Controllers\ElectronicVerificationController;
 use App\Http\Controllers\EmployeeManagementController;
 use App\Http\Controllers\EmployeeNotificationController;
 use App\Http\Controllers\EmployeePasswordController;
+use App\Http\Controllers\FirearmLicenseController;
 use App\Http\Controllers\GovernmentServiceController;
 use App\Http\Controllers\IdentityAttestationController;
 use App\Http\Controllers\IdentityCardFormController;
@@ -38,6 +41,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RegistrationController;
 use App\Http\Controllers\RequestOperationsController;
 use App\Http\Controllers\ReviewPermissionController;
+use App\Http\Controllers\SecurityStatementController;
 use App\Http\Controllers\ServiceRequestController;
 use App\Http\Middleware\EnsureCitizenDataIsComplete;
 use App\Services\Registration\LocalPasswordRecovery;
@@ -47,7 +51,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware(\App\Http\Middleware\EnsurePostalNetworkEnabled::class)->group(function () {
     Route::get('/postal/login', [\App\Http\Controllers\PostalAuthController::class, 'loginForm'])->name('postal.login');
-    Route::post('/postal/login', [\App\Http\Controllers\PostalAuthController::class, 'login'])->middleware('throttle:6,1')->name('postal.login.store');
+    Route::post('/postal/login', [\App\Http\Controllers\PostalAuthController::class, 'login'])->middleware('throttle:postal-login')->name('postal.login.store');
     Route::middleware(\App\Http\Middleware\AuthenticatePostalCollector::class)->group(function () {
         Route::get('/postal', [\App\Http\Controllers\PostalAuthController::class, 'home'])->name('postal.home');
         Route::get('/postal/collections', [\App\Http\Controllers\PostalCollectionController::class, 'show'])->middleware('throttle:30,1')->name('postal.collections.show');
@@ -56,10 +60,10 @@ Route::middleware(\App\Http\Middleware\EnsurePostalNetworkEnabled::class)->group
     });
     Route::middleware(['auth:web', 'role:admin'])->prefix('admin/postal-network')->name('admin.postal-network.')->group(function () {
         Route::get('/', [\App\Http\Controllers\PostalNetworkController::class, 'index'])->name('index');
-        Route::post('/offices', [\App\Http\Controllers\PostalNetworkController::class, 'saveOffice'])->name('offices.store');
-        Route::patch('/offices/{officeId}', [\App\Http\Controllers\PostalNetworkController::class, 'saveOffice'])->whereNumber('officeId')->name('offices.update');
-        Route::post('/collectors', [\App\Http\Controllers\PostalNetworkController::class, 'saveCollector'])->name('collectors.store');
-        Route::patch('/collectors/{collectorId}', [\App\Http\Controllers\PostalNetworkController::class, 'saveCollector'])->whereNumber('collectorId')->name('collectors.update');
+        Route::post('/offices', [\App\Http\Controllers\PostalNetworkController::class, 'saveOffice'])->middleware('throttle:30,1')->name('offices.store');
+        Route::patch('/offices/{officeId}', [\App\Http\Controllers\PostalNetworkController::class, 'saveOffice'])->whereNumber('officeId')->middleware('throttle:30,1')->name('offices.update');
+        Route::post('/collectors', [\App\Http\Controllers\PostalNetworkController::class, 'saveCollector'])->middleware('throttle:30,1')->name('collectors.store');
+        Route::patch('/collectors/{collectorId}', [\App\Http\Controllers\PostalNetworkController::class, 'saveCollector'])->whereNumber('collectorId')->middleware('throttle:30,1')->name('collectors.update');
     });
 });
 
@@ -133,6 +137,10 @@ Route::view('/help/technical-issue', 'public.contact', ['mode' => 'technical'])-
 
 Route::get('/services', [GovernmentServiceController::class, 'index'])->name('services.index');
 Route::get('/verify/birth-certificate/{token}', [BirthCertificateController::class, 'showPublic'])->where('token', '[a-f0-9]{64}')->middleware('throttle:30,1')->name('birth-certificates.verify');
+Route::get('/verify/criminal-clearance/{token}', [CriminalClearanceController::class, 'showPublic'])->where('token', '[a-f0-9]{64}')->middleware('throttle:30,1')->name('criminal-clearances.verify');
+Route::get('/verify/firearm-license/{token}', [FirearmLicenseController::class, 'showPublic'])->where('token', '[a-f0-9]{64}')->middleware('throttle:30,1')->name('firearm-licenses.verify');
+Route::get('/verify/airgun-loss-report/{token}', [AirgunLossReportController::class, 'showPublic'])->where('token', '[a-f0-9]{64}')->middleware('throttle:30,1')->name('airgun-loss-reports.verify');
+Route::get('/verify/security-statement/{token}', [SecurityStatementController::class, 'showPublic'])->where('token', '[a-f0-9]{64}')->middleware('throttle:30,1')->name('security-statements.verify');
 Route::get('/services/catalog/{service:code}', [GovernmentServiceController::class, 'show'])->name('services.catalog.show');
 Route::get('/services/civil-registry/{guideKey}', function (string $guideKey) {
     $guide = config('civil_registry_guides.'.$guideKey);
@@ -145,6 +153,7 @@ Route::get('/services/identity', [GovernmentServiceController::class, 'index'])-
 Route::get('/services/passports', [GovernmentServiceController::class, 'index'])->defaults('documentType', 'passport')->name('services.passports');
 
 Route::get('/services/driving-licenses', [GovernmentServiceController::class, 'index'])->defaults('documentType', 'driving_license')->name('services.driving-licenses');
+Route::get('/services/public-security', [GovernmentServiceController::class, 'index'])->defaults('documentType', 'criminal_clearance')->name('services.public-security');
 
 Route::get('/appointments/book', function () {
     return view('public.appointments');
@@ -185,7 +194,7 @@ Route::get('/login', function () {
     return response()->view('auth.login')->header('Cache-Control', 'no-store, private');
 })->middleware('guest')->name('login');
 
-Route::post('/login', [AuthController::class, 'login'])->middleware(['guest', 'throttle:6,1'])->name('login.post');
+Route::post('/login', [AuthController::class, 'login'])->middleware(['guest', 'throttle:login'])->name('login.post');
 
 // =====================================================
 // إنشاء حساب
@@ -271,7 +280,7 @@ Route::get('/notifications/unread-count', function (Request $request) {
 })->middleware(['auth', 'throttle:60,1,notification-count:'])->name('notifications.unread-count');
 Route::get('/profile', [ProfileController::class, 'edit'])->middleware('auth')->name('profile.edit');
 Route::get('/locations/residence/{country}', [ResidenceLocationController::class, 'show'])->middleware('auth')->where('country', '[A-Z]{2}')->name('locations.residence');
-Route::patch('/profile', [ProfileController::class, 'update'])->middleware('auth')->name('profile.update');
+Route::patch('/profile', [ProfileController::class, 'update'])->middleware(['auth', 'throttle:20,1'])->name('profile.update');
 
 Route::get('/attachments/{attachment}/preview', [CitizenAttachmentController::class, 'preview'])->middleware('auth')->name('attachments.preview');
 Route::get('/attachments/{attachment}/download', [CitizenAttachmentController::class, 'download'])->middleware('auth')->name('attachments.download');
@@ -289,16 +298,16 @@ Route::middleware('auth')->prefix('identity-workflow')->name('identity-workflow.
     Route::post('/{form}/visit-evidence', [\App\Http\Controllers\IdentityJourneyController::class, 'store'])->middleware('throttle:20,1')->name('evidence.store');
     Route::post('/visit-evidence/{evidence}/review', [\App\Http\Controllers\IdentityJourneyController::class, 'review'])->name('evidence.review');
     Route::get('/visit-evidence/{evidence}/file', [\App\Http\Controllers\IdentityJourneyController::class, 'file'])->name('evidence.file');
-    Route::post('/{form}/witness-attendance', [\App\Http\Controllers\IdentityJourneyController::class, 'witnesses'])->name('witnesses');
+    Route::post('/{form}/witness-attendance', [\App\Http\Controllers\IdentityJourneyController::class, 'witnesses'])->middleware('throttle:20,1')->name('witnesses');
     Route::get('/reception', [IdentityWorkflowController::class, 'reception'])->name('reception');
-    Route::post('/{form}/arrival', [IdentityWorkflowController::class, 'arrival'])->name('arrival');
-    Route::post('/{form}/security-paper', [IdentityWorkflowController::class, 'security'])->name('security');
+    Route::post('/{form}/arrival', [IdentityWorkflowController::class, 'arrival'])->middleware('throttle:20,1')->name('arrival');
+    Route::post('/{form}/security-paper', [IdentityWorkflowController::class, 'security'])->middleware('throttle:20,1')->name('security');
     Route::get('/{form}/fingerprint', [IdentityWorkflowController::class, 'device'])->name('device');
     Route::post('/{form}/fingerprint', [IdentityWorkflowController::class, 'capture'])->middleware('throttle:10,1')->name('capture');
     Route::post('/{form}/manual-device-result', [IdentityWorkflowController::class, 'manual'])->middleware('throttle:10,1')->name('manual');
     Route::get('/{form}/administration', [IdentityWorkflowController::class, 'administrationShow'])->name('administration.show');
-    Route::post('/{form}/administration', [IdentityWorkflowController::class, 'administrationDecide'])->name('administration.decide');
-    Route::post('/{form}/requeue', [IdentityWorkflowController::class, 'requeue'])->name('administration.requeue');
+    Route::post('/{form}/administration', [IdentityWorkflowController::class, 'administrationDecide'])->middleware('throttle:20,1')->name('administration.decide');
+    Route::post('/{form}/requeue', [IdentityWorkflowController::class, 'requeue'])->middleware('throttle:20,1')->name('administration.requeue');
     Route::get('/{form}/print', [IdentityWorkflowController::class, 'print'])->name('print');
     Route::post('/{form}/simulated-card', [IdentityWorkflowController::class, 'issueSimulatedCard'])->middleware('throttle:10,1')->name('simulated-card.issue');
     Route::get('/{form}/simulated-card', [IdentityWorkflowController::class, 'simulatedCard'])->name('simulated-card.show');
@@ -360,11 +369,11 @@ Route::middleware(['auth', 'role:citizen'])
             ->middleware('throttle:10,1')->name('demo-postal.pay');
 
         Route::get('/applications/new', [GovernmentServiceController::class, 'entry'])->middleware(EnsureCitizenDataIsComplete::class)->name('applications.create');
-        Route::post('/services/{service}/start', [GovernmentServiceController::class, 'start'])->middleware(EnsureCitizenDataIsComplete::class)->name('services.start');
-        Route::post('/services/{service}/preview', [ServiceRequestController::class, 'preview'])->middleware(EnsureCitizenDataIsComplete::class)->name('services.preview');
+        Route::post('/services/{service}/start', [GovernmentServiceController::class, 'start'])->middleware([EnsureCitizenDataIsComplete::class, 'throttle:30,1'])->name('services.start');
+        Route::post('/services/{service}/preview', [ServiceRequestController::class, 'preview'])->middleware([EnsureCitizenDataIsComplete::class, 'throttle:30,1'])->name('services.preview');
         Route::post('/services/{service}/driving-license-draft', [DrivingLicenseDraftController::class, 'save'])->middleware(['throttle:20,1', EnsureCitizenDataIsComplete::class])->name('services.driving-license-draft.store');
         Route::get('/applications/preview/{token}', [ServiceRequestController::class, 'review'])->whereUuid('token')->name('applications.preview');
-        Route::post('/services/{service}/submit', [ServiceRequestController::class, 'submit'])->middleware(EnsureCitizenDataIsComplete::class)->name('services.submit');
+        Route::post('/services/{service}/submit', [ServiceRequestController::class, 'submit'])->middleware([EnsureCitizenDataIsComplete::class, 'throttle:15,1'])->name('services.submit');
         Route::get('/applications/{id}/verifications', [ElectronicVerificationController::class, 'show'])->name('verifications.show');
         Route::get('/applications/{id}/success', [ServiceRequestController::class, 'success'])->name('applications.success');
         Route::get('/applications/{id}/driving-license-form.pdf', [DrivingLicenseFormController::class, 'download'])->whereNumber('id')->name('applications.driving-license.pdf');
@@ -510,17 +519,17 @@ Route::middleware(['auth', 'role:admin'])
 
         Route::get('/users', [AdminUserController::class, 'index'])->name('users.index');
         Route::get('/users/suggestions', [AdminUserController::class, 'suggestions'])->middleware('throttle:90,1')->name('users.suggestions');
-        Route::patch('/users/{user}', [AdminUserController::class, 'update'])->name('users.update');
+        Route::patch('/users/{user}', [AdminUserController::class, 'update'])->middleware('throttle:30,1')->name('users.update');
         Route::get('/review-permissions', [ReviewPermissionController::class, 'index'])->name('review-permissions.index');
-        Route::post('/users/{user}/review-permissions', [ReviewPermissionController::class, 'save'])->name('review-permissions.save');
-        Route::post('/users/{user}/demo-civil-registry-access', [ReviewPermissionController::class, 'updateDemoRegistryAccess'])->name('review-permissions.demo-registry');
+        Route::post('/users/{user}/review-permissions', [ReviewPermissionController::class, 'save'])->middleware('throttle:30,1')->name('review-permissions.save');
+        Route::post('/users/{user}/demo-civil-registry-access', [ReviewPermissionController::class, 'updateDemoRegistryAccess'])->middleware('throttle:30,1')->name('review-permissions.demo-registry');
 
         Route::get('/employees', [EmployeeManagementController::class, 'index'])->name('employees.index');
         Route::get('/employees/suggestions', [EmployeeManagementController::class, 'suggestions'])->middleware('throttle:90,1')->name('employees.suggestions');
         Route::get('/employees/create', [EmployeeManagementController::class, 'create'])->name('employees.create');
-        Route::post('/employees', [EmployeeManagementController::class, 'store'])->name('employees.store');
+        Route::post('/employees', [EmployeeManagementController::class, 'store'])->middleware('throttle:20,1')->name('employees.store');
         Route::get('/employees/{employee}', [EmployeeManagementController::class, 'show'])->name('employees.show');
-        Route::patch('/employees/{employee}', [EmployeeManagementController::class, 'update'])->name('employees.update');
+        Route::patch('/employees/{employee}', [EmployeeManagementController::class, 'update'])->middleware('throttle:30,1')->name('employees.update');
         Route::post('/employees/{employee}/reset-password', [EmployeeManagementController::class, 'resetPassword'])->middleware('throttle:6,1')->name('employees.reset-password');
 
         Route::get('/services', [AdminGovernmentServiceController::class, 'index'])->name('services.index');
