@@ -114,4 +114,23 @@ class AccountSearchSuggestionsTest extends TestCase
             ->assertJsonPath('0.id', $activeCitizen->id)
             ->assertJsonPath('0.name', $activeCitizen->name);
     }
+
+    public function test_review_permissions_page_supports_employee_search_and_suggestions(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+        $match = User::factory()->create(['name' => 'أحمد خالد الموظف', 'role' => 'employee', 'is_active' => true]);
+        $other = User::factory()->create(['name' => 'سعيد سالم الآخر', 'role' => 'employee', 'is_active' => true]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.review-permissions.index'))
+            ->assertOk()
+            ->assertSee('data-account-suggestions="'.e(route('admin.employees.suggestions', ['role' => 'employee', 'is_active' => '1'])).'"', false)
+            ->assertSee('account-search-suggestions.js', false);
+
+        $this->actingAs($admin)
+            ->get(route('admin.review-permissions.index', ['search' => 'احمد خالد']))
+            ->assertOk()
+            ->assertSee($match->name)
+            ->assertDontSee($other->name);
+    }
 }

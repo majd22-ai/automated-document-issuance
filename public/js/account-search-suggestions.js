@@ -25,7 +25,11 @@
             pending = new AbortController();
             const { signal } = pending;
             const url = new URL(form.dataset.accountSuggestions, window.location.href);
-            url.search = new URLSearchParams(new FormData(form)).toString();
+            for (const [key, value] of new FormData(form).entries()) {
+                if (typeof value === 'string') {
+                    url.searchParams.set(key, value);
+                }
+            }
 
             try {
                 const response = await fetch(url, {
