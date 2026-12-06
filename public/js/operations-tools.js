@@ -22,6 +22,7 @@
   let fingerprintLoad;
   let opener;
   let widthMode = 'compact';
+  let previousWidth = { mode: 'compact', pixels: 410 };
   let drag;
   let topic = 'directory';
   let pending;
@@ -35,7 +36,7 @@
     panel.style.setProperty('--ops-tools-width', width + 'px');
     handle.setAttribute('aria-valuemin', String(Math.round(min / full * 100)));
     handle.setAttribute('aria-valuenow', String(Math.round(width / full * 100)));
-    sizeButton.textContent = (widthMode === 'full' || width >= full - 40) ? 'نصف الشاشة' : 'ملء الشاشة';
+    sizeButton.textContent = (widthMode === 'full' || width >= full - 40) ? 'استعادة الحجم' : 'ملء الشاشة';
   }
 
   function showView(name, focus = true) {
@@ -68,18 +69,23 @@
 
   function close() {
     panel.hidden = true;
-    launcher.hidden = false;
-    launcher.setAttribute('aria-expanded', 'false');
+    if (launcher) {
+      launcher.hidden = false;
+      launcher.setAttribute('aria-expanded', 'false');
+    }
     opener?.focus();
   }
 
   function openPanel(button, name) {
     opener = button;
-    launcher.hidden = true;
+    if (launcher) {
+      launcher.hidden = true;
+      launcher.setAttribute('aria-expanded', 'true');
+    }
     panel.hidden = false;
-    launcher.setAttribute('aria-expanded', 'true');
-    showView(name, button !== launcher);
-    if (button === launcher) heading.focus();
+    const fromLauncher = !button || button === launcher;
+    showView(name, !fromLauncher);
+    if (fromLauncher) heading.focus();
   }
   document.querySelectorAll('[data-ops-open]').forEach(button => button.addEventListener('click', event => {
     if (button.dataset.opsOpen === 'citizen-postal' && postalForm) {
@@ -145,8 +151,17 @@
     }
   });
   sizeButton.addEventListener('click', () => {
-    const isFull = widthMode === 'full' || sizeButton.textContent.includes('نصف') || panel.getBoundingClientRect().width >= (window.innerWidth - 40);
-    setWidth(isFull ? 'half' : 'full');
+    const isFull = widthMode === 'full' || panel.getBoundingClientRect().width >= (window.innerWidth - 40);
+    if (isFull) {
+      const restoreMode = previousWidth.mode === 'full' ? (backButton.hidden ? 'compact' : 'half') : previousWidth.mode;
+      setWidth(restoreMode, previousWidth.pixels);
+      return;
+    }
+    previousWidth = {
+      mode: widthMode,
+      pixels: Math.round(panel.getBoundingClientRect().width),
+    };
+    setWidth('full');
   });
   window.addEventListener('resize', () => setWidth(widthMode, panel.getBoundingClientRect().width));
   handle.addEventListener('pointerdown', event => {
