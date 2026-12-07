@@ -46,8 +46,8 @@ class PassportAdminController extends Controller
         ];
 
         $failedPayments = \App\Models\MockWalletPayment::whereIn('status', ['FAILED', 'EXPIRED'])
-            ->whereHas('serviceRequest', fn ($q) => $q->where('service_code', 'passport-first-issue'))
-            ->with('serviceRequest.passportApplication')
+            ->whereHas('application', fn ($q) => $q->where('service_code', 'passport-first-issue'))
+            ->with('application.passportApplication')
             ->latest('id')
             ->limit(15)
             ->get();

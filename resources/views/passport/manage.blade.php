@@ -182,7 +182,7 @@
                 <tbody>
                     @forelse ($failedPayments as $fail)
                         <tr>
-                            <td><bdi>{{ $fail->serviceRequest?->passportApplication?->application_number ?? $fail->serviceRequest?->reference }}</bdi></td>
+                            <td><bdi>{{ $fail->application?->passportApplication?->application_number ?? $fail->application?->reference }}</bdi></td>
                             <td><bdi>{{ $fail->transaction_reference }}</bdi></td>
                             <td>{{ $fail->status }}</td>
                             <td>{{ $fail->failure_reason ?: '—' }}</td>

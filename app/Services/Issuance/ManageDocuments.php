@@ -102,13 +102,13 @@ class ManageDocuments
                         $request->appointments()->where('status', 'confirmed')->update(['status' => 'completed', 'active_request_key' => null]);
                     }
                 }
-                if (! filled($data['proof_reference'] ?? null)) {
-                    throw ValidationException::withMessages(['proof_reference' => 'مرجع تأكيد الاستلام الداخلي مطلوب دون بيانات شخصية إضافية.']);
+                if (trim($data['proof_reference'] ?? '') !== $request->reference) {
+                    throw ValidationException::withMessages(['proof_reference' => 'أدخل رقم الطلب المطابق لتأكيد التسليم.']);
                 }
                 app(IssuanceLifecycle::class)->assertTransition($request, ServiceRequestStatus::Processing);
                 $delivery->delivered_at = now();
                 $delivery->delivered_by = $actor->id;
-                $delivery->proof_reference = $data['proof_reference'];
+                $delivery->proof_reference = $request->reference;
             }
             $delivery->status = $next;
             $delivery->save();

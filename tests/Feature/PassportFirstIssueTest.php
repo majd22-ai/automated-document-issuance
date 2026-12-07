@@ -95,7 +95,8 @@ class PassportFirstIssueTest extends TestCase
         $this->post($action, ['action' => 'reschedule', 'schedule_id' => $next->id])->assertRedirect();
         $this->assertSame('Appointment Confirmed', $passport->refresh()->application_status);
         $this->post($action, ['action' => 'issue'])->assertRedirect();
-        $this->post($action, ['action' => 'deliver'])->assertRedirect();
+        $this->post($action, ['action' => 'deliver', 'proof_reference' => 'wrong-request-number'])->assertSessionHasErrors('proof_reference');
+        $this->post($action, ['action' => 'deliver', 'proof_reference' => $passport->application_number])->assertSessionHasNoErrors();
         $this->assertSame('Delivered', $passport->refresh()->application_status);
         $this->actingAs($citizen)->get(route('citizen.passport.preview', ['passport' => $passport, 'pdf' => 1]))->assertOk()->assertHeader('content-type', 'application/pdf');
     }

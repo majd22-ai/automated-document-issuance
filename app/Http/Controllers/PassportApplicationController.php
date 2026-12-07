@@ -179,6 +179,7 @@ class PassportApplicationController extends Controller
             'action' => ['required', 'in:start,edit,return,review,accept,issue,deliver,no-show,reschedule,reject'],
             'note' => ['nullable', 'required_if:action,edit,return,reject', 'string', 'max:1500'],
             'schedule_id' => ['nullable', 'required_if:action,accept,reschedule', 'integer'],
+            'proof_reference' => ['required_if:action,deliver', 'string', 'max:150'],
             'fields' => ['array'], 'fields.*' => [Rule::in(array_keys(PassportApplication::EDITABLE_FIELDS))],
             'documents' => ['array'], 'documents.*' => [Rule::in(array_keys(PassportApplication::DOCUMENT_LABELS))],
             'checklist' => ['array'], 'checklist.*' => ['accepted'],
@@ -262,6 +263,9 @@ class PassportApplicationController extends Controller
                         $next = Status::Issued;
                         break;
                     case 'deliver':
+                        if (trim($data['proof_reference']) !== $passport->application_number) {
+                            throw ValidationException::withMessages(['proof_reference' => 'أدخل رقم طلب الجواز المطابق لتأكيد التسليم.']);
+                        }
                         $passport->documentRecord()->firstOrFail()->update(['status' => 'delivered', 'delivered_at' => now(), 'delivered_by' => $actor->id]);
                         $passport->appointments()->whereKey($passport->appointment_id)->update(['status' => 'Completed']);
                         $passport->forceFill(['delivered_at' => now(), 'delivered_by' => $actor->id]);

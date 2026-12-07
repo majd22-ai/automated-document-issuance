@@ -48,6 +48,9 @@ class EmployeeNotificationController extends Controller
             Gate::authorize('view', $passport);
             $notification->markAsRead();
 
+            if ($kind === 'passport_submitted') {
+                return redirect()->route('employee.passport.show', $passport);
+            }
             return redirect()->route('employee.notifications.index', ['passport_notice' => $notification->id]);
         }
         if ($kind === 'lost_card_report') {

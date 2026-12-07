@@ -180,10 +180,11 @@ class DocumentIssuanceTest extends TestCase
         $document = $request->fresh()->issuedDocument;
         $this->actingAs($citizen)->post('/citizen/documents/'.$document->id.'/delivery', $this->command($document, ['method' => 'pickup', 'center' => 'TEST service center']))->assertRedirect()->assertSessionHasNoErrors();
         $this->assertNull($document->delivery->fresh()->address);
-        $payload = $this->command($document, ['status' => 'delivered', 'proof_reference' => 'TEST handover register 12']);
+        $payload = $this->command($document, ['status' => 'delivered', 'proof_reference' => $request->reference]);
         $this->post('/employee/documents/'.$document->id.'/delivery-status', $payload)->assertForbidden();
+        $this->actingAs($employee)->post('/employee/documents/'.$document->id.'/delivery-status', $this->command($document, ['status' => 'delivered', 'proof_reference' => 'wrong-request-number']))->assertSessionHasErrors('proof_reference');
         $this->assertSame('processing', $request->fresh()->status);
-        $this->actingAs($employee)->post('/employee/documents/'.$document->id.'/delivery-status', $payload)->assertRedirect()->assertSessionHasNoErrors();
+        $this->post('/employee/documents/'.$document->id.'/delivery-status', $payload)->assertRedirect()->assertSessionHasNoErrors();
         $this->assertSame('completed', $request->fresh()->status);
         $this->assertSame($employee->id, $document->delivery->fresh()->delivered_by);
         $this->assertNotNull($document->delivery->fresh()->delivered_at);
@@ -196,7 +197,7 @@ class DocumentIssuanceTest extends TestCase
         $document = $request->fresh()->issuedDocument;
         $this->actingAs($citizen)->post('/citizen/documents/'.$document->id.'/delivery', $this->command($document, ['method' => 'address', 'address' => 'TEST private delivery address']))->assertSessionHasNoErrors();
         foreach (['preparing', 'out_for_delivery', 'failed', 'returned', 'ready', 'preparing', 'out_for_delivery', 'delivered'] as $state) {
-            $this->actingAs($employee)->post('/employee/documents/'.$document->id.'/delivery-status', $this->command($document, ['status' => $state, 'reason' => 'TEST recorded reason', 'proof_reference' => 'TEST receipt']))->assertSessionHasNoErrors();
+            $this->actingAs($employee)->post('/employee/documents/'.$document->id.'/delivery-status', $this->command($document, ['status' => $state, 'reason' => 'TEST recorded reason', 'proof_reference' => $request->reference]))->assertSessionHasNoErrors();
             if ($state === 'preparing') {
                 $this->actingAs($citizen)->post('/citizen/documents/'.$document->id.'/delivery', $this->command($document, ['method' => 'pickup', 'center' => 'TEST service center']))->assertSessionHasErrors('delivery');
             }
@@ -290,15 +291,15 @@ class DocumentIssuanceTest extends TestCase
         $this->assertSame(['preserve.txt'], Storage::disk('documents')->allFiles());
     }
 
-    public function test_issuance_completion_and_no_expiry_are_explicit_per_service(): void
+    public function test_issuance_settings_cannot_complete_a_request_before_delivery(): void
     {
         [$citizen,$employee,$service,$request] = $this->fixtures(['issuance_rules' => $this->rules(['expiry' => ['required' => false, 'validity_days' => null], 'completion_stage' => 'issuance', 'electronic_copy' => 'none'])]);
         $this->issue($employee, $request)->assertSessionHasNoErrors();
         $document = $request->fresh()->issuedDocument;
         $this->assertNull($document->expires_at);
         $this->assertSame(0, $document->copies()->count());
-        $this->assertSame('completed', $request->fresh()->status);
-        $this->assertNotNull($request->fresh()->completed_at);
+        $this->assertSame('processing', $request->fresh()->status);
+        $this->assertNull($request->fresh()->completed_at);
         $this->assertSame('awaiting_choice', $document->delivery->status);
     }
 
@@ -438,12 +439,12 @@ class DocumentIssuanceTest extends TestCase
         $document = $request->fresh()->issuedDocument;
         $this->actingAs($citizen)->post('/citizen/documents/'.$document->id.'/delivery', $this->command($document, ['method' => 'pickup', 'center' => 'TEST service center']));
         Storage::disk('documents')->delete($document->copies()->first()->storage_path);
-        $this->actingAs($employee)->post('/employee/documents/'.$document->id.'/delivery-status', $this->command($document, ['status' => 'delivered', 'proof_reference' => 'TEST receipt']))->assertSessionHasErrors('copy');
+        $this->actingAs($employee)->post('/employee/documents/'.$document->id.'/delivery-status', $this->command($document, ['status' => 'delivered', 'proof_reference' => $request->reference]))->assertSessionHasErrors('copy');
         $this->assertSame('ready', $document->delivery->fresh()->status);
         $this->assertNull($document->delivery->fresh()->delivered_at);
         $this->assertSame('processing', $request->fresh()->status);
         $this->post('/employee/documents/'.$document->id.'/regenerate', $this->command($document, ['reason' => 'TEST required copy restore']))->assertSessionHasNoErrors();
-        $this->post('/employee/documents/'.$document->id.'/delivery-status', $this->command($document, ['status' => 'delivered', 'proof_reference' => 'TEST receipt']))->assertSessionHasNoErrors();
+        $this->post('/employee/documents/'.$document->id.'/delivery-status', $this->command($document, ['status' => 'delivered', 'proof_reference' => $request->reference]))->assertSessionHasNoErrors();
         $this->assertSame('completed', $request->fresh()->status);
     }
 

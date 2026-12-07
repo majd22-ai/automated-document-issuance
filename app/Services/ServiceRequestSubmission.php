@@ -120,12 +120,12 @@ class ServiceRequestSubmission
                     abort_unless($identityForm->citizen_attachment_id, 409);
                     $this->attachments->bind($citizen, $service, $request, $identityForm->citizen_attachment_id);
                     abort_unless($request->attachments()->whereKey($identityForm->citizen_attachment_id)->exists(), 409);
-                    app(\App\Services\Notifications\OperationalNotifications::class)->identityFormSubmitted($request);
                 } else {
                     $this->attachments->bind($citizen, $service, $request);
                 }
                 app(RequestCharges::class)->ensure($request);
                 app(CitizenUpdates::class)->submitted($request);
+                app(\App\Services\Notifications\OperationalNotifications::class)->requestSubmitted($request);
 
                 return $request;
             }, 3);
