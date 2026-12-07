@@ -37,14 +37,36 @@ class PassportAdminController extends Controller
         $invoices = PassportApplication::when($office, fn ($query) => $query->where('office_id', $office->id))
             ->whereHas('serviceRequest.charge')->with('serviceRequest.charge')->latest('id')->limit(15)->get();
 
-        return response()->view('passport.manage', compact('offices', 'office', 'governorates', 'employees', 'members', 'schedules', 'fees', 'states', 'invoices'))
-            ->header('Cache-Control', 'no-store, private');
+        $totalApplications = $states->sum();
+        $officeStats = [
+            'total_offices' => $offices->count(),
+            'active_offices' => $offices->where('is_active', true)->count(),
+            'accepting_offices' => $offices->where('is_active', true)->where('accepts_new_issuance', true)->count(),
+            'active_employees' => PassportOfficeEmployee::where('is_active', true)->distinct('user_id')->count('user_id'),
+        ];
+
+        $failedPayments = \App\Models\MockWalletPayment::whereIn('status', ['FAILED', 'EXPIRED'])
+            ->whereHas('serviceRequest', fn ($q) => $q->where('service_code', 'passport-first-issue'))
+            ->with('serviceRequest.passportApplication')
+            ->latest('id')
+            ->limit(15)
+            ->get();
+
+        $auditLogs = \App\Models\AuditEvent::where(function ($q) {
+            $q->where('event', 'like', 'passport.%')
+                ->orWhere('subject_type', 'like', '%Passport%');
+        })->with('actor')->latest('occurred_at')->latest('id')->limit(20)->get();
+
+        return response()->view('passport.manage', compact(
+            'offices', 'office', 'governorates', 'employees', 'members', 'schedules', 'fees',
+            'states', 'invoices', 'totalApplications', 'officeStats', 'failedPayments', 'auditLogs'
+        ))->header('Cache-Control', 'no-store, private');
     }
 
     public function store(Request $request, AuditTrail $audit)
     {
         $this->authorizeAdmin($request);
-        $kind = $request->validate(['kind' => ['required', 'in:office,member,fee,schedule']])['kind'];
+        $kind = $request->validate(['kind' => ['required', 'in:office,member,fee,schedule,block_day']])['kind'];
         $officeId = DB::transaction(function () use ($request, $audit, $kind) {
             $office = $request->filled('office_id') ? PassportOffice::whereKey($request->integer('office_id'))->lockForUpdate()->firstOrFail() : null;
             $subject = match ($kind) {
@@ -55,6 +77,7 @@ class PassportAdminController extends Controller
                     'currency' => ['required', 'string', 'max:20'], 'effective_from' => ['required', 'date'],
                 ]) + ['is_active' => true, 'created_by' => $request->user()->id]),
                 'schedule' => $this->saveSchedule($request, $office),
+                'block_day' => $this->toggleDayBlock($request, $office),
             };
             $audit->record('passport.settings.'.$kind, $subject->getTable(), $subject->id, $request->user(),
                 changes: ['changed_fields' => array_keys($subject->getChanges())]);
@@ -117,8 +140,22 @@ class PassportAdminController extends Controller
             throw ValidationException::withMessages(['capacity' => 'يتعارض التغيير مع المواعيد المحجوزة.']);
         }
         $schedule ??= $office->schedules()->make(['created_by' => $request->user()->id]);
-        $schedule->fill($data + ['is_active' => $request->boolean('is_active')])->save();
+        $schedule->fill($data + ['is_active' => $request->boolean('is_active'), 'is_day_blocked' => $request->boolean('is_day_blocked')])->save();
 
         return $schedule;
+    }
+
+    private function toggleDayBlock(Request $request, ?PassportOffice $office): PassportOffice
+    {
+        abort_unless($office, 422);
+        $data = $request->validate([
+            'schedule_date' => ['required', 'date', 'after_or_equal:today'],
+            'is_day_blocked' => ['required', 'boolean'],
+        ]);
+        $office->schedules()
+            ->whereDate('schedule_date', $data['schedule_date'])
+            ->update(['is_day_blocked' => (bool) $data['is_day_blocked']]);
+
+        return $office;
     }
 }

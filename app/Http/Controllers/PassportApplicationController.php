@@ -32,8 +32,15 @@ class PassportApplicationController extends Controller
         abort_unless(MockCivilSystems::enabled() && ! $request->user()->needsCitizenActivation(), 403);
         $offices = PassportOffice::where('is_active', true)->where('accepts_new_issuance', true)->orderBy('name')->get();
         $governorates = ResidenceGovernorate::orderBy('name')->get();
+        $openApplications = PassportApplication::where('applicant_user_id', $request->user()->id)
+            ->whereNotNull('active_holder_key')
+            ->with('office')
+            ->latest('id')
+            ->get();
+        $openSelf = $openApplications->firstWhere('passport_holder_type', 'self');
 
-        return response()->view('passport.create', compact('offices', 'governorates'))->header('Cache-Control', 'no-store, private');
+        return response()->view('passport.create', compact('offices', 'governorates', 'openApplications', 'openSelf'))
+            ->header('Cache-Control', 'no-store, private');
     }
 
     public function lookup(Request $request, PassportWorkflow $workflow)
@@ -62,15 +69,55 @@ class PassportApplicationController extends Controller
     public function index(Request $request)
     {
         abort_unless(MockCivilSystems::enabled() && $request->user()->is_active, 404);
-        $applications = PassportApplication::with('office')->latest('id');
+        $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+            'governorate_id' => ['nullable', 'integer', 'exists:residence_governorates,id'],
+            'office_id' => ['nullable', 'integer', 'exists:passport_offices,id'],
+            'status' => ['nullable', Rule::in(array_map(fn ($s) => $s->value, Status::cases()))],
+            'date_from' => ['nullable', 'date'],
+            'date_to' => ['nullable', 'date', 'after_or_equal:date_from'],
+        ]);
+
+        $applications = PassportApplication::with(['office.governorate', 'applicant'])->latest('id');
         if ($request->user()->role === 'employee') {
             $applications->whereIn('office_id', PassportOfficeEmployee::where('user_id', $request->user()->id)->where('is_active', true)
                 ->where(fn ($query) => $query->where('can_review', true)->orWhere('can_approve', true)->orWhere('can_issue', true)
                     ->orWhere('can_deliver', true)->orWhere('can_view_reports', true))->select('office_id'));
         }
 
-        return response()->view('passport.index', ['applications' => $applications->paginate(20)])
-            ->header('Cache-Control', 'no-store, private');
+        if (filled($filters['search'] ?? null)) {
+            $term = trim($filters['search']);
+            $applications->where(function ($query) use ($term) {
+                $query->where('application_number', 'like', '%'.$term.'%')
+                    ->orWhere('holder_civil_snapshot', 'like', '%'.$term.'%')
+                    ->orWhereHas('applicant', fn ($u) => $u->where('name', 'like', '%'.$term.'%')->orWhere('national_id', 'like', '%'.$term.'%'));
+            });
+        }
+        if (filled($filters['governorate_id'] ?? null)) {
+            $applications->where('governorate_id', (int) $filters['governorate_id']);
+        }
+        if (filled($filters['office_id'] ?? null)) {
+            $applications->where('office_id', (int) $filters['office_id']);
+        }
+        if (filled($filters['status'] ?? null)) {
+            $applications->where('application_status', $filters['status']);
+        }
+        if (filled($filters['date_from'] ?? null)) {
+            $applications->whereDate('submitted_at', '>=', $filters['date_from']);
+        }
+        if (filled($filters['date_to'] ?? null)) {
+            $applications->whereDate('submitted_at', '<=', $filters['date_to']);
+        }
+
+        $governorates = ResidenceGovernorate::orderBy('name')->get();
+        $offices = PassportOffice::orderBy('name')->get();
+
+        return response()->view('passport.index', [
+            'applications' => $applications->paginate(20)->withQueryString(),
+            'governorates' => $governorates,
+            'offices' => $offices,
+            'filters' => $filters,
+        ])->header('Cache-Control', 'no-store, private');
     }
 
     public function show(Request $request, PassportApplication $passport, PassportCivilLookupService $civil)
@@ -176,10 +223,20 @@ class PassportApplicationController extends Controller
                         $fee = PassportFeeSetting::where('is_active', true)->whereDate('effective_from', '<=', today())
                             ->latest('effective_from')->latest('id')->firstOrFail();
                         $workflow->reserve($passport, $data['schedule_id'], $actor, false);
-                        $passport->serviceRequest->charge()->forceCreate([
-                            'user_id' => $passport->applicant_user_id, 'government_service_id' => $passport->serviceRequest->government_service_id,
-                            'amount' => $fee->amount, 'currency' => $fee->currency, 'status' => 'due',
-                        ]);
+                        if (! $passport->serviceRequest->charge()->exists()) {
+                            do {
+                                $invoiceNumber = (string) random_int(10000000, 99999999);
+                            } while (\App\Models\RequestCharge::where('invoice_number', $invoiceNumber)->exists());
+                            $passport->serviceRequest->charge()->forceCreate([
+                                'user_id' => $passport->applicant_user_id,
+                                'government_service_id' => $passport->serviceRequest->government_service_id,
+                                'amount' => $fee->amount,
+                                'currency' => $fee->currency,
+                                'status' => 'due',
+                                'invoice_number' => $invoiceNumber,
+                                'source_reference' => 'passport_issuance',
+                            ]);
+                        }
                         $passport->accepted_at = now();
                         $next = Status::AwaitingPayment;
                         break;
@@ -274,7 +331,11 @@ class PassportApplicationController extends Controller
         return [
             'passport_holder_type' => ['required', 'in:self,minor'], 'national_id' => ['required', 'string', 'max:20'],
             'guardian_relationship' => ['required_if:passport_holder_type,minor', 'nullable', Rule::in(array_keys(PassportApplication::GUARDIAN_RELATIONSHIPS))],
+            'guardian_phone' => ['nullable', 'string', 'max:30'],
             'minor_national_id' => ['nullable', 'string', 'max:20'], 'minor_birth_record_number' => ['nullable', 'string', 'max:80'],
+            'minor_birth_cert_number' => ['nullable', 'string', 'max:80'],
+            'minor_birth_cert_issued_at' => ['nullable', 'date', 'before_or_equal:today'],
+            'minor_birth_cert_issuer' => ['nullable', 'string', 'max:180'],
             'minor_name' => ['nullable', 'string', 'max:150'], 'minor_birth_date' => ['nullable', 'date', 'before_or_equal:today'],
             'minor_birth_place' => ['nullable', 'string', 'max:150'],
         ];
@@ -296,8 +357,11 @@ class PassportApplicationController extends Controller
 
     private function fileRules(): array
     {
-        return ['files' => ['array:'.implode(',', array_keys(PassportApplication::DOCUMENT_LABELS))],
-            'files.*' => ['file', 'max:2048']];
+        return [
+            'files' => ['array:'.implode(',', array_keys(PassportApplication::DOCUMENT_LABELS))],
+            'files.*' => ['file', 'mimes:jpg,jpeg,png,pdf', 'max:2048'],
+            'files.personal_photo' => ['sometimes', 'file', 'image', 'mimes:jpg,jpeg,png', 'max:2048'],
+        ];
     }
 
     private function logChanges(PassportApplication $passport, Request $request, array $data, ?string $reason): void

@@ -154,6 +154,8 @@ html { scroll-padding-top:120px; }
 .gov-service-icon { display:grid; place-items:center; width:52px; height:52px; background:var(--primary-cyan-light); color:var(--primary-cyan); font-size:27px; border-radius:9px; }
 .gov-service-card h3 { font-size:19px; }
 .gov-requirements-groups{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+#service-requirements .section-header{margin-block-end:32px}
+#service-requirements .gov-demo-note{margin-block:0 16px}
 .gov-requirements-group{border:1px solid #e0e5e9;border-top:3px solid var(--primary-gold);border-radius:9px;background:#fff;overflow:hidden;min-width:0}
 .gov-requirements-group summary{display:flex;align-items:center;gap:12px;cursor:pointer;padding:24px;list-style:none;font-size:18px;font-weight:700;line-height:1.9;color:#30343b}
 .gov-requirements-group summary::-webkit-details-marker{display:none}

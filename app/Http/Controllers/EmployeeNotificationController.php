@@ -13,16 +13,30 @@ class EmployeeNotificationController extends Controller
 {
     public function index(Request $request)
     {
-        $filters = $request->validate(['read' => ['nullable', 'in:read,unread'], 'page' => ['sometimes', 'integer', 'min:1']]);
+        $filters = $request->validate([
+            'read' => ['nullable', 'in:read,unread'],
+            'page' => ['sometimes', 'integer', 'min:1'],
+            'passport_notice' => ['sometimes', 'uuid'],
+        ]);
         $notifications = $request->user()->notifications()
             ->when(($filters['read'] ?? '') === 'unread', fn ($q) => $q->whereNull('read_at'))
             ->when(($filters['read'] ?? '') === 'read', fn ($q) => $q->whereNotNull('read_at'))
             ->latest('created_at')->latest('id')->paginate(20)->withQueryString();
         $unread = $request->user()->unreadNotifications()->count();
 
+        $passportNotice = null;
+        $passportApp = null;
+        if (isset($filters['passport_notice'])) {
+            $passportNotice = $request->user()->notifications()->findOrFail($filters['passport_notice']);
+            if (isset($passportNotice->data['passport_application_id'])) {
+                $passportApp = \App\Models\PassportApplication::with(['office', 'governorate'])->findOrFail($passportNotice->data['passport_application_id']);
+                Gate::authorize('view', $passportApp);
+            }
+        }
+
         $view = $request->routeIs('admin.notifications.index') ? 'admin.notifications' : 'employee.notifications';
 
-        return response()->view($view, compact('notifications', 'unread'))->header('Cache-Control', 'no-store, private');
+        return response()->view($view, compact('notifications', 'unread', 'passportNotice', 'passportApp'))->header('Cache-Control', 'no-store, private');
     }
 
     public function open(Request $request, string $id)
@@ -34,7 +48,7 @@ class EmployeeNotificationController extends Controller
             Gate::authorize('view', $passport);
             $notification->markAsRead();
 
-            return redirect()->route('employee.passport.show', $passport);
+            return redirect()->route('employee.notifications.index', ['passport_notice' => $notification->id]);
         }
         if ($kind === 'lost_card_report') {
             abort_unless(app(\App\Services\LostCardWorkflow::class)->canOperate($request->user()), 403);

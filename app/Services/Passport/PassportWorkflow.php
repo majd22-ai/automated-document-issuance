@@ -71,11 +71,22 @@ class PassportWorkflow
                         throw ValidationException::withMessages(['files.'.$kind => 'يرجى إرفاق '.PassportApplication::DOCUMENT_LABELS[$kind].'.']);
                     }
                 }
-                $reference = 'PASS-'.today()->format('Y').'-'.strtoupper(Str::random(6));
+                $reference = 'PASS-'.today()->format('Y').'-'.str_pad((string) (PassportApplication::max('id') + 1), 6, '0', STR_PAD_LEFT);
+                while (PassportApplication::where('application_number', $reference)->exists() || CitizenServiceRequest::where('reference', $reference)->exists()) {
+                    $reference = 'PASS-'.today()->format('Y').'-'.strtoupper(Str::random(6));
+                }
                 $request = $citizen->serviceRequests()->create(['reference' => $reference, 'service_code' => self::CODE, 'status' => 'submitted']);
                 $request->forceFill([
-                    'request_type' => 'issue', 'request_data' => ['applicant_name' => $citizen->name, 'phone' => $input['phone']],
-                    'submitted_at' => now(), 'declared_at' => now(), 'submission_token' => (string) Str::uuid(),
+                    'request_type' => 'issue',
+                    'request_data' => [
+                        'applicant_name' => $holder['snapshot']['name'] ?? $citizen->name,
+                        'phone' => $input['phone'],
+                        'office_name' => $office->name,
+                    ],
+                    'submitted_at' => now(),
+                    'declared_at' => now(),
+                    'submission_token' => (string) Str::uuid(),
+                    'active_request_key' => hash('sha256', $citizen->id.':'.$service->id.':passport:'.$holder['civil_record_id']),
                 ])->save();
                 $application = PassportApplication::create(Arr::only($input, array_keys(PassportApplication::EDITABLE_FIELDS)) + [
                     'citizen_service_request_id' => $request->id, 'application_number' => $reference, 'applicant_user_id' => $citizen->id,
@@ -83,6 +94,10 @@ class PassportWorkflow
                     'active_holder_key' => 'holder:'.$holder['civil_record_id'], 'holder_civil_snapshot' => $holder['snapshot'],
                     'guardian_user_id' => $guardian ? $citizen->id : null, 'guardian_civil_record_id' => $guardian['civil_record_id'] ?? null,
                     'guardian_civil_snapshot' => $guardian['snapshot'] ?? null, 'guardian_relationship' => $input['guardian_relationship'] ?? null,
+                    'guardian_phone' => $input['guardian_phone'] ?? null,
+                    'minor_birth_cert_number' => $input['minor_birth_cert_number'] ?? null,
+                    'minor_birth_cert_issued_at' => $input['minor_birth_cert_issued_at'] ?? null,
+                    'minor_birth_cert_issuer' => $input['minor_birth_cert_issuer'] ?? null,
                     'minor_birth_record_number' => $holder['birth_record_number'] ?? null, 'minor_has_national_id' => $holder['has_national_id'] ?? false,
                     'office_id' => $office->id, 'governorate_id' => $office->governorate_id,
                     'address_governorate_id' => $input['address_governorate_id'] ?? null,
@@ -136,9 +151,11 @@ class PassportWorkflow
             $application->active_holder_key = null;
         }
         $application->save();
-        CitizenServiceRequest::whereKey($application->citizen_service_request_id)->update([
-            'status' => $next->toCoreStatus()->value, 'updated_at' => now(),
-        ]);
+        $coreUpdates = ['status' => $next->toCoreStatus()->value, 'updated_at' => now()];
+        if ($next->isTerminal()) {
+            $coreUpdates['active_request_key'] = null;
+        }
+        CitizenServiceRequest::whereKey($application->citizen_service_request_id)->update($coreUpdates);
         $this->history($application, $previous, $next, $actor, $note);
     }
 
@@ -160,8 +177,9 @@ class PassportWorkflow
         $appointment = $application->appointments()->whereKey($application->appointment_id)->where('status', 'Pending Payment')->lockForUpdate()->firstOrFail();
         $appointment->update(['status' => 'Appointment Confirmed', 'confirmed_at' => now()]);
         $application->forceFill(['payment_status' => 'paid', 'paid_at' => now()]);
-        $this->transition($application, Status::AppointmentConfirmed, $application->applicant);
-        $this->notifications->notifyCitizen($application, 'passport_paid', 'paid', 'تم سداد رسوم الجواز وتأكيد الموعد',
+        $this->transition($application, Status::Paid, $application->applicant, 'تم تأكيد الدفع الإلكتروني.');
+        $this->transition($application, Status::AppointmentConfirmed, $application->applicant, 'تم تثبيت الموعد المبدئي تلقائياً بعد سداد الرسوم.');
+        $this->notifications->notifyCitizen($application, 'passport_paid', 'paid:'.$appointment->id, 'تم سداد رسوم الجواز وتأكيد الموعد',
             $appointment->appointment_date->format('Y-m-d').' '.$appointment->start_time.' · '.$application->office->name);
     }
 

@@ -23,15 +23,26 @@ class CitizenNotificationController extends Controller
     public function index(Request $request)
     {
         $filters = $request->validate(['read' => ['nullable', 'in:read,unread'], 'page' => ['sometimes', 'integer', 'min:1'],
-            'visit' => ['sometimes', 'uuid'], 'card' => ['sometimes', 'uuid', 'prohibits:visit']]);
+            'visit' => ['sometimes', 'uuid'], 'card' => ['sometimes', 'uuid', 'prohibits:visit'],
+            'passport_visit' => ['sometimes', 'uuid', 'prohibits:visit,card']]);
         $notifications = $request->user()->notifications()->when(($filters['read'] ?? null) === 'read', fn ($q) => $q->whereNotNull('read_at'))->when(($filters['read'] ?? null) === 'unread', fn ($q) => $q->whereNull('read_at'))->latest('created_at')->latest('id')->paginate(20)->withQueryString();
         $unread = $request->user()->unreadNotifications()->count();
         $firstIssueRequestIds = $request->user()->serviceRequests()->where('service_code', 'identity-first-issue')
+            ->whereIn('id', $notifications->getCollection()->pluck('request_id')->filter()->unique())->pluck('id')->flip();
+        $passportRequestIds = $request->user()->serviceRequests()->where('service_code', 'passport-first-issue')
             ->whereIn('id', $notifications->getCollection()->pluck('request_id')->filter()->unique())->pluck('id')->flip();
 
         $visit = null;
         $visitApplication = null;
         $issuedCard = null;
+        $passportVisit = null;
+        if (isset($filters['passport_visit'])) {
+            $notice = $request->user()->notifications()->findOrFail($filters['passport_visit']);
+            abort_unless(isset($notice->data['passport_application_id']), 404);
+            $passportVisit = \App\Models\PassportApplication::with(['office.governorate', 'activeAppointment', 'serviceRequest.charge'])
+                ->findOrFail($notice->data['passport_application_id']);
+            Gate::authorize('view', $passportVisit);
+        }
         if (isset($filters['card'])) {
             $notice = $request->user()->notifications()->findOrFail($filters['card']);
             abort_unless(($notice->data['kind'] ?? null) === 'identity_first_issue_issued' && $notice->document_id, 404);
@@ -48,7 +59,7 @@ class CitizenNotificationController extends Controller
                 ->with('slot')->latest('id')->first()?->slot;
         }
 
-        return response()->view('citizen.notifications.index', compact('notifications', 'unread', 'visit', 'visitApplication', 'firstIssueRequestIds', 'issuedCard'))->header('Cache-Control', 'no-store, private');
+        return response()->view('citizen.notifications.index', compact('notifications', 'unread', 'visit', 'visitApplication', 'firstIssueRequestIds', 'passportRequestIds', 'issuedCard', 'passportVisit'))->header('Cache-Control', 'no-store, private');
     }
 
     public function read(Request $request, string $id)
@@ -74,6 +85,9 @@ class CitizenNotificationController extends Controller
             $notification->markAsRead();
 
             $parameters = ['passport' => $passport];
+            if (($notification->data['kind'] ?? null) === 'passport_paid' && $passport->paid_at && $passport->activeAppointment) {
+                return redirect()->route('citizen.notifications.index', ['passport_visit' => $notification->id]);
+            }
             if (($notification->data['kind'] ?? null) === 'passport_invoice'
                 && $passport->statusEnum() === \App\Enums\PassportApplicationStatus::AwaitingPayment) {
                 $parameters['invoice'] = 1;

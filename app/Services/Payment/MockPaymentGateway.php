@@ -301,6 +301,7 @@ class MockPaymentGateway
                 'gateway_response' => [
                     'verified' => true,
                     'gateway' => 'MockGateway',
+                    'service_type' => $passport ? 'passport_issuance' : null,
                     'wallet' => $payment->wallet_type,
                     'reference' => $payment->transaction_reference,
                     'timestamp' => $paidAt->toIso8601String(),

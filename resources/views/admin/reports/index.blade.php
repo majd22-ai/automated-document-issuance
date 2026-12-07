@@ -8,6 +8,7 @@
     ['label' => 'المستخدمون', 'description' => 'إدارة الحسابات والأدوار وحالاتها.', 'route' => 'admin.users.index'],
     ['label' => 'الموظفون', 'description' => 'إدارة حسابات فريق العمل.', 'route' => 'admin.employees.index'],
     ['label' => 'الخدمات والمتطلبات', 'description' => 'تهيئة كتالوج الخدمات وقواعدها.', 'route' => 'admin.services.index'],
+    ['label' => 'إدارة الجوازات والمكاتب', 'description' => 'مكاتب الجوازات والموظفون والرسوم والمواعيد.', 'route' => 'admin.passport.manage'],
     ['label' => 'صلاحيات الخدمات', 'description' => 'تفويض مهام الموظفين لكل خدمة.', 'route' => 'admin.review-permissions.index'],
     ['label' => 'التقارير', 'description' => 'عرض المؤشرات التشغيلية وتصديرها.', 'route' => 'admin.reports.index'],
     ['label' => 'سجل التدقيق', 'description' => 'مراجعة أحداث وعمليات المنصة.', 'route' => 'admin.audit-logs.index'],
