@@ -59,7 +59,9 @@ class LinkedRegistrationController extends Controller
         ], [
             '*.required' => 'هذا الحقل مطلوب.',
             '*.required_if' => 'هذا الحقل مطلوب لمسار التسجيل المختار.',
-            '*.unique' => 'القيمة مرتبطة بحساب قائم.',
+            '*.unique' => 'هذه البيانات مسجّلة مسبقاً ولديها حساب بالفعل.',
+            'national_id.unique' => 'هذا الرقم الوطني مسجّل مسبقاً ولديه حساب بالفعل. يمكنك تسجيل الدخول أو استعادة كلمة المرور.',
+            'email.unique' => 'هذا البريد الإلكتروني مسجّل مسبقاً في حساب آخر. استخدم بريدًا آخر أو سجّل الدخول.',
             '*.email' => 'أدخل بريدًا إلكترونيًا صحيحًا.',
             '*.regex' => 'تنسيق البيانات غير صحيح.',
             'name.regex' => 'يجب إدخال الاسم الرباعي كاملًا (أربعة مقاطع على الأقل).',
@@ -115,7 +117,22 @@ class LinkedRegistrationController extends Controller
         if ($r->isMethod('get')) {
             return $this->show($r, 3);
         }
-        $data = $r->validate(['password' => ['required', 'string', 'max:255', 'confirmed', Password::min(8)->letters()->numbers()->symbols()], 'username' => ['nullable', 'string', 'min:4', 'max:20', 'regex:/^[A-Za-z][A-Za-z0-9_]{3,19}$/D', 'unique:users,username', 'unique:users,national_id']], ['password.confirmed' => 'كلمتا المرور غير متطابقتين.', 'password.min' => 'كلمة المرور لا تقل عن 8 أحرف.', 'username.regex' => 'ابدأ بحرف إنجليزي واستخدم الحروف الإنجليزية والأرقام والشرطة السفلية فقط.', 'username.min' => 'اسم المستخدم لا يقل عن 4 خانات.', 'username.max' => 'اسم المستخدم لا يتجاوز 20 خانة.', 'username.unique' => 'اسم المستخدم مستخدم بالفعل؛ اختر اسمًا آخر.']);
+        if ($pending = app(LinkedRegistration::class)->pending($r)) {
+            $payload = json_decode(Crypt::decryptString($pending->payload), true);
+            abort_if(($payload['workflow'] ?? null) !== 'linked_mock' || empty($payload['verified']), 403);
+        }
+        $data = $r->validate([
+            'password' => ['required', 'string', 'max:255', 'confirmed', Password::min(8)->letters()->numbers()->symbols()],
+            'username' => ['required', 'string', 'min:4', 'max:20', 'regex:/^[A-Za-z][A-Za-z0-9_]{3,19}$/D', 'unique:users,username', 'unique:users,national_id'],
+        ], [
+            'password.confirmed' => 'كلمتا المرور غير متطابقتين.',
+            'password.min' => 'كلمة المرور لا تقل عن 8 أحرف.',
+            'username.required' => 'أدخل اسم المستخدم.',
+            'username.regex' => 'ابدأ بحرف إنجليزي واستخدم الحروف الإنجليزية والأرقام والشرطة السفلية فقط.',
+            'username.min' => 'اسم المستخدم لا يقل عن 4 خانات.',
+            'username.max' => 'اسم المستخدم لا يتجاوز 20 خانة.',
+            'username.unique' => 'اسم المستخدم مستخدم بالفعل؛ اختر اسمًا آخر.',
+        ]);
         $user = app(LinkedRegistration::class)->finish($r, $data);
 
         return redirect()->route('login')->with('status', 'تم إنشاء حسابك بنجاح. يرجى استكمال إجراءات تفعيل الحساب للتحقق من هويتك والاستفادة من الخدمات الإلكترونية.')->with('mock_account_id', $user->digital_account_id)->with('generated_username', $user->identity_path === 'no_identity' ? $user->username : null);

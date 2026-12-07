@@ -15,15 +15,15 @@ class AccountSearchSuggestions
     ];
 
     /**
-     * Return up to 12 account suggestions matching the given search query across specified columns.
+     * Apply normalized multi-word search filtering across the specified columns.
      *
      * @param  array<int, string>  $columns
      */
-    public function forQuery(Builder $query, ?string $rawSearch, array $columns, callable $map): Collection
+    public function applyFilter(Builder $query, ?string $rawSearch, array $columns): Builder
     {
         $search = Str::squish((string) $rawSearch);
         if ($search === '' || $columns === []) {
-            return collect();
+            return $query;
         }
 
         foreach (explode(' ', $search) as $word) {
@@ -41,6 +41,22 @@ class AccountSearchSuggestions
             });
         }
 
+        return $query;
+    }
+
+    /**
+     * Return up to 12 account suggestions matching the given search query across specified columns.
+     *
+     * @param  array<int, string>  $columns
+     */
+    public function forQuery(Builder $query, ?string $rawSearch, array $columns, callable $map): Collection
+    {
+        $search = Str::squish((string) $rawSearch);
+        if ($search === '' || $columns === []) {
+            return collect();
+        }
+
+        $this->applyFilter($query, $search, $columns);
         $prefix = $this->escapeLike($search).'%';
 
         return $query

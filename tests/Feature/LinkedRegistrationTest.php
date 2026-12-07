@@ -93,8 +93,11 @@ class LinkedRegistrationTest extends TestCase
         $this->assertFalse(Hash::check('000000', DB::table('registration_attempts')->first()->otp_hash));
         $this->post('/register/verify', ['code' => '000000'])->assertSessionHasErrors('code');
         $this->post('/register/verify', ['code' => $code])->assertRedirect(route('register.password'));
-        $this->post('/register/password', ['password' => 'StrongPass123!', 'password_confirmation' => 'StrongPass123!'])->assertRedirect(route('login'));
+        $this->get(route('register.password'))->assertOk()->assertSee('name="username"', false)->assertSee('required', false);
+        $this->post('/register/password', ['password' => 'StrongPass123!', 'password_confirmation' => 'StrongPass123!'])->assertSessionHasErrors('username');
+        $this->post('/register/password', ['username' => 'has_id_user', 'password' => 'StrongPass123!', 'password_confirmation' => 'StrongPass123!'])->assertRedirect(route('login'));
         $user = User::sole();
+        $this->assertSame('has_id_user', $user->username);
         $this->assertTrue(Hash::check('StrongPass123!', $user->password));
         $this->assertSame('pending_activation', $user->registration_status);
         $this->assertNotEmpty($user->digital_account_id);

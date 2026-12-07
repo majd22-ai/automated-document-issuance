@@ -5,27 +5,44 @@ namespace App\Http\Controllers;
 use App\Models\GovernmentService;
 use App\Models\ServiceReviewPermission;
 use App\Models\User;
+use App\Services\Oversight\AccountSearchSuggestions;
 use App\Services\Registration\ActivationRequests;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class ReviewPermissionController extends Controller
 {
-    public function index(Request $request)
+    public function index(Request $request, AccountSearchSuggestions $suggestions)
     {
         abort_unless($request->user()->role === 'admin' && $request->user()->is_active, 403);
-        $request->validate(['page' => ['sometimes', 'integer', 'min:1']]);
+        $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+            'page' => ['sometimes', 'integer', 'min:1'],
+            'emp_page' => ['sometimes', 'integer', 'min:1'],
+        ]);
+        $search = Str::squish((string) ($filters['search'] ?? ''));
+
         $employeeColumns = ['id', 'name'];
         if ($request->user()->can('manageDemoCivilRegistry', User::class)) {
             $employeeColumns[] = 'can_access_demo_civil_registry';
         }
-        $employees = User::where('role', 'employee')->where('is_active', true)->orderBy('id')->get($employeeColumns);
-        $services = GovernmentService::orderBy('id')->get(['id', 'name']);
-        $permissions = ServiceReviewPermission::with(['employee', 'service'])->latest('id')->paginate(20);
+        $searchableColumns = ['name', 'username', 'email', 'employee_number'];
 
-        return response()->view('admin.review-permissions', compact('employees', 'services', 'permissions'))->header('Cache-Control', 'no-store, private');
+        $employeesQuery = User::where('role', 'employee')->where('is_active', true)->orderBy('id');
+        $suggestions->applyFilter($employeesQuery, $search, $searchableColumns);
+        $employees = $employeesQuery->select($employeeColumns)->paginate(12, ['*'], 'emp_page')->withQueryString();
+
+        $services = GovernmentService::orderBy('id')->get(['id', 'name']);
+        $permissionsQuery = ServiceReviewPermission::with(['employee', 'service'])->latest('id');
+        if ($search !== '') {
+            $permissionsQuery->whereHas('employee', fn ($q) => $suggestions->applyFilter($q, $search, $searchableColumns));
+        }
+        $permissions = $permissionsQuery->paginate(20)->withQueryString();
+
+        return response()->view('admin.review-permissions', compact('employees', 'services', 'permissions', 'search'))->header('Cache-Control', 'no-store, private');
     }
 
     public function save(Request $request, User $user)
