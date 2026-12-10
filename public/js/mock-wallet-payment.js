@@ -425,6 +425,15 @@
                     <span style="color:#64748b;display:block;font-size:.78rem;">رقم الطلب</span>
                     <bdi style="font-family:monospace;font-weight:700;">${escapeHtml(paymentData.reference)}</bdi>
                 </div>
+                ${paymentData.passport_holder_name ? `
+                <div>
+                    <span style="color:#64748b;display:block;font-size:.78rem;">اسم صاحب الجواز</span>
+                    <strong>${escapeHtml(paymentData.passport_holder_name)}</strong>
+                </div>
+                <div>
+                    <span style="color:#64748b;display:block;font-size:.78rem;">مكتب الجوازات</span>
+                    <strong>${escapeHtml(paymentData.passport_office_name || '—')}</strong>
+                </div>` : ''}
                 <div>
                     <span style="color:#64748b;display:block;font-size:.78rem;">المرحلة الحالية</span>
                     <span style="color:#0284c7;font-weight:600;">${escapeHtml(paymentData.request_status)}</span>

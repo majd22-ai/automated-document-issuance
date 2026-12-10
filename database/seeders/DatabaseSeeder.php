@@ -1,6 +1,7 @@
 <?php
-
-namespace Database\Seeders;
+n
+لفغعهخمحكطجد
+\ض2ص3ثفغعهخs;
 
 use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;

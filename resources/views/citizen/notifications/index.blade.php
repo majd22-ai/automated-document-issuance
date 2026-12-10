@@ -68,4 +68,45 @@
         });
     </script>
 @endif
+@if(!empty($passportVisit))
+    <dialog id="passport-visit-details" aria-labelledby="passport-visit-title"
+            style="width:min(38rem,calc(100vw - 2rem));max-height:calc(100dvh - 2rem);padding:1.5rem;border:1px solid #b5cbd2;border-radius:.75rem;margin:auto;">
+        <h2 id="passport-visit-title" style="margin-top:0;">تأكيد موعد استلام جواز السفر</h2>
+        <dl style="display:grid;grid-template-columns:minmax(120px,auto) 1fr;gap:.45rem .85rem;">
+            <dt><strong>رقم الطلب</strong></dt><dd style="margin:0;"><bdi>{{ $passportVisit->application_number }}</bdi></dd>
+            <dt><strong>اسم صاحب الجواز</strong></dt><dd style="margin:0;">{{ $passportVisit->holderName() }}</dd>
+            <dt><strong>المحافظة</strong></dt><dd style="margin:0;">{{ $passportVisit->governorate?->name ?? '—' }}</dd>
+            <dt><strong>اسم مكتب الجوازات</strong></dt><dd style="margin:0;">{{ $passportVisit->office?->name ?? '—' }}</dd>
+            <dt><strong>حالة الدفع</strong></dt><dd style="margin:0;">{{ $passportVisit->payment_status === 'paid' ? 'مدفوعة ومؤكدة' : 'غير مدفوعة' }}</dd>
+            @if($passportVisit->activeAppointment)
+                <dt><strong>تاريخ الموعد</strong></dt><dd style="margin:0;"><bdi>{{ $passportVisit->activeAppointment->appointment_date->format('Y-m-d') }}</bdi></dd>
+                <dt><strong>وقت الموعد</strong></dt><dd style="margin:0;"><bdi>{{ substr($passportVisit->activeAppointment->start_time, 0, 5) }} – {{ substr($passportVisit->activeAppointment->end_time, 0, 5) }}</bdi></dd>
+            @endif
+            <dt><strong>عنوان المكتب</strong></dt><dd style="margin:0;">{{ $passportVisit->office?->address ?? '—' }}</dd>
+        </dl>
+        <div style="margin-top:1rem;background:#f8fafc;padding:.85rem;border-radius:6px;">
+            <strong>تعليمات الحضور والمستندات الواجب إحضارها:</strong>
+            <ol style="margin-bottom:0;">
+                <li>الحضور في اليوم والوقت المحددين إلى مكتب الجوازات المختار.</li>
+                <li>إحضار أصل البطاقة الشخصية (وأصل شهادة الميلاد وإثبات الولاية للقاصر).</li>
+                <li>إحضار رقم الطلب وإشعار تأكيد الدفع والموعد لاستكمال الاستلام.</li>
+            </ol>
+        </div>
+        <div style="margin-top:1rem;display:flex;gap:.5rem;flex-wrap:wrap;">
+            <a class="btn btn-primary" href="{{ route('citizen.passport.show', $passportVisit) }}">عرض تفاصيل الطلب</a>
+            <a class="btn btn-outline" href="{{ route('citizen.notifications.index') }}" autofocus>إغلاق</a>
+        </div>
+    </dialog>
+    <script>
+        const passportVisitModal = document.getElementById('passport-visit-details');
+        if (passportVisitModal) {
+            passportVisitModal.showModal();
+            passportVisitModal.addEventListener('close', () => {
+                const url = new URL(location.href);
+                url.searchParams.delete('passport_visit');
+                history.replaceState(history.state, '', url);
+            });
+        }
+    </script>
+@endif
 @endsection
