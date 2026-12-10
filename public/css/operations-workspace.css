@@ -103,8 +103,8 @@
  .ops-content .ops-toolbar { align-items:stretch; }
  .ops-content .ops-toolbar>.btn { flex:1 1 120px; }
 }
-.workspace-brand { display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:18px max(18px,4vw);background:#111;color:#fff;border-bottom:2px solid #d8b735; }
-.workspace-brand span { color:#ddc56e; }
+.workspace-brand { display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:18px max(18px,4vw);background:var(--primary-black);color:#fff;border-bottom:2px solid var(--primary-gold); }
+.workspace-brand span { color:var(--primary-gold-light); }
 .ops-sidebar nav[hidden] { display:none; }
 .workspace-menu-title { width:100%;border:0;background:#fff;color:#222;text-align:start;font:inherit;min-height:46px;padding:12px 18px;cursor:pointer; }
 .ops-search-field { position:relative;display:grid;gap:8px;align-content:start; }

@@ -155,14 +155,13 @@ class LocalServicePreparationTest extends TestCase
     {
         $this->artisan('services:prepare-local', ['--database' => ':memory:', '--apply' => true])->assertSuccessful();
         $pages = [
-            '/services' => ['identity', 'birth_certificate', 'passport', 'driving_license'],
-            '/services/identity' => ['identity', 'birth_certificate'],
+            '/services/identity' => ['identity', 'birth_certificate', 'death_certificate', 'civil_correction', 'family_record'],
             '/services/passports' => ['passport'],
-            '/services/driving-licenses' => ['driving_license'],
+            '/services/driving-licenses' => ['driving_license', 'vehicle_registration', 'vehicle_transfer', 'traffic_violation'],
         ];
         foreach ($pages as $path => $types) {
             $response = $this->get($path)->assertOk();
-            $expected = GovernmentService::where('is_active', true)->whereIn('document_type', $types)->pluck('id')->all();
+            $expected = GovernmentService::where('is_active', true)->whereIn('document_type', $types)->orderBy('id')->limit(12)->pluck('id')->all();
             $response->assertViewHas('services', fn ($services) => $services->pluck('id')->all() === $expected);
             foreach (GovernmentService::whereIn('id', $expected)->get() as $service) {
                 $response->assertSee($service->publicUrl());
@@ -171,6 +170,5 @@ class LocalServicePreparationTest extends TestCase
         }
         GovernmentService::where('code', 'birth-certificate-first-issue')->firstOrFail()->update(['is_active' => false]);
         $this->get('/services/identity')->assertViewHas('services', fn ($services) => ! $services->contains('code', 'birth-certificate-first-issue'));
-        $this->get('/services')->assertViewHas('services', fn ($services) => ! $services->contains('code', 'birth-certificate-first-issue'));
     }
 }

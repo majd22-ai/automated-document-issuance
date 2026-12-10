@@ -6,14 +6,10 @@
       'icon' => 'briefcase',
       'items' => [
         ['الخدمات الإلكترونية الشاملة', route('e-services.index'), 'جميع القطاعات والخدمات'],
-        ['جميع الخدمات الحكومية', route('services.index'), ''],
         ['خدمات الهوية والأحوال المدنية', route('services.identity'), ''],
         ...(\App\Services\LostCardWorkflow::enabled() ? [['فقدت بطاقتي', route('citizen.lost-cards.index'), '']] : []),
         ['خدمات جواز السفر', route('services.passports'), ''],
         ['خدمات المرور والمركبات', route('services.driving-licenses'), ''],
-        ['خدمات الأمن العام', route('services.public-security'), ''],
-        ['التحقق الإلكتروني من الوثائق', route('public.verify'), ''],
-        ['خدمة حجز المواعيد', route('appointments.book'), ''],
       ],
     ],
     [

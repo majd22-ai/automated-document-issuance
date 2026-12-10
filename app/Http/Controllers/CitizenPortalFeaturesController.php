@@ -246,14 +246,12 @@ class CitizenPortalFeaturesController extends Controller
         $data = $request->validate([
             'email' => ['required', 'email', 'max:255', Rule::unique('users')->ignore($citizen->id)],
             'phone' => ['nullable', 'string', 'max:30', 'regex:/^\+?[0-9]{7,15}$/'],
-            'nationality' => ['nullable', 'string', 'max:100'],
             'national_address' => ['nullable', 'string', 'max:255'],
         ]);
 
         $citizen->forceFill([
             'email' => $data['email'],
             'phone' => $data['phone'] ?? null,
-            'nationality' => $data['nationality'] ?? null,
             'national_address' => $data['national_address'] ?? null,
         ])->save();
 

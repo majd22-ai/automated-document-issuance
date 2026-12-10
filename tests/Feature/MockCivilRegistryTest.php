@@ -22,6 +22,49 @@ class MockCivilRegistryTest extends TestCase
         config(['citizen_mock.enabled' => true]);
     }
 
+    public function test_admin_can_reassign_an_unused_linked_account(): void
+    {
+        $source = $this->person('Original Simulation Record');
+        $target = $this->person('New Simulation Record');
+        $account = User::factory()->create(['role' => 'citizen', 'mock_person_id' => $source]);
+        $url = route('admin.mock-civil-registry.account', $target);
+        $payload = ['account_id' => $account->id];
+
+        $this->actingAs($account)->patch($url, $payload)->assertForbidden();
+        $this->actingAs(User::factory()->create(['role' => 'admin', 'is_active' => true]))
+            ->get(route('admin.mock-civil-registry.show', $target))->assertOk()->assertSee('إعادة ربط الحساب');
+        $this->patch($url, $payload)->assertRedirect(route('admin.mock-civil-registry.show', $target));
+        $this->assertSame($target, $account->fresh()->mock_person_id);
+        $this->assertSame('New Simulation Record', $account->fresh()->name);
+        $this->assertSame('initial_account', $account->fresh()->registration_status);
+        $this->assertSame($account->auth_version + 1, $account->fresh()->auth_version);
+
+        $other = $this->person('Other Simulation Record');
+        $anotherAccount = User::factory()->create(['role' => 'citizen', 'mock_person_id' => $other]);
+        $this->patchJson($url, ['account_id' => $anotherAccount->id])->assertUnprocessable();
+        $this->assertSame($other, $anotherAccount->fresh()->mock_person_id);
+    }
+
+    public function test_only_admin_can_set_password_for_linked_simulation_account(): void
+    {
+        $person = $this->person('Password Fixture');
+        $citizen = User::factory()->create(['role' => 'citizen', 'mock_person_id' => $person]);
+        $url = route('admin.mock-civil-registry.password', $person);
+        $password = 'Fixture-Test-Password-57';
+        $payload = ['password' => $password, 'password_confirmation' => $password];
+        $originalHash = $citizen->password;
+        $version = $citizen->auth_version;
+
+        $this->actingAs($citizen)->patch($url, $payload)->assertForbidden();
+        $this->assertSame($originalHash, $citizen->fresh()->password);
+
+        $this->actingAs(User::factory()->create(['role' => 'admin', 'is_active' => true]))
+            ->patchJson($url, ['password' => $password])->assertUnprocessable();
+        $this->patch($url, $payload)->assertRedirect(route('admin.mock-civil-registry.show', $person));
+        $this->assertTrue(\Illuminate\Support\Facades\Hash::check($password, $citizen->fresh()->password));
+        $this->assertSame($version + 1, $citizen->fresh()->auth_version);
+    }
+
     public function test_list_includes_unlinked_people_and_preserves_validated_filters_across_pages(): void
     {
         $family = DB::table('mock_civil_families')->insertGetId(['reference' => 'FAMILY-01']);

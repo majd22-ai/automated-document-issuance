@@ -94,7 +94,7 @@ class MockCivilRegistry
 
     public function simulationRecord(int $id): ?array
     {
-        $person = $this->civilPeopleQuery()->where('person.id', $id)->first();
+        $person = $this->civilPeopleQuery()->addSelect('person.demo_service_code', 'person.phone')->where('person.id', $id)->first();
         if (! $person) {
             return null;
         }

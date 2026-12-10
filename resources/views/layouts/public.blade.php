@@ -33,6 +33,7 @@
     'resources/js/app.js'
   ])
 
+  <link rel="stylesheet" href="{{ asset('css/platform-colors.css') }}?v={{ filemtime(public_path('css/platform-colors.css')) }}">
   <link rel="stylesheet"
         href="{{ asset('css/portal-theme.css') }}?v={{ filemtime(public_path('css/portal-theme.css')) }}">
 

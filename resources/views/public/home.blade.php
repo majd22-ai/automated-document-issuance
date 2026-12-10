@@ -67,23 +67,12 @@
           <h3>خدمات الإدارة العامة للمرور والمركبات</h3>
           <p>رخص القيادة (إصدار، تجديد، بدل فاقد)، استمارة المركبة، نقل الملكية، والمخالفات المرورية.</p>
         </a>
-        <a href="{{ route('services.public-security') }}" class="gov-service-card">
-          <div class="gov-service-icon" aria-hidden="true"><x-icon name="shield" /></div>
-          <h3>خدمات الأمن العام</h3>
-          <p>شهادة خلو سوابق، رخصة سلاح، بلاغ فقدان/تلف رخصة سلاح هوائي، وطلبات الإفادة.</p>
-        </a>
 
         <a href="{{ route('inquiry.reference') }}" class="gov-service-card">
           <div class="gov-service-icon" aria-hidden="true"><x-icon name="file" /></div>
           <h3>خدمات الاستعلام والمتابعة</h3>
           <p>الاستعلام عن حالة الطلب ومتابعة مراحل إنجاز المعاملة باستخدام الرقم المرجعي.</p>
           <span class="gov-service-more">الاستعلام عن طلب <x-icon name="arrow-left" /></span>
-        </a>
-        <a href="{{ route('public.verify') }}" class="gov-service-card">
-          <div class="gov-service-icon" aria-hidden="true"><x-icon name="search" /></div>
-          <h3>التحقق الإلكتروني من الوثائق</h3>
-          <p>التحقق الفوري من صحة وسريان الوثائق الصادرة عبر المنصة برقم الوثيقة أو رمز التحقق.</p>
-          <span class="gov-service-more">تحقق الآن <x-icon name="arrow-left" /></span>
         </a>
       </div>
     </div>
@@ -101,7 +90,7 @@
         @foreach([
           ['title'=>'متطلبات خدمات مصلحة الهجرة والجوازات والجنسية','icon'=>'passport','route'=>'services.passports.show','items'=>['first-issue'=>'متطلبات إصدار جواز سفر لأول مرة','renewal'=>'متطلبات تجديد جواز سفر']],
           ['title'=>'متطلبات خدمات الإدارة العامة للمرور','icon'=>'car','route'=>'services.driving-licenses.show','items'=>['first-issue'=>'متطلبات إصدار رخصة قيادة لأول مرة','renewal'=>'متطلبات تجديد رخصة قيادة'],'extra_links'=>[['href'=>'https://trye.gov.ye/services/servicesGuide','label'=>'دليل الخدمات المرورية الرسمي']]],
-          ['title'=>'المواعيد والاستعلام والمتابعة','icon'=>'calendar','items'=>[],'extra_links'=>[['href'=>route('appointments.book'),'label'=>'حجز موعد'],['href'=>route('inquiry.reference'),'label'=>'الاستعلام عن طلب ومتابعته'],['href'=>'https://www.cra.gov.ye/home','label'=>'موقع المصلحة: معلومات عامة عن المواعيد والاستعلام']]],
+          ['title'=>'الاستعلام والمتابعة','icon'=>'calendar','items'=>[],'extra_links'=>[['href'=>route('inquiry.reference'),'label'=>'الاستعلام عن طلب ومتابعته'],['href'=>'https://www.cra.gov.ye/home','label'=>'موقع المصلحة: معلومات عامة عن الاستعلام']]],
           ['title'=>'متطلبات خدمات مصلحة الأحوال المدنية','icon'=>'identity','route'=>'services.identity.show','items'=>['first-issue'=>'متطلبات إصدار بطاقة شخصية لأول مرة','renewal'=>'متطلبات تجديد بطاقة شخصية','lost-replacement'=>'متطلبات إصدار بطاقة شخصية بدل فاقد'],'extra_links'=>[['href'=>route('services.civil-registry.guide','birth').'#civil-registry-requirements','label'=>'متطلبات شهادة الميلاد'],['href'=>'https://www.cra.gov.ye/home','label'=>'المصدر الرسمي المتاح — موقع مصلحة الأحوال المدنية']]],
         ] as $group)
         <details class="gov-requirements-group">

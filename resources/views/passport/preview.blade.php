@@ -3,9 +3,10 @@
 <head>
     <meta charset="utf-8">
     <title>{{ $passport->application_number }}</title>
+  <link rel="stylesheet" href="{{ asset('css/platform-colors.css') }}?v={{ filemtime(public_path('css/platform-colors.css')) }}">
     <style>
-        body {direction:rtl;text-align:right;font-family:"DejaVu Sans",sans-serif;color:#173a43;margin:2rem}
-        main {border:2px solid #173a43;padding:2rem}
+        body {direction:rtl;text-align:right;font-family:"DejaVu Sans",sans-serif;color:var(--text-main);margin:2rem}
+        main {border:2px solid var(--primary-cyan-hover);padding:2rem}
         p {margin:.75rem 0}
         aside {font-weight:bold;color:#8a2828;margin-bottom:1rem}
     </style>

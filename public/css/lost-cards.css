@@ -13,14 +13,14 @@
     min-inline-size: 0;
     margin: 0 0 1rem;
     padding: 1rem;
-    border: 1px solid #d6dfe3;
+    border: 1px solid var(--border-light);
     border-radius: .6rem;
 }
 
 .lost-card-form legend {
     padding-inline: .45rem;
     font-weight: 700;
-    color: #164a57;
+    color: var(--primary-cyan-hover);
 }
 
 .lost-card-fields {
@@ -46,5 +46,5 @@
 
 .lost-card-steps li {
     padding-block: .65rem;
-    border-block-end: 1px solid #e6edef;
+    border-block-end: 1px solid var(--border-light);
 }

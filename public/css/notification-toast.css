@@ -8,9 +8,9 @@
     direction: rtl;
     padding: .9rem 1rem;
     background: #fff;
-    color: #183039;
-    border: 1px solid #b5cbd2;
-    border-inline-start: .3rem solid #16869a;
+    color: var(--text-main);
+    border: 1px solid var(--border-light);
+    border-inline-start: .3rem solid var(--primary-cyan-hover);
     border-radius: .65rem;
     box-shadow: 0 8px 26px rgb(15 42 51 / 20%);
     animation: notification-toast-enter .22s ease-out;

@@ -1,6 +1,6 @@
 /* ============================================================
    SIMULATION MODALS — تصميم موحّد لنوافذ المحاكاة
-   ألوان المشروع: --primary-gold:#d9b83f | --primary-black:#080808
+   ألوان المشروع: --primary-gold:var(--primary-gold) | --primary-black:#080808
    ============================================================ */
 
 /* ─── متغيرات محلية ─── */
@@ -8,7 +8,7 @@
   --sim-bg:        #111418;
   --sim-surface:   #1a1f26;
   --sim-border:    #2e3640;
-  --sim-gold:      #d9b83f;
+  --sim-gold:      var(--primary-gold);
   --sim-gold-dim:  #a88a20;
   --sim-cyan:      #149fbe;
   --sim-cyan-dim:  #0e7a94;
@@ -119,13 +119,13 @@
 .sim-alert-warning {
   background: var(--sim-warning-bg);
   border: 1px solid var(--sim-warning-bd);
-  color: #e0c060;
+  color: var(--primary-gold-light);
 }
 
 .sim-alert-info {
   background: #0e2a35;
-  border: 1px solid #1a4d62;
-  color: #7de0f7;
+  border: 1px solid var(--primary-cyan-hover);
+  color: var(--primary-cyan-light);
 }
 
 .sim-alert-success {
@@ -319,8 +319,8 @@
 }
 
 .sim-btn-primary:not(:disabled):hover {
-  background: #c5a530;
-  border-color: #c5a530;
+  background: var(--primary-gold);
+  border-color: var(--primary-gold);
 }
 
 /* زر ثانوي (سيان) */
@@ -602,10 +602,10 @@
   font-weight: 700;
 }
 
-.sim-status-badge.pending   { background:#2a2000; border:1px solid #5a4500; color:#e0c060; }
+.sim-status-badge.pending   { background:#2a2000; border:1px solid #5a4500; color:var(--primary-gold-light); }
 .sim-status-badge.approved  { background:#0a2a18; border:1px solid #1a5433; color:var(--sim-success); }
 .sim-status-badge.rejected  { background:#2a0a0a; border:1px solid #5a1a1a; color:var(--sim-error); }
-.sim-status-badge.running   { background:#0e2a35; border:1px solid #1a4d62; color:var(--sim-cyan); }
+.sim-status-badge.running   { background:#0e2a35; border:1px solid var(--primary-cyan-hover); color:var(--sim-cyan); }
 
 /* ─── زر trigger داخل الصف ─── */
 .sim-row-actions { display: flex; gap: 8px; flex-wrap: wrap; }

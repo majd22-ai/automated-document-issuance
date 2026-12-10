@@ -57,7 +57,7 @@
 </article>
 <x-workspace-quick-links title="خدمات حسابي والمنصة" :items="array_values(array_filter([
     ['label' => 'بدء خدمة جديدة', 'description' => 'تقديم طلب في أي من القطاعات الحكومية.', 'route' => 'citizen.applications.create'],
-    ['label' => 'جميع الخدمات (20 خدمة)', 'description' => 'الأحوال المدنية والجوازات والمرور والأمن العام.', 'route' => 'services.index'],
+    ['label' => 'الخدمات الإلكترونية الشاملة', 'description' => 'الأحوال المدنية والجوازات والمرور والأمن العام.', 'route' => 'e-services.index'],
     \App\Services\LostCardWorkflow::enabled() ? ['label' => 'فقدت بطاقتي', 'description' => 'تقديم بلاغ فقدان وطلب بدل فاقد.', 'route' => 'citizen.lost-cards.index'] : null,
     ['label' => 'طلباتي', 'description' => 'متابعة الحالات واستكمال النواقص.', 'route' => 'citizen.applications.index'],
     ['label' => 'بياناتي', 'description' => 'مراجعة بيانات الحساب المسجلة.', 'route' => 'citizen.data'],
