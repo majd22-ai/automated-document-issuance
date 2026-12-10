@@ -59,12 +59,13 @@
           <thead><tr><th>المرجع</th><th>مقدم الطلب</th><th>الخدمة</th><th>تاريخ التقديم</th><th>الحالة</th><th>إجراء</th></tr></thead>
           <tbody>
             @forelse($requests as $req)
+              @php($detail = $req->detailedStatus())
               <tr>
                 <td dir="ltr">{{ $req->reference }}</td>
                 <td>{{ $req->citizen?->name ?? '-' }}</td>
                 <td>{{ $req->service_name }}</td>
                 <td>{{ $req->submitted_at?->format('Y-m-d') ?? $req->created_at?->format('Y-m-d') }}</td>
-                <td><span class="ops-status">{{ $req->statusLabel() }}</span></td>
+                <td><span class="req-badge req-badge--{{ $detail['tone'] }}">{{ $detail['label'] }}</span></td>
                 <td><a class="btn btn-outline" href="{{ route('admin.requests.show', $req->id) }}">مراجعة التفاصيل</a></td>
               </tr>
             @empty

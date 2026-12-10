@@ -169,7 +169,7 @@ Route::get('/appointments/book', function () {
 // =====================================================
 
 Route::get('/inquiry/request', [ApplicationTrackingController::class, 'inquiry'])->middleware(['auth', 'throttle:60,1'])->name('inquiry.reference');
-Route::get('/inquiry/my-requests', fn () => redirect()->route(auth()->user()->role === 'employee' ? 'employee.tracking.index' : (auth()->user()->role === 'admin' ? 'admin.dashboard' : 'citizen.applications.index')))->middleware('auth')->name('inquiry.mine');
+Route::get('/inquiry/my-requests', fn () => redirect()->route(auth()->user()->role === 'employee' ? 'employee.tracking.index' : (auth()->user()->role === 'admin' ? 'admin.requests.index' : 'citizen.applications.index')))->middleware('auth')->name('inquiry.mine');
 
 Route::view('/contact', 'public.contact', [
     'mode' => 'contact',

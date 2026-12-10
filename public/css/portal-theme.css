@@ -326,3 +326,117 @@ button.gov-logout-button:focus-visible {
   color: #fff;
   font-weight: 700;
 }
+
+/* Unified Request Progress Stepper & Status Badges */
+.req-progress-card {
+  background: #fff;
+  border: 1px solid var(--border-light);
+  border-top: 3px solid var(--primary-gold);
+  border-radius: 10px;
+  padding: 1.25rem 1.5rem;
+  margin-block: 1rem;
+  box-shadow: var(--shadow-small);
+}
+.req-progress-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+.req-progress-kicker {
+  display: block;
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-bottom: .35rem;
+}
+.req-progress-title {
+  margin: 0;
+  font-size: 1.1rem;
+}
+.req-progress-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .65rem 1.25rem;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+.req-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  padding: .3rem .75rem;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  border: 1px solid transparent;
+}
+.req-badge--success { background: #ecfdf5; color: #065f46; border-color: #a7f3d0; }
+.req-badge--warning { background: #fffbeb; color: #92400e; border-color: #fde68a; }
+.req-badge--danger { background: #fef2f2; color: #991b1b; border-color: #fecaca; }
+.req-badge--info { background: #eff6ff; color: #1e40af; border-color: #bfdbfe; }
+.req-badge--neutral { background: #f3f4f6; color: #374151; border-color: #e5e7eb; }
+.req-badge--muted { background: #f8fafc; color: #64748b; border-color: #e2e8f0; }
+
+.req-stepper {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: .75rem;
+}
+.req-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: .45rem;
+  padding: .75rem .5rem;
+  border-radius: 8px;
+  border: 1px solid var(--border-soft);
+  background: #fafafa;
+}
+.req-step-dot {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  font-weight: 700;
+  background: #e5e7eb;
+  color: #4b5563;
+}
+.req-step-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #4b5563;
+  line-height: 1.5;
+}
+.req-step--done { background: #f0fdf4; border-color: #bbf7d0; }
+.req-step--done .req-step-dot { background: #15803d; color: #fff; }
+.req-step--done .req-step-label { color: #14532d; }
+
+.req-step--current { background: #eff6ff; border-color: #93c5fd; }
+.req-step--current .req-step-dot { background: var(--primary-cyan); color: #fff; }
+.req-step--current .req-step-label { color: #1e3a8a; }
+
+.req-step--warning { background: #fffbeb; border-color: #fcd34d; }
+.req-step--warning .req-step-dot { background: #d97706; color: #fff; }
+.req-step--warning .req-step-label { color: #92400e; }
+
+.req-step--danger { background: #fef2f2; border-color: #fca5a5; }
+.req-step--danger .req-step-dot { background: #b91c1c; color: #fff; }
+.req-step--danger .req-step-label { color: #991b1b; }
+
+.req-action-alert {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .75rem;
+  margin-top: 1rem;
+  margin-bottom: 0;
+}

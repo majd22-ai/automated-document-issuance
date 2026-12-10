@@ -7,6 +7,7 @@ use App\Models\CitizenServiceRequest;
 use App\Models\ReviewDecision;
 use App\Services\Notifications\CitizenUpdates;
 use App\Services\Oversight\AuditTrail;
+use App\Services\Tracking\ApplicationTimeline;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -34,7 +35,7 @@ class AdminRequestController extends Controller
             default => null,
         };
 
-        $query = CitizenServiceRequest::with(['citizen', 'service'])->latest('id');
+        $query = CitizenServiceRequest::with(['citizen', 'service', 'charge', 'attachments', 'issuedDocument.delivery'])->latest('id');
         if ($sectorCodes !== null) {
             $query->whereIn('service_code', $sectorCodes);
         }
@@ -62,11 +63,13 @@ class AdminRequestController extends Controller
             ->header('Cache-Control', 'no-store, private');
     }
 
-    public function show(string $id): Response
+    public function show(string $id, ApplicationTimeline $timelineService): Response
     {
-        $application = CitizenServiceRequest::with(['citizen', 'service', 'attachments', 'reviewDecisions.actor', 'issuedDocument'])->findOrFail($id);
+        $application = CitizenServiceRequest::with(['citizen', 'service', 'attachments', 'reviewDecisions.actor', 'issuedDocument.delivery', 'charge', 'deficiencies'])->findOrFail($id);
+        $timeline = $timelineService->rows($application, staffView: true);
+        $nextAction = $timelineService->nextAction($application);
 
-        return response()->view('admin.requests.show', compact('application'))
+        return response()->view('admin.requests.show', compact('application', 'timeline', 'nextAction'))
             ->header('Cache-Control', 'no-store, private');
     }
 

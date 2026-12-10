@@ -2,7 +2,9 @@
 @section('title','متابعة مراحل الطلب')
 @section('content')
 @include('components.identity-journey-summary')
-<section class="section"><div class="container"><h1>متابعة مراحل الطلب</h1><div class="card" style="padding:1.5rem">
+<section class="section"><div class="container"><h1>متابعة مراحل الطلب</h1>
+<x-request-progress :application="$application" :is-staff="auth()->user()->role !== 'citizen'" />
+<div class="card" style="padding:1.5rem">
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;margin-bottom:1rem;">
         <div>
             <p style="margin:0"><strong>المرحلة الحالية: {{ $application->statusLabel() }}</strong></p>

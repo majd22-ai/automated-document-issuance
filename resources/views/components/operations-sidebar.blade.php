@@ -5,6 +5,7 @@
   if ($adminWorkspace) {
     $navigation = [
       ['نظرة عامة','admin.dashboard','admin.dashboard'],
+      ['إدارة الطلبات','admin.requests.index','admin.requests.*'],
       ['المستخدمون','admin.users.index','admin.users.*'],
       ['عُقّال الحارات','admin.neighborhood-officials.index','admin.neighborhood-officials.*'],
       ['الموظفون','admin.employees.index','admin.employees.*'],

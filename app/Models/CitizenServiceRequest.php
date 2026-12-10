@@ -36,6 +36,11 @@ class CitizenServiceRequest extends Model
         return ServiceRequestStatus::tryFrom($this->status ?? '')?->label() ?? ($this->status ?: 'غير متوفرة');
     }
 
+    public function detailedStatus(): array
+    {
+        return app(\App\Services\Tracking\ApplicationTimeline::class)->summary($this);
+    }
+
     public function transitionTo(ServiceRequestStatus $next, User $actor, ?string $visibleReason = null, array $context = []): self
     {
         Gate::forUser($actor)->authorize('transition', [$this, $next]);
