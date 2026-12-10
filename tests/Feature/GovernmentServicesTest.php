@@ -89,11 +89,13 @@ class GovernmentServicesTest extends TestCase
 
     public function test_catalog_uses_database_and_inactive_services_are_not_offered(): void
     {
-        $this->assertSame(8, GovernmentService::count());
-        $this->assertDatabaseHas('government_services', ['code' => 'birth-certificate-first-issue', 'is_active' => false]);
-        $this->get('/services')->assertOk()->assertSee('لا توجد خدمات مفعّلة');
+        GovernmentService::query()->update(['is_active' => false]);
+        $this->get('/services')->assertNotFound();
+        $this->get('/services/identity')->assertOk()
+            ->assertSee('لا توجد خدمات مفعّلة')
+            ->assertDontSee('جميع الخدمات الحكومية');
         $service = $this->service();
-        $this->get('/services')->assertOk()->assertSee($service->name);
+        $this->get('/services/identity')->assertOk()->assertSee($service->name);
         $this->get('/services/identity/first-issue')->assertOk()->assertSee('Database service description')->assertSee('لم تُحدّد')->assertDontSee('1,500');
         $this->get('/services/passports/renewal')->assertOk()->assertSee('غير مفعّلة');
         $this->get('/services/identity/unknown')->assertNotFound();
@@ -103,15 +105,15 @@ class GovernmentServicesTest extends TestCase
     public function test_each_service_catalog_entry_uses_its_service_specific_icon(): void
     {
         GovernmentService::query()->update(['is_active' => true]);
-        $response = $this->get('/services')->assertOk();
-
         foreach ([
-            'identity-first-issue', 'identity-renewal', 'identity-lost',
-            'passport-first-issue', 'passport-renewal',
-            'license-first-issue', 'license-renewal',
-            'birth-certificate-first-issue',
-        ] as $icon) {
-            $response->assertSee('service.svg#'.$icon, false);
+            '/services/identity' => ['identity-first-issue', 'identity-renewal', 'identity-lost', 'birth-certificate-first-issue'],
+            '/services/passports' => ['passport-first-issue', 'passport-renewal'],
+            '/services/driving-licenses' => ['license-first-issue', 'license-renewal'],
+        ] as $path => $icons) {
+            $response = $this->get($path)->assertOk();
+            foreach ($icons as $icon) {
+                $response->assertSee('service.svg#'.$icon, false);
+            }
         }
     }
 

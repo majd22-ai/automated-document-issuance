@@ -95,11 +95,25 @@ class TrackingNotificationsTest extends TestCase
         $citizen->forceFill(['mock_person_id' => $personId])->save();
         $this->actingAs($citizen)->get(route('profile.edit'))->assertOk()
             ->assertSee('اسم من السجل التجريبي')->assertSee('99017771234')->assertSee('مكان الميلاد التجريبي')
+            ->assertSee('لا توجد صورة شخصية')
             ->assertDontSee('حفظ التغييرات');
+        $this->get(route('profile.portrait'))->assertNotFound();
+
+        \Illuminate\Support\Facades\Storage::fake('attachments');
+        $photo = \Illuminate\Http\UploadedFile::fake()->image('portrait.jpg', 600, 600);
+        \Illuminate\Support\Facades\Storage::disk('attachments')
+            ->put('mock-registry/portraits/profile-test.jpg', file_get_contents($photo->getPathname()));
+
+        $this->get(route('profile.edit'))->assertOk()->assertSee(route('profile.portrait'))
+            ->assertDontSee('لا توجد صورة شخصية');
+        $portrait = $this->get(route('profile.portrait'))->assertOk()->assertHeader('Content-Type', 'image/jpeg');
+        $this->assertStringContainsString('no-store', $portrait->headers->get('Cache-Control'));
+
         $this->patch(route('profile.update'), ['name' => 'اسم بديل', 'email' => 'changed@example.test'])
             ->assertForbidden();
         $this->assertSame($citizen->email, $citizen->fresh()->email);
         $this->actingAs($this->user())->get(route('profile.edit'))->assertOk()->assertDontSee('99017771234');
+        $this->get(route('profile.portrait', ['person' => $personId]))->assertNotFound();
     }
 
     public function test_real_submission_creates_one_native_notification_and_replay_does_not_duplicate(): void

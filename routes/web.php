@@ -1,7 +1,6 @@
 <?php
 
 use App\Http\Controllers\AdminGovernmentServiceController;
-use App\Http\Controllers\AirgunLossReportController;
 use App\Http\Controllers\ResidenceLocationController;
 use App\Http\Controllers\AdminUserController;
 use App\Http\Controllers\ApplicationReviewController;
@@ -14,7 +13,6 @@ use App\Http\Controllers\CitizenAttachmentController;
 use App\Http\Controllers\CitizenDataController;
 use App\Http\Controllers\CitizenNotificationController;
 use App\Http\Controllers\CivilRegistrySimulationController;
-use App\Http\Controllers\CriminalClearanceController;
 use App\Http\Controllers\DemoCivilRegistryController;
 use App\Http\Controllers\DocumentIssuanceController;
 use App\Http\Controllers\DrivingLicenseFormController;
@@ -25,7 +23,6 @@ use App\Http\Controllers\ElectronicVerificationController;
 use App\Http\Controllers\EmployeeManagementController;
 use App\Http\Controllers\EmployeeNotificationController;
 use App\Http\Controllers\EmployeePasswordController;
-use App\Http\Controllers\FirearmLicenseController;
 use App\Http\Controllers\GovernmentServiceController;
 use App\Http\Controllers\IdentityAttestationController;
 use App\Http\Controllers\IdentityCardFormController;
@@ -41,7 +38,6 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RegistrationController;
 use App\Http\Controllers\RequestOperationsController;
 use App\Http\Controllers\ReviewPermissionController;
-use App\Http\Controllers\SecurityStatementController;
 use App\Http\Controllers\ServiceRequestController;
 use App\Http\Middleware\EnsureCitizenDataIsComplete;
 use App\Services\Registration\LocalPasswordRecovery;
@@ -135,17 +131,16 @@ Route::get('/platform/{page}', function (string $page) {
 
 Route::view('/help/technical-issue', 'public.contact', ['mode' => 'technical'])->name('help.technical-issue');
 
-Route::get('/services', [GovernmentServiceController::class, 'index'])->name('services.index');
 Route::get('/e-services', [\App\Http\Controllers\EServicesHubController::class, 'index'])->name('e-services.index');
 Route::get('/inquiries', [\App\Http\Controllers\InquiryHubController::class, 'index'])->name('inquiries.index');
-Route::get('/inquiries/{sector}', [\App\Http\Controllers\InquiryHubController::class, 'index'])->whereIn('sector', ['all', 'identity', 'passports', 'residency', 'traffic', 'public_security', 'appointments', 'documents', 'dependents', 'payments'])->name('inquiries.sector');
+Route::get('/inquiries/{sector}', [\App\Http\Controllers\InquiryHubController::class, 'index'])->whereIn('sector', ['all', 'identity', 'passports', 'traffic', 'appointments', 'documents', 'dependents', 'payments'])->name('inquiries.sector');
 Route::get('/verify', [\App\Http\Controllers\UnifiedVerificationController::class, 'index'])->name('public.verify');
 Route::post('/verify', [\App\Http\Controllers\UnifiedVerificationController::class, 'verify'])->middleware('throttle:30,1')->name('public.verify.submit');
 Route::get('/verify/birth-certificate/{token}', [BirthCertificateController::class, 'showPublic'])->where('token', '[a-f0-9]{64}')->middleware('throttle:30,1')->name('birth-certificates.verify');
-Route::get('/verify/criminal-clearance/{token}', [CriminalClearanceController::class, 'showPublic'])->where('token', '[a-f0-9]{64}')->middleware('throttle:30,1')->name('criminal-clearances.verify');
-Route::get('/verify/firearm-license/{token}', [FirearmLicenseController::class, 'showPublic'])->where('token', '[a-f0-9]{64}')->middleware('throttle:30,1')->name('firearm-licenses.verify');
-Route::get('/verify/airgun-loss-report/{token}', [AirgunLossReportController::class, 'showPublic'])->where('token', '[a-f0-9]{64}')->middleware('throttle:30,1')->name('airgun-loss-reports.verify');
-Route::get('/verify/security-statement/{token}', [SecurityStatementController::class, 'showPublic'])->where('token', '[a-f0-9]{64}')->middleware('throttle:30,1')->name('security-statements.verify');
+Route::get('/verify/criminal-clearance/{token}', static fn () => abort(404))->where('token', '[a-f0-9]{64}')->middleware('throttle:30,1')->name('criminal-clearances.verify');
+Route::get('/verify/firearm-license/{token}', static fn () => abort(404))->where('token', '[a-f0-9]{64}')->middleware('throttle:30,1')->name('firearm-licenses.verify');
+Route::get('/verify/airgun-loss-report/{token}', static fn () => abort(404))->where('token', '[a-f0-9]{64}')->middleware('throttle:30,1')->name('airgun-loss-reports.verify');
+Route::get('/verify/security-statement/{token}', static fn () => abort(404))->where('token', '[a-f0-9]{64}')->middleware('throttle:30,1')->name('security-statements.verify');
 Route::get('/services/catalog/{service:code}', [GovernmentServiceController::class, 'show'])->name('services.catalog.show');
 Route::get('/services/civil-registry/{guideKey}', function (string $guideKey) {
     $guide = config('civil_registry_guides.'.$guideKey);
@@ -158,7 +153,6 @@ Route::get('/services/identity', [GovernmentServiceController::class, 'index'])-
 Route::get('/services/passports', [GovernmentServiceController::class, 'index'])->defaults('documentType', 'passport')->name('services.passports');
 
 Route::get('/services/driving-licenses', [GovernmentServiceController::class, 'index'])->defaults('documentType', 'driving_license')->name('services.driving-licenses');
-Route::get('/services/public-security', [GovernmentServiceController::class, 'index'])->defaults('documentType', 'criminal_clearance')->name('services.public-security');
 
 Route::get('/appointments/book', function () {
     return view('public.appointments');
@@ -284,6 +278,7 @@ Route::get('/notifications/unread-count', function (Request $request) {
     return response()->json($result)->header('Cache-Control', 'no-store, private');
 })->middleware(['auth', 'throttle:60,1,notification-count:'])->name('notifications.unread-count');
 Route::get('/profile', [ProfileController::class, 'edit'])->middleware('auth')->name('profile.edit');
+Route::get('/profile/portrait', [ProfileController::class, 'portrait'])->middleware('auth')->name('profile.portrait');
 Route::get('/locations/residence/{country}', [ResidenceLocationController::class, 'show'])->middleware('auth')->where('country', '[A-Z]{2}')->name('locations.residence');
 Route::patch('/profile', [ProfileController::class, 'update'])->middleware(['auth', 'throttle:20,1'])->name('profile.update');
 
@@ -523,6 +518,10 @@ Route::middleware(['auth', 'role:admin'])
         Route::get('/mock-systems', [\App\Http\Controllers\MockActivationController::class, 'systems'])->name('mock-systems.index');
         Route::get('/mock-systems/{person}/portrait', [\App\Http\Controllers\MockActivationController::class, 'registryPortrait'])->whereNumber('person')->name('mock-systems.portrait');
         Route::get('/mock-civil-registry', [\App\Http\Controllers\MockCivilRegistryController::class, 'index'])->name('mock-civil-registry.index');
+        Route::patch('/mock-civil-registry/{person}/account', [\App\Http\Controllers\MockCivilRegistryController::class, 'reassignAccount'])
+            ->whereNumber('person')->middleware('throttle:10,1')->name('mock-civil-registry.account');
+        Route::patch('/mock-civil-registry/{person}/password', [\App\Http\Controllers\MockCivilRegistryController::class, 'updatePassword'])
+            ->whereNumber('person')->middleware('throttle:10,1')->name('mock-civil-registry.password');
         Route::get('/mock-civil-registry/{person}', [\App\Http\Controllers\MockCivilRegistryController::class, 'show'])->whereNumber('person')->name('mock-civil-registry.show');
         Route::get('/simulations', [\App\Http\Controllers\SimulationCenterController::class, 'index'])->name('simulations.index');
         Route::post('/neighborhood-officials', [NeighborhoodOfficialController::class, 'store'])->middleware('throttle:20,1')->name('neighborhood-officials.store');

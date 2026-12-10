@@ -3,25 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Models\CitizenDocument;
-use App\Models\SecurityStatement;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 
 class SecurityStatementController extends Controller
 {
-    public function showPublic(string $token)
-    {
-        abort_unless(preg_match('/^[a-f0-9]{64}$/D', $token), 404);
-        $statement = SecurityStatement::where('verification_token_hash', hash('sha256', $token))->first();
-        abort_unless($statement && hash_equals($statement->verification_token, $token), 404);
-
-        return response()->view('public.security-statements.verify', compact('statement'))
-            ->header('Cache-Control', 'no-store, private')
-            ->header('Referrer-Policy', 'no-referrer')
-            ->header('X-Robots-Tag', 'noindex, nofollow')
-            ->header('X-Content-Type-Options', 'nosniff');
-    }
-
     public function download(Request $request, string $id)
     {
         $document = $request->user()->role === 'citizen'

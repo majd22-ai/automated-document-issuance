@@ -25,6 +25,33 @@ class WorkspaceExperienceTest extends TestCase
         });
     }
 
+    public function test_profile_is_first_in_each_account_menu(): void
+    {
+        foreach (['citizen', 'employee', 'admin'] as $role) {
+            $user = User::factory()->create(['role' => $role]);
+            $html = $this->actingAs($user)->get(route('home'))->assertOk()->getContent();
+            $dom = new \DOMDocument;
+            @$dom->loadHTML('<?xml encoding="UTF-8">'.$html);
+            $xpath = new \DOMXPath($dom);
+            $menu = '//*[@id="gov-account-menu"]';
+            $links = $xpath->query($menu.'/a');
+            $this->assertSame(route('profile.edit'), $links->item(0)?->getAttribute('href'));
+            $this->assertSame(1, $xpath->query($menu.'/a[1]//*[local-name()="svg"]')->length);
+            $this->assertSame(0, $xpath->query('//a[contains(concat(" ", normalize-space(@class), " "), " gov-nav-link ") and @href="'.route('profile.edit').'"]')->length);
+
+            $this->assertSame(1, $xpath->query($menu.'/*[last()][self::form and @action="'.route('logout').'"]')->length);
+            $this->assertSame(1, $xpath->query('//form[@action="'.route('logout').'"]')->length);
+            $this->get(route('profile.edit'))->assertOk()
+                ->assertSee('id="profile-basics"', false)->assertSee('id="profile-contact"', false)
+                ->assertDontSee('name="nationality"', false);
+
+            if ($role === 'citizen') {
+                $this->assertSame(2, $links->length);
+                $this->assertSame(route('citizen.account.status'), $links->item(1)?->getAttribute('href'));
+            }
+        }
+    }
+
     public function test_admin_pages_have_workspace_navigation_and_keep_real_forms(): void
     {
         $this->actingAs(User::factory()->create(['role' => 'admin']));

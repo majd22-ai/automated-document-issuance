@@ -64,7 +64,95 @@ class MockCivilRegistryController extends Controller
         }
         $audit->record('mock_civil_registry.view', 'mock_civil_person', $person, $request->user());
 
+        if ($this->canManageAccounts($request)) {
+            $profile['reusableAccounts'] = $this->reusableAccounts()->where('mock_person_id', '!=', $person)
+                ->orderBy('id')->get(['id', 'username', 'name']);
+        }
+
         return $this->page($request, 'admin.mock-civil-registry.show', $profile);
+    }
+
+    public function updatePassword(Request $request, int $person, AuditTrail $audit): \Illuminate\Http\RedirectResponse
+    {
+        $this->authorizeAccess($request);
+        abort_unless($request->user()->role === 'admin' && app()->environment(['local', 'testing']), 403);
+        $data = $request->validate([
+            'password' => ['required', 'string', 'min:12', 'max:72', 'confirmed', function ($attribute, $value, $fail) {
+                if (strlen($value) > 72 || str_contains($value, "\0")) {
+                    $fail('كلمة المرور غير صالحة. الحد الأقصى ٧٢ بايت.');
+                }
+            }],
+        ]);
+
+        DB::transaction(function () use ($request, $person, $data, $audit) {
+            $citizen = \App\Models\User::where('mock_person_id', $person)->where('role', 'citizen')->lockForUpdate()->firstOrFail();
+            $citizen->forceFill([
+                'password' => $data['password'],
+                'remember_token' => null,
+                'auth_version' => $citizen->auth_version + 1,
+            ])->save();
+            $audit->record('mock_civil_registry.password_updated', 'mock_civil_person', $person, $request->user());
+        });
+
+        return redirect()->route('admin.mock-civil-registry.show', $person)->with('status', 'تم تعيين كلمة مرور حساب المحاكاة.');
+    }
+
+    public function reassignAccount(Request $request, int $person, AuditTrail $audit): \Illuminate\Http\RedirectResponse
+    {
+        $this->authorizeAccess($request);
+        abort_unless($this->canManageAccounts($request), 403);
+        $data = $request->validate(['account_id' => ['required', 'integer', 'min:1']]);
+
+        DB::transaction(function () use ($request, $person, $data, $audit) {
+            $account = \App\Models\User::whereKey($data['account_id'])->lockForUpdate()->firstOrFail();
+            $target = DB::table('mock_civil_persons')->where('id', $person)->lockForUpdate()->first();
+            abort_unless($target, 404);
+            $error = static fn (string $message) => \Illuminate\Validation\ValidationException::withMessages(['account_id' => $message]);
+            if (! $this->reusableAccounts()->whereKey($account->id)->exists()) {
+                throw $error('الحساب غير متاح لإعادة الربط. اختر حساب محاكاة بلا طلبات أو وثائق أو مرفقات.');
+            }
+            if (\App\Models\User::where('mock_person_id', $person)->exists()) {
+                throw $error('يوجد حساب مرتبط بهذا السجل بالفعل.');
+            }
+            if ($target->national_id && \App\Models\User::where('id', '!=', $account->id)
+                ->where(fn ($query) => $query->where('national_id', $target->national_id)->orWhere('username', $target->national_id))->exists()) {
+                throw $error('الرقم الوطني مرتبط بحساب آخر.');
+            }
+
+            $previousPerson = $account->mock_person_id;
+            $hasIdentity = filled($target->national_id) && DB::table('mock_identity_cards')->where('person_id', $person)
+                ->where('number', $target->national_id)->whereIn('status', ['active', 'expired', 'lost'])->exists();
+            $account->forceFill([
+                'mock_person_id' => $person,
+                'name' => $target->name,
+                'national_id' => $hasIdentity ? $target->national_id : null,
+                'registration_status' => $hasIdentity ? 'active' : 'initial_account',
+                'identity_path' => $hasIdentity ? 'has_identity' : 'birth_certificate',
+                'birth_certificate_number' => DB::table('mock_birth_records')->where('person_id', $person)->value('number'),
+                'account_activated_at' => $hasIdentity ? now() : null,
+                'identity_verified_at' => $hasIdentity ? now() : null,
+                'activation_source' => 'linked_local_mock',
+                'remember_token' => null,
+                'auth_version' => $account->auth_version + 1,
+            ])->save();
+            $audit->record('mock_civil_registry.account_reassigned', 'mock_civil_person', $person, $request->user(),
+                changes: ['previous_person_id' => $previousPerson, 'account_id' => $account->id]);
+        }, 3);
+
+        return redirect()->route('admin.mock-civil-registry.show', $person)->with('status', 'تم ربط حساب المحاكاة بالسجل المختار.');
+    }
+
+    private function canManageAccounts(Request $request): bool
+    {
+        return $request->user()->role === 'admin' && app()->environment(['local', 'testing']);
+    }
+
+    private function reusableAccounts(): \Illuminate\Database\Eloquent\Builder
+    {
+        return \App\Models\User::where('role', 'citizen')->where('is_active', true)->whereNotNull('mock_person_id')
+            ->whereDoesntHave('serviceRequests')->whereDoesntHave('documents')->whereDoesntHave('attachments')
+            ->whereDoesntHave('identityCardForms')->whereDoesntHave('passportApplications')
+            ->whereDoesntHave('activationRequest')->whereDoesntHave('accountConfirmations');
     }
 
     private function authorizeAccess(Request $request): void

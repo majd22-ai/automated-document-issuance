@@ -18,6 +18,8 @@ class ServiceRequestController extends Controller
 {
     public function preview(PreviewServiceRequest $request, GovernmentService $service, ServiceRequestSubmission $submission): RedirectResponse
     {
+        abort_unless($service->isPubliclyOffered(), 404);
+
         if ($service->code === 'identity-first-issue') { return redirect()->route('citizen.identity-card.index'); }
         if ($service->code === 'identity-renewal') { return redirect()->route('citizen.identity-renewal.start'); }
         if ($service->code === 'identity-lost' && \App\Services\LostCardWorkflow::enabled()) { return redirect()->route('citizen.lost-cards.index'); }
@@ -38,6 +40,7 @@ class ServiceRequestController extends Controller
         abort_unless($preview && $preview['user_id'] === $request->user()->id, 404);
         abort_if($preview['expires_at'] < now()->timestamp, 410, 'انتهت صلاحية الملخص. أعد مراجعة البيانات.');
         $service = GovernmentService::findOrFail($preview['service_id']);
+        abort_unless($service->isPubliclyOffered(), 404);
         try {
             $submission->assertCurrentPreview($request->user(), $service, $preview);
             $submission->assertEligible($request->user(), $service);
@@ -50,6 +53,8 @@ class ServiceRequestController extends Controller
 
     public function submit(SubmitServiceRequest $request, GovernmentService $service, ServiceRequestSubmission $submission): RedirectResponse
     {
+        abort_unless($service->isPubliclyOffered(), 404);
+
         if ($service->code === 'identity-first-issue') { return redirect()->route('citizen.identity-card.index'); }
         if ($service->code === 'identity-renewal') { return redirect()->route('citizen.identity-renewal.start'); }
         if ($service->code === 'identity-lost' && \App\Services\LostCardWorkflow::enabled()) { return redirect()->route('citizen.lost-cards.index'); }

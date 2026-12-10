@@ -13,6 +13,9 @@
             @if(!isset($civilSummary))
                 <p>قيد مدني تجريبي · {{ $person->complete ? 'مكتمل' : 'يحتاج مراجعة' }}</p>
             @endif
+            @if(\App\Services\Integrations\LocalCivilRegistryProvider::canSimulate(auth()->user()))
+                <a class="btn btn-outline" href="{{ route('integrations.civil-registry-demo.export', $person->id) }}">تصدير بيانات المواطن إلى Word</a>
+            @endif
             @if(!empty($portraitAvailable))
                 <details @if(isset($civilSummary)) data-ops-civil-sections @endif>
                     <summary class="btn btn-outline">عرض الصورة</summary>
@@ -30,6 +33,37 @@
                 </details>
             @endif
         </div>
+        @if(auth()->user()->role === 'admin' && app()->environment(['local', 'testing']))
+            @include('operations.messages')
+            <section class="card ops-card">
+                <h2>كلمة مرور حساب المحاكاة</h2>
+                @if(\App\Models\User::where('mock_person_id', $person->id)->where('role', 'citizen')->exists())
+                    <form method="post" action="{{ route('admin.mock-civil-registry.password', $person->id) }}">
+                        @csrf @method('PATCH')
+                        <label for="mock-password">كلمة مرور جديدة</label>
+                        <input id="mock-password" class="form-control" type="password" name="password" required minlength="12" maxlength="72" autocomplete="new-password">
+                        <label for="mock-password-confirmation">تأكيد كلمة المرور</label>
+                        <input id="mock-password-confirmation" class="form-control" type="password" name="password_confirmation" required minlength="12" maxlength="72" autocomplete="new-password">
+                        <button class="btn btn-primary">تعيين كلمة المرور</button>
+                    </form>
+                @else
+                    <p>لا يوجد حساب مواطن مرتبط بهذا القيد.</p>
+                    @if(isset($reusableAccounts) && $reusableAccounts->isNotEmpty())
+                        <form method="post" action="{{ route('admin.mock-civil-registry.account', $person->id) }}">
+                            @csrf @method('PATCH')
+                            <label for="reuse-account">حساب المحاكاة المراد نقله إلى هذا القيد</label>
+                            <select class="form-control" id="reuse-account" name="account_id" required>
+                                <option value="">اختر حسابًا تجريبيًا</option>
+                                @foreach($reusableAccounts as $candidate)
+                                    <option value="{{ $candidate->id }}">{{ $candidate->name }} · {{ $candidate->username }}</option>
+                                @endforeach
+                            </select>
+                            <button class="btn btn-primary">إعادة ربط الحساب</button>
+                        </form>
+                    @endif
+                @endif
+            </section>
+        @endif
         @isset($civilSummary)
             <div data-ops-civil-summary="{{ json_encode($civilSummary, JSON_THROW_ON_ERROR) }}"></div>
         @endisset

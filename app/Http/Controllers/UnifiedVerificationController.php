@@ -2,12 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\AirgunLossReport;
 use App\Models\BirthCertificate;
 use App\Models\CitizenDocument;
-use App\Models\CriminalClearance;
-use App\Models\FirearmLicense;
-use App\Models\SecurityStatement;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
@@ -41,10 +37,6 @@ class UnifiedVerificationController extends Controller
             $token = strtolower($code);
             $models = [
                 ['class' => BirthCertificate::class, 'type' => 'شهادة ميلاد', 'number_col' => 'certificate_number'],
-                ['class' => CriminalClearance::class, 'type' => 'شهادة خلو سوابق', 'number_col' => 'certificate_number'],
-                ['class' => FirearmLicense::class, 'type' => 'رخصة سلاح', 'number_col' => 'license_number'],
-                ['class' => AirgunLossReport::class, 'type' => 'بلاغ فقدان/تلف رخصة سلاح هوائي', 'number_col' => 'report_number'],
-                ['class' => SecurityStatement::class, 'type' => 'إفادة أمنية', 'number_col' => 'statement_number'],
             ];
             foreach ($models as $entry) {
                 $record = $entry['class']::where('verification_token', $token)->with('document.citizen')->first();
@@ -65,7 +57,10 @@ class UnifiedVerificationController extends Controller
             }
         }
 
-        $doc = CitizenDocument::where('document_number', $code)->with('citizen')->first();
+        $doc = CitizenDocument::where('document_number', $code)
+            ->where(fn ($query) => $query->whereNull('document_type_code')
+                ->orWhereNotIn('document_type_code', \App\Models\GovernmentService::RETIRED_PUBLIC_DOCUMENT_TYPES))
+            ->with('citizen')->first();
         if (! $doc) {
             return ['found' => false];
         }

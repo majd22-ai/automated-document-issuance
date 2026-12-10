@@ -74,7 +74,7 @@
       @endif
     @endauth
   </div></aside>
-</div><p><a href="{{ route('services.index') }}">جميع الخدمات الحكومية</a></p></div></section>
+</div></div></section>
 @if(isset($report))<section class="section"><div class="container">@include('components.requirements-result', ['requirementsResult' => $report->toArray()])</div></section>@endif
 @if($service->document_type === 'identity')
 @include('components.civil-registry-guide', ['guide' => config('civil_registry_guides.identity')])

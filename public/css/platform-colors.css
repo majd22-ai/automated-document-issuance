@@ -1,0 +1,13 @@
+/* Shared colors from the homepage. */
+:root {
+  --primary-cyan:#149fbe;
+  --primary-cyan-hover:#107f98;
+  --primary-cyan-light:#edf9fc;
+  --primary-gold:#d9b83f;
+  --primary-gold-light:#f5e9b9;
+  --primary-black:#080808;
+  --primary:var(--primary-cyan);
+  --text-main:#30343b;
+  --text-secondary:#60666d;
+  --border-light:#e2e7eb;
+}

@@ -3,25 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Models\CitizenDocument;
-use App\Models\FirearmLicense;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 
 class FirearmLicenseController extends Controller
 {
-    public function showPublic(string $token)
-    {
-        abort_unless(preg_match('/^[a-f0-9]{64}$/D', $token), 404);
-        $license = FirearmLicense::where('verification_token_hash', hash('sha256', $token))->first();
-        abort_unless($license && hash_equals($license->verification_token, $token), 404);
-
-        return response()->view('public.firearm-licenses.verify', compact('license'))
-            ->header('Cache-Control', 'no-store, private')
-            ->header('Referrer-Policy', 'no-referrer')
-            ->header('X-Robots-Tag', 'noindex, nofollow')
-            ->header('X-Content-Type-Options', 'nosniff');
-    }
-
     public function download(Request $request, string $id)
     {
         $document = $request->user()->role === 'citizen'

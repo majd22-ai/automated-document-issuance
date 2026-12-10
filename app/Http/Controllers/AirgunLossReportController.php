@@ -2,26 +2,12 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\AirgunLossReport;
 use App\Models\CitizenDocument;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 
 class AirgunLossReportController extends Controller
 {
-    public function showPublic(string $token)
-    {
-        abort_unless(preg_match('/^[a-f0-9]{64}$/D', $token), 404);
-        $report = AirgunLossReport::where('verification_token_hash', hash('sha256', $token))->first();
-        abort_unless($report && hash_equals($report->verification_token, $token), 404);
-
-        return response()->view('public.airgun-loss-reports.verify', compact('report'))
-            ->header('Cache-Control', 'no-store, private')
-            ->header('Referrer-Policy', 'no-referrer')
-            ->header('X-Robots-Tag', 'noindex, nofollow')
-            ->header('X-Content-Type-Options', 'nosniff');
-    }
-
     public function download(Request $request, string $id)
     {
         $document = $request->user()->role === 'citizen'

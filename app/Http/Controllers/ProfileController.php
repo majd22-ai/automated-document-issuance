@@ -3,6 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Services\Registration\MockCivilSystems;
+use App\Services\Registration\MockPortraits;
+use App\Models\User;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -12,15 +15,39 @@ use Illuminate\Validation\Rule;
 
 class ProfileController extends Controller
 {
-    public function edit(Request $request): Response
+    public function edit(Request $request, MockPortraits $portraits): Response
     {
         $user = $request->user();
-        $civilRecord = $user->role === 'citizen' && $user->mock_person_id && MockCivilSystems::enabled()
-            ? DB::table('mock_civil_persons')->where('id', $user->mock_person_id)
-                ->first(['name', 'national_id', 'birth_date', 'birth_place', 'father_name', 'mother_name', 'phone'])
-            : null;
+        $civilRecord = $this->civilRecord($user);
+        $hasPortrait = $civilRecord && $portraits->viewableImage($civilRecord) !== null;
 
-        return response()->view('profile.edit', compact('user', 'civilRecord'))->header('Cache-Control', 'no-store, private');
+        return response()->view('profile.edit', compact('user', 'civilRecord', 'hasPortrait'))
+            ->header('Cache-Control', 'no-store, private');
+    }
+
+    public function portrait(Request $request, MockPortraits $portraits): BinaryFileResponse
+    {
+        $record = $this->civilRecord($request->user());
+        $portrait = $record ? $portraits->viewableImage($record) : null;
+        abort_unless($portrait, 404);
+
+        return response()->file($portrait['path'], [
+            'Content-Type' => $portrait['mime'],
+            'Cache-Control' => 'no-store, private',
+            'X-Content-Type-Options' => 'nosniff',
+            'Cross-Origin-Resource-Policy' => 'same-origin',
+        ])->setPrivate();
+    }
+
+    private function civilRecord(User $user): ?object
+    {
+        if ($user->role !== 'citizen' || ! $user->mock_person_id || ! MockCivilSystems::enabled()) {
+            return null;
+        }
+
+        return DB::table('mock_civil_persons')->where('id', $user->mock_person_id)->first([
+            'name', 'national_id', 'birth_date', 'birth_place', 'father_name', 'mother_name', 'fixture_key', 'reference_photo',
+        ]);
     }
 
     public function update(Request $request): RedirectResponse

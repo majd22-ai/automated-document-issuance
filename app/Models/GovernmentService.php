@@ -27,6 +27,13 @@ class GovernmentService extends Model
         'security_statement' => 'إفادة أمنية',
     ];
 
+    public const RETIRED_PUBLIC_DOCUMENT_TYPES = ['residency', 'criminal_clearance', 'firearm_license', 'airgun_loss_report', 'security_statement'];
+
+    public function isPubliclyOffered(): bool
+    {
+        return ! in_array($this->document_type, self::RETIRED_PUBLIC_DOCUMENT_TYPES, true);
+    }
+
     public const OPERATIONS = ['issue' => 'إصدار', 'renewal' => 'تجديد', 'replacement' => 'بدل فاقد'];
 
     public const ALIASES = ['passports-first-issue' => 'passport-first-issue', 'passports-renewal' => 'passport-renewal', 'driving-first-issue' => 'license-first-issue', 'driving-renewal' => 'license-renewal'];

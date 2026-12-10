@@ -17,18 +17,15 @@ class GovernmentServiceController extends Controller
     public function index(Request $request): Response
     {
         $type = $request->route('documentType');
-        $services = GovernmentService::where('is_active', true)
-            ->when($type, fn ($query) => $query->whereIn('document_type', match ($type) {
+        $services = GovernmentService::where('is_active', true)->whereNotIn('document_type', GovernmentService::RETIRED_PUBLIC_DOCUMENT_TYPES)
+            ->whereIn('document_type', match ($type) {
                 'identity' => ['identity', 'birth_certificate', 'death_certificate', 'civil_correction', 'family_record'],
                 'driving_license' => ['driving_license', 'vehicle_registration', 'vehicle_transfer', 'traffic_violation'],
-                'criminal_clearance' => ['criminal_clearance', 'firearm_license', 'airgun_loss_report', 'security_statement'],
                 default => [$type],
-            }))
+            })
             ->orderBy('id')->paginate(12);
         $title = match ($type) {
             'identity' => 'خدمات الأحوال المدنية',
-            'criminal_clearance' => 'خدمات الأمن العام',
-            null => 'الخدمات الحكومية',
             default => 'خدمات '.GovernmentService::DOCUMENT_TYPES[$type],
         };
 
@@ -46,6 +43,8 @@ class GovernmentServiceController extends Controller
 
     public function show(Request $request, GovernmentService $service, ServiceEligibility $eligibility): Response
     {
+        abort_unless($service->isPubliclyOffered(), 404);
+
         $report = $request->user()?->role === 'citizen' ? $eligibility->evaluate($request->user(), $service) : null;
         $reasons = $report?->reasons();
 
@@ -56,7 +55,7 @@ class GovernmentServiceController extends Controller
     {
         $data = Validator::make($request->query(), ['service' => ['nullable', 'string', 'max:100']])->validate();
         if (empty($data['service'])) {
-            $services = GovernmentService::where('is_active', true)->orderBy('id')->paginate(12);
+            $services = GovernmentService::where('is_active', true)->whereNotIn('document_type', GovernmentService::RETIRED_PUBLIC_DOCUMENT_TYPES)->orderBy('id')->paginate(12);
 
             return response()->view('public.services.index', ['services' => $services, 'title' => 'اختر الخدمة الحكومية'])->header('Cache-Control', 'no-store, private');
         }
@@ -66,6 +65,8 @@ class GovernmentServiceController extends Controller
 
     public function start(Request $request, GovernmentService $service, ServiceEligibility $eligibility): Response|\Illuminate\Http\RedirectResponse
     {
+        abort_unless($service->isPubliclyOffered(), 404);
+
         if ($service->code === 'passport-first-issue' && MockCivilSystems::enabled()) {
             abort_unless($service->is_active, 404);
 

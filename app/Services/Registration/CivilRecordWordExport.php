@@ -13,7 +13,10 @@ class CivilRecordWordExport
         $person = $record['person'];
         $roles = ['father' => 'أب', 'mother' => 'أم', 'son' => 'ابن', 'daughter' => 'ابنة', 'child' => 'فرد في الأسرة', 'brother' => 'أخ', 'sister' => 'أخت', 'sibling' => 'أخ أو أخت'];
         $states = ['active' => 'سارية', 'expired' => 'منتهية', 'inactive' => 'غير سارية', 'revoked' => 'ملغاة'];
+        $service = \App\Services\MockCivilRegistry::SERVICE_FILTERS[$person->demo_service_code ?? ''] ?? null;
         $rows = [
+            'فئة الخدمة التجريبية' => $service,
+            'جوال المواطن في السجل' => $person->phone ?? null,
             'الاسم الكامل' => $person->name,
             'الرقم الوطني' => $person->national_id,
             'تاريخ الميلاد' => $person->birth_date,
