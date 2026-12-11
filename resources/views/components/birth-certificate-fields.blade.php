@@ -1,5 +1,7 @@
-@php($values = old('data', $draft->payload['data'] ?? []))
+@php($values = old('data', $editPayload['data'] ?? $draft->payload['data'] ?? []))
 @php($values = is_array($values) ? $values : [])
+<section class="identity-panel" data-request-step>
+<h2>بيانات المولود</h2>
 <p>الحقول ذات العلامة (*) مطلوبة. لا يُعد الحفظ مسودة تقديمًا للطلب.</p>
 <div class="form-group">
     <label class="form-label" for="request-child_name">اسم المولود كاملًا *</label>
@@ -24,9 +26,14 @@
     'hospital_name' => ['المستشفى أو المركز الصحي (اختياري)', 'text', false],
     'birth_record_date' => ['تاريخ تسجيل واقعة الميلاد (اختياري)', 'date', false],
 ] as $key => [$label, $type, $required])
+    @if($key === 'father_name')
+        </section>
+        <section class="identity-panel" data-request-step>
+        <h2>الوالدان وقيد الميلاد</h2>
+    @endif
     <div class="form-group">
         <label class="form-label" for="request-{{ $key }}">{{ $label }}{{ $required ? ' *' : '' }}</label>
         <input class="form-control" id="request-{{ $key }}" name="data[{{ $key }}]" type="{{ $type }}" value="{{ $values[$key] ?? '' }}" @if($type === 'text') maxlength="{{ $key === 'birth_record_number' ? 100 : (str_contains($key, 'national_id') ? 50 : 200) }}" @endif @required($required)>
     </div>
 @endforeach
-<p><a class="btn btn-outline" href="{{ route('citizen.services.attachments.index', $service) }}">رفع إشعار الميلاد وإثبات هوية الوالدين</a></p>
+</section>

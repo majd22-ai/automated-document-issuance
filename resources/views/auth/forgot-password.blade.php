@@ -31,7 +31,6 @@
     <p>الرمز صالح لعشر دقائق، وبحد أقصى خمس محاولات.</p>
     <button type="submit" class="btn btn-primary btn-block">التحقق والمتابعة</button>
   </form>
-  <form method="POST" action="{{ route('password.email') }}">@csrf<input type="hidden" name="email" value="{{ $recoveryEmail }}"><button class="btn btn-outline btn-block" type="submit">طلب رمز جديد وإلغاء السابق</button></form>
   @else
   <form method="POST" action="{{ route('password.local.complete') }}" class="auth-form">@csrf
     <div class="form-group"><label class="form-label" for="new-password">كلمة المرور الجديدة</label><input type="password" id="new-password" name="password" class="form-control" autocomplete="new-password" minlength="8" maxlength="255" required></div>

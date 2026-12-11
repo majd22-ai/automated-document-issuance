@@ -31,7 +31,6 @@ class AdminRequestController extends Controller
             'passports' => ['passport-first-issue', 'passport-renewal', 'passport-lost-replacement'],
             'residency' => ['residency-first-issue', 'residency-renewal'],
             'traffic' => ['license-first-issue', 'license-renewal', 'license-lost-replacement', 'vehicle-registration-renewal', 'vehicle-ownership-transfer', 'traffic-violations-inquiry'],
-            'public_security' => ['criminal-clearance-first-issue', 'firearm-license-first-issue', 'airgun-license-loss-damage', 'security-statement-request'],
             default => null,
         };
 

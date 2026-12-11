@@ -16,7 +16,6 @@ class ElectronicCopies
             'identity', 'passport', 'residency', 'driving_license', 'birth_certificate',
             'death_certificate', 'civil_correction', 'family_record',
             'vehicle_registration', 'vehicle_transfer', 'traffic_violation',
-            'criminal_clearance', 'firearm_license', 'airgun_loss_report', 'security_statement',
         ];
         if (! in_array($document->document_type_code, $supported, true)) {
             throw new \RuntimeException('Unsupported internal document template');

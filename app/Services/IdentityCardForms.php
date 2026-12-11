@@ -262,10 +262,12 @@ class IdentityCardForms
             } else {
                 Validator::make(['data' => $form->data, 'witnesses' => $witnesses], SaveIdentityCardForm::dataRules() + SaveIdentityCardForm::witnessRules(true), SaveIdentityCardForm::validationMessages())->validate();
             }
-            $locationErrors = app(ResidenceLocations::class)->errors($form->data ?? []);
-            $locationErrors += app(ResidencePhones::class)->errors($form->data ?? [], $witnesses);
-            if ($locationErrors) {
-                throw ValidationException::withMessages($locationErrors);
+            if (! $form->isRenewal()) {
+                $locationErrors = app(ResidenceLocations::class)->errors($form->data ?? []);
+                $locationErrors += app(ResidencePhones::class)->errors($form->data ?? [], $witnesses);
+                if ($locationErrors) {
+                    throw ValidationException::withMessages($locationErrors);
+                }
             }
             foreach ($form->witnesses as $witness) {
                 if (! $witness->selfieIntact()) {
@@ -318,8 +320,8 @@ class IdentityCardForms
             $submission = app(ServiceRequestSubmission::class);
             try {
                 $preview = $submission->preview($actor, $form->service, [
-                    'data' => \Illuminate\Support\Arr::except($form->data, ['residence_official_id', 'photo_print_copies']),
-                ], firstIssueIntake: $firstIssue);
+                    'data' => \Illuminate\Support\Arr::except($form->data, ['residence_official_id', 'photo_print_copies', 'renewal_card_sides']),
+                ], firstIssueIntake: $firstIssue, identityRenewalIntake: $form->isRenewal());
             } catch (ValidationException $exception) {
                 if (! array_key_exists('service', $exception->errors())) {
                     throw $exception;

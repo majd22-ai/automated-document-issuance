@@ -10,7 +10,7 @@ class MockPortraits
     {
         $path = $this->path($person);
         $disk = Storage::disk('attachments');
-        if (! $path || ! str_starts_with($path, 'mock-registry/') || str_contains($path, '..') || ! $disk->exists($path)) {
+        if (! $path || $path === 'mock-registry/reference-illustration.png' || ! str_starts_with($path, 'mock-registry/') || str_contains($path, '..') || ! $disk->exists($path)) {
             return null;
         }
 

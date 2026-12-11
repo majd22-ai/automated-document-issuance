@@ -30,10 +30,13 @@ class ServiceEligibility
         return $this->evaluate($citizen, $service)->reasons();
     }
 
-    public function evaluate(User $citizen, GovernmentService $service, ?CitizenServiceRequest $request = null, ?ServiceRequestStatus $target = null, bool $firstIssueIntake = false): EligibilityResult
+    public function evaluate(User $citizen, GovernmentService $service, ?CitizenServiceRequest $request = null, ?ServiceRequestStatus $target = null, bool $firstIssueIntake = false, bool $identityRenewalIntake = false): EligibilityResult
     {
         $renewal = DocumentRenewal::applies($service);
-        $deferManualAssessment = $firstIssueIntake || ($target === ServiceRequestStatus::Accepted
+        $deferManualAssessment = $firstIssueIntake || ($identityRenewalIntake && $service->code === 'identity-renewal'
+            && $request === null && $target === null && $citizen->mock_person_id
+            && app()->environment(['local', 'testing']) && \App\Services\Registration\MockCivilSystems::enabled()
+            && DocumentRenewal::matchesRegistry($citizen)) || ($target === ServiceRequestStatus::Accepted
             && $request?->service_code === 'identity-first-issue'
             && \App\Services\Identity\IdentityJourney::applies($request));
         $report = new EligibilityResult;

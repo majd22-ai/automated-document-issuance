@@ -1,7 +1,9 @@
 (() => {
   'use strict';
 
-  document.querySelectorAll('.auth-form input[type="password"]').forEach((input) => {
+  const selector = '.auth-form input[type="password"]';
+
+  const addToggle = (input) => {
     if (input.closest('.password-field')) return;
 
     const wrapper = document.createElement('div');
@@ -27,5 +29,8 @@
       button.querySelector('[data-eye-slash]').toggleAttribute('hidden', !visible);
     });
     wrapper.append(button);
-  });
+  };
+
+  document.querySelectorAll(selector).forEach(addToggle);
+
 })();

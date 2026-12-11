@@ -45,6 +45,8 @@
     <link rel="stylesheet" href="{{ asset('css/mock-wallet-payment.css') }}?v={{ filemtime(public_path('css/mock-wallet-payment.css')) }}">
     <script src="{{ asset('js/mock-wallet-payment.js') }}?v={{ filemtime(public_path('js/mock-wallet-payment.js')) }}" defer></script>
   @endauth
+  <link rel="stylesheet" href="{{ asset('css/password-visibility.css') }}?v={{ filemtime(public_path('css/password-visibility.css')) }}">
+  <script src="{{ asset('js/password-visibility.js') }}?v={{ filemtime(public_path('js/password-visibility.js')) }}" defer></script>
   @stack('styles')
   @if($operationsWorkspace || request()->routeIs('citizen.dashboard'))
   <link rel="stylesheet" href="{{ asset('css/operations-workspace.css') }}?v={{ filemtime(public_path('css/operations-workspace.css')) }}">

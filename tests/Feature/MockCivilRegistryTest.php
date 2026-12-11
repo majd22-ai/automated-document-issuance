@@ -45,24 +45,21 @@ class MockCivilRegistryTest extends TestCase
         $this->assertSame($other, $anotherAccount->fresh()->mock_person_id);
     }
 
-    public function test_only_admin_can_set_password_for_linked_simulation_account(): void
+    public function test_registry_shows_recovery_email_without_admin_password_controls(): void
     {
-        $person = $this->person('Password Fixture');
-        $citizen = User::factory()->create(['role' => 'citizen', 'mock_person_id' => $person]);
-        $url = route('admin.mock-civil-registry.password', $person);
-        $password = 'Fixture-Test-Password-57';
-        $payload = ['password' => $password, 'password_confirmation' => $password];
-        $originalHash = $citizen->password;
-        $version = $citizen->auth_version;
-
-        $this->actingAs($citizen)->patch($url, $payload)->assertForbidden();
-        $this->assertSame($originalHash, $citizen->fresh()->password);
-
-        $this->actingAs(User::factory()->create(['role' => 'admin', 'is_active' => true]))
-            ->patchJson($url, ['password' => $password])->assertUnprocessable();
-        $this->patch($url, $payload)->assertRedirect(route('admin.mock-civil-registry.show', $person));
-        $this->assertTrue(\Illuminate\Support\Facades\Hash::check($password, $citizen->fresh()->password));
-        $this->assertSame($version + 1, $citizen->fresh()->auth_version);
+        $person = $this->person('Recovery Fixture');
+        $account = User::factory()->create([
+            'role' => 'citizen',
+            'name' => 'Recovery Fixture',
+            'mock_person_id' => $person,
+            'email' => User::simulationEmail($person),
+        ]);
+        $this->actingAs(User::factory()->create(['role' => 'admin', 'is_active' => true]));
+        $this->get(route('admin.mock-civil-registry.show', $person))->assertOk()
+            ->assertSee($account->email)
+            ->assertDontSee('name="password"', false);
+        $this->patch('/admin/mock-civil-registry/'.$person.'/password', ['password' => '12345678'])
+            ->assertNotFound();
     }
 
     public function test_list_includes_unlinked_people_and_preserves_validated_filters_across_pages(): void

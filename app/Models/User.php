@@ -82,6 +82,21 @@ class User extends Authenticatable
     }
 
     /** Legacy accounts used username as national ID. New accounts keep them strictly separate. */
+    public function matchesSimulationRecord(object $record): bool
+    {
+        $normalize = static fn (string $name): string => (string) preg_replace('/[\s\p{Mn}\x{0640}]+/u', '', $name);
+
+        return $this->role === 'citizen'
+            && (int) $this->mock_person_id === (int) $record->id
+            && $normalize($this->name) === $normalize($record->name)
+            && (! $this->national_id || ! $record->national_id || $this->national_id === $record->national_id);
+    }
+
+    public static function simulationEmail(int $person): string
+    {
+        return 'civil-'.$person.'@simulation.example.test';
+    }
+
     public function nationalIdentity(): ?string
     {
         return $this->national_id ?: ($this->registration_status === null ? $this->username : null);

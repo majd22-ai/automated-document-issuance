@@ -33,7 +33,6 @@
             <option value="passports" @selected(($filters['sector'] ?? '') === 'passports')>الجوازات</option>
             <option value="residency" @selected(($filters['sector'] ?? '') === 'residency')>الإقامة</option>
             <option value="traffic" @selected(($filters['sector'] ?? '') === 'traffic')>المرور والمركبات</option>
-            <option value="public_security" @selected(($filters['sector'] ?? '') === 'public_security')>الأمن العام</option>
           </select>
         </div>
         <div class="form-group">

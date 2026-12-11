@@ -28,13 +28,6 @@
                         <option value="unlinked" @selected(($filters['account'] ?? '') === 'unlinked')>غير مرتبط</option>
                     </select>
                 </label>
-                <label for="registry-record">حالة القيد
-                    <select id="registry-record" class="form-control" name="record">
-                        <option value="">الكل</option>
-                        <option value="complete" @selected(($filters['record'] ?? '') === 'complete')>مكتمل</option>
-                        <option value="incomplete" @selected(($filters['record'] ?? '') === 'incomplete')>يحتاج مراجعة</option>
-                    </select>
-                </label>
                 <div class="registry-search-actions">
                     <button class="btn btn-primary" type="submit">بحث وفلترة</button>
                     <a class="btn btn-outline" href="{{ route('admin.mock-civil-registry.index', [], false) }}">مسح الفلاتر</a>
@@ -47,7 +40,7 @@
             @if($totalBeforeRecordFilter !== null && $totalBeforeRecordFilter > $people->total())
                 <p class="ops-help">
                     تعرض النتائج {{ $people->total() }} من {{ $totalBeforeRecordFilter }} سجلًا مطابقًا للفلاتر الأخرى.
-                    اختر «الكل» في حالة القيد لعرض بقية السجلات.
+                    امسح الفلاتر لعرض بقية السجلات.
                 </p>
             @endif
             <div style="overflow-x:auto">

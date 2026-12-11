@@ -15,6 +15,7 @@ class CivilRecordWordExport
         $states = ['active' => 'سارية', 'expired' => 'منتهية', 'inactive' => 'غير سارية', 'revoked' => 'ملغاة'];
         $service = \App\Services\MockCivilRegistry::SERVICE_FILTERS[$person->demo_service_code ?? ''] ?? null;
         $rows = [
+            'مرجع القيد التجريبي' => $person->id,
             'فئة الخدمة التجريبية' => $service,
             'جوال المواطن في السجل' => $person->phone ?? null,
             'الاسم الكامل' => $person->name,
@@ -38,8 +39,11 @@ class CivilRecordWordExport
             ]))->implode("\n"),
         ];
         if ($accountFields) {
-            $rows = ['اسم المستخدم' => $account?->username, 'البريد الإلكتروني لتسجيل الدخول' => $account?->email,
+            $rows = ['حالة حساب الدخول' => $account ? 'حساب مطابق للقيد' : 'لا يوجد حساب دخول مطابق لهذا القيد', 'اسم المستخدم' => $account?->username, 'البريد الإلكتروني لتسجيل الدخول' => $account?->email,
                 'رقم الجوال المسجّل لتسجيل الدخول' => $account?->phone] + $rows;
+            if (! $account) {
+                $rows['عنوان تجريبي محجوز للقيد (غير مفعّل للدخول)'] = User::simulationEmail((int) $person->id);
+            }
         }
         $table = '<w:tbl><w:tblPr><w:bidiVisual/><w:tblW w:w="10000" w:type="dxa"/><w:tblBorders>'
             .'<w:top w:val="single" w:color="CCD8DE"/><w:left w:val="single" w:color="CCD8DE"/>'

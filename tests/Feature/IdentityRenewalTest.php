@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Models\GovernmentService;
 use App\Models\IdentityCardForm;
-use App\Models\ResidenceDistrict;
 use App\Models\User;
 use App\Services\Identity\IdentityRenewals;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
@@ -28,7 +27,7 @@ class IdentityRenewalTest extends TestCase
 
     private function fixture(): array
     {
-        $owner = User::factory()->create(['username' => 'RENEWAL-TEST']);
+        $owner = User::factory()->create(['username' => 'RENEWAL-TEST', 'national_id' => '99012345678']);
         $service = GovernmentService::where('code', 'identity-renewal')->firstOrFail();
         $service->update(['is_active' => true, 'rules_approved' => true, 'source_reference' => 'Synthetic renewal',
             'renewal_statuses' => ['active'], 'required_documents' => [], 'application_fields' => [], 'required_fields' => [],
@@ -40,24 +39,27 @@ class IdentityRenewalTest extends TestCase
         return [$owner, $service, $previous, IdentityCardForm::sole()];
     }
 
-    private function payload($previous, $form): array
+    private function payload($form): array
     {
-        $data = [];
-        foreach (config('identity_card.fields.3') as $key => $field) {
-            $data[$key] = isset($field['options']) ? array_key_first($field['options']) : 'عنوان اختبار';
-        }
-        $district = ResidenceDistrict::with('governorate')->firstOrFail();
-        $data = array_replace($data, ['residence_country' => 'اليمن', 'residence_governorate' => $district->governorate->name,
-            'residence_district' => $district->name, 'phone' => '+967777123456', 'alternate_phone' => '', 'residence_village' => '']);
-        return ['version' => $form->version, 'previous_document_id' => $previous->id, 'data' => $data,
-            'photo' => UploadedFile::fake()->image('portrait.png', 600, 600), 'previous_card' => UploadedFile::fake()->image('old-card.png', 600, 600)];
+        return ['version' => $form->version, 'action' => 'save',
+            'photo' => UploadedFile::fake()->image('portrait.png', 600, 600), 'previous_card' => UploadedFile::fake()->image('old-card.png', 600, 600),
+            'previous_card_back' => UploadedFile::fake()->image('old-card-back.png', 601, 600)];
     }
 
     public function test_citizen_can_save_review_and_submit_renewal_without_witnesses_or_attestation(): void
     {
         [$owner, , $previous, $form] = $this->fixture();
-        $this->get(route('citizen.identity-renewal.show', $form))->assertOk()->assertSee('تجديد البطاقة الشخصية');
-        $this->post(route('citizen.identity-renewal.save', $form), $this->payload($previous, $form))->assertSessionHasNoErrors()->assertRedirect();
+        $this->get(route('citizen.identity-renewal.show', $form))->assertOk()
+            ->assertSee('تجديد البطاقة الشخصية')->assertSee('id="renewal-national-id"', false)
+            ->assertDontSee('اختر البطاقة المراد تجديدها')->assertDontSee('العنوان والتواصل');
+        $this->post(route('citizen.identity-renewal.save', $form), [
+            'version' => $form->version, 'action' => 'lookup', 'national_id' => $owner->national_id,
+        ])->assertSessionHasNoErrors()->assertRedirect();
+        $form->refresh();
+        $this->get(route('citizen.identity-renewal.show', $form))->assertOk()
+            ->assertSee($previous->document_number)->assertSee('readonly', false)
+            ->assertSeeInOrder(['صورة البطاقة المنتهية من الأمام', 'صورة البطاقة المنتهية من الخلف', 'الصورة الشخصية الجديدة'])->assertDontSee('name="previous_document_id"', false);
+        $this->post(route('citizen.identity-renewal.save', $form), $this->payload($form))->assertSessionHasNoErrors()->assertRedirect();
         $form->refresh();
         $this->assertSame(7, $form->current_step);
         $this->assertSame(0, $form->witnesses()->count());
@@ -74,16 +76,14 @@ class IdentityRenewalTest extends TestCase
         $staff = User::factory()->create(['role' => 'employee']);
         (new \App\Models\ServiceReviewPermission)->forceFill(['user_id' => $staff->id, 'government_service_id' => $form->government_service_id, 'can_review' => true, 'granted_by' => $staff->id])->save();
         $application = $form->application->transitionTo(\App\Enums\ServiceRequestStatus::UnderReview, $staff);
-        $application->transitionTo(\App\Enums\ServiceRequestStatus::RequiresCorrection, $staff, 'صحح الشارع', ['deficiencies' => [['target_type' => 'field', 'target_key' => 'street', 'description' => 'صحح عنوان الشارع'], ['target_type' => 'attachment', 'target_key' => 'renewal_previous_card', 'description' => 'أرفق صورة أوضح للبطاقة']]]);
+        $application->transitionTo(\App\Enums\ServiceRequestStatus::RequiresCorrection, $staff, 'أرفق صورة أوضح', ['deficiencies' => [['target_type' => 'attachment', 'target_key' => 'renewal_previous_card', 'description' => 'أرفق صورة أوضح للبطاقة']]]);
         $form->refresh();
-        $payload = $this->payload($previous, $form);
-        $payload['data']['street'] = 'شارع مصحح';
+        $payload = $this->payload($form);
         $this->post(route('citizen.identity-renewal.save', $form), $payload)->assertSessionHasNoErrors();
         $this->get(route('citizen.identity-renewal.show', $form));
         $token = array_key_last(session('identity_card_reviews'));
         $this->post(route('citizen.identity-card.submit', $form), ['version' => $form->fresh()->version, 'declaration' => 1, 'review_token' => $token])->assertSessionHasNoErrors();
         $this->assertSame('submitted', $application->fresh()->status);
-        $this->assertSame('شارع مصحح', $application->fresh()->request_data['street']);
         $deficiency = $application->deficiencies()->where('target_key', 'renewal_previous_card')->firstOrFail();
         $resolution = app(\App\Services\Review\ReviewDeficiencies::class);
         try {
@@ -104,24 +104,69 @@ class IdentityRenewalTest extends TestCase
         [, , $previous, $form] = $this->fixture();
         $foreign = User::factory()->create();
         $otherCard = $foreign->documents()->create($previous->only(['document_type', 'document_type_code', 'status', 'issued_at', 'expires_at']) + ['document_number' => 'FOREIGN']);
-        $this->post(route('citizen.identity-renewal.save', $form), $this->payload($otherCard, $form))->assertSessionHasErrors('previous_document_id');
+        $this->post(route('citizen.identity-renewal.save', $form), $this->payload($form) + ['previous_document_id' => $otherCard->id])->assertSessionHasErrors('previous_document_id');
+        $this->post(route('citizen.identity-renewal.save', $form), ['version' => $form->version, 'action' => 'lookup', 'national_id' => '99000000000'])->assertSessionHasErrors('national_id');
         $this->assertNull(data_get($form->fresh()->data, 'previous_document_id'));
         $this->actingAs($foreign)->get(route('citizen.identity-renewal.show', $form))->assertForbidden();
     }
 
     public function test_missing_card_copy_and_stale_preview_prevent_submission(): void
     {
-        [, , $previous, $form] = $this->fixture();
-        $payload = $this->payload($previous, $form);
-        unset($payload['previous_card']);
+        [$owner, , $previous, $form] = $this->fixture();
+        $this->post(route('citizen.identity-renewal.save', $form), ['version' => $form->version, 'action' => 'lookup', 'national_id' => $owner->national_id])->assertSessionHasNoErrors();
+        $form->refresh();
+        $payload = $this->payload($form);
+        unset($payload['previous_card_back']);
         $this->post(route('citizen.identity-renewal.save', $form), $payload)->assertSessionHasNoErrors();
         $this->get(route('citizen.identity-renewal.show', $form));
         $token = array_key_last(session('identity_card_reviews'));
-        $this->post(route('citizen.identity-card.submit', $form), ['version' => $form->fresh()->version, 'declaration' => 1, 'review_token' => $token])->assertSessionHasErrors('previous_card');
+        $this->post(route('citizen.identity-card.submit', $form), ['version' => $form->fresh()->version, 'declaration' => 1, 'review_token' => $token])->assertSessionHasErrors('previous_card_back');
         $form->refresh();
-        $this->post(route('citizen.identity-renewal.save', $form), $this->payload($previous, $form))->assertSessionHasNoErrors();
+        $this->post(route('citizen.identity-renewal.save', $form), $this->payload($form))->assertSessionHasNoErrors();
         $this->post(route('citizen.identity-card.submit', $form), ['version' => $form->fresh()->version, 'declaration' => 1, 'review_token' => $token])->assertSessionHasErrors('review_token');
         $this->assertNull($form->fresh()->submitted_at);
+    }
+
+    public function test_lookup_links_only_the_owners_expired_simulation_card(): void
+    {
+        [$owner, , $previous, $form] = $this->fixture();
+        $previous->delete();
+        config(['citizen_mock.enabled' => true]);
+        $personId = DB::table('mock_civil_persons')->insertGetId([
+            'fixture_key' => 'renewal-fixture', 'name' => $owner->name, 'national_id' => $owner->national_id,
+            'birth_date' => '1990-02-03', 'birth_place' => 'صنعاء', 'family_role' => 'father',
+        ]);
+        $owner->forceFill(['mock_person_id' => $personId])->save();
+        DB::table('mock_identity_cards')->insert([
+            'person_id' => $personId, 'number' => $owner->national_id, 'status' => 'expired',
+        ]);
+
+        $this->post(route('citizen.identity-renewal.save', $form), [
+            'version' => $form->version, 'action' => 'lookup', 'national_id' => $owner->national_id,
+        ])->assertSessionHasNoErrors()->assertRedirect();
+
+        $card = $owner->documents()->sole();
+        $this->assertTrue($card->expires_at->lt(today()));
+        $this->assertSame($card->id, $form->fresh()->data['previous_document_id']);
+        $this->get(route('citizen.identity-renewal.show', $form))->assertOk()
+            ->assertSee('1990-02-03')->assertSee('readonly', false)
+            ->assertSeeInOrder(['صورة البطاقة المنتهية من الأمام', 'صورة البطاقة المنتهية من الخلف', 'الصورة الشخصية الجديدة']);
+        $form->service->assessments()->where('user_id', $owner->id)->delete();
+        $form->refresh();
+        $this->post(route('citizen.identity-renewal.save', $form), $this->payload($form))->assertSessionHasNoErrors();
+        $this->get(route('citizen.identity-renewal.show', $form))->assertOk();
+        $token = array_key_last(session('identity_card_reviews'));
+        $this->post(route('citizen.identity-card.submit', $form), [
+            'version' => $form->fresh()->version, 'declaration' => 1, 'review_token' => $token,
+        ])->assertSessionHasNoErrors()->assertRedirect();
+        $application = $form->fresh()->application;
+        $this->assertSame('submitted', $application->status);
+        $report = app(\App\Services\ServiceEligibility::class)->evaluate(
+            $owner, $form->service, $application, \App\Enums\ServiceRequestStatus::Accepted
+        );
+        $this->assertFalse($report->eligible());
+        $this->assertTrue($report->checks['identity']->mandatory);
+        $this->assertTrue($report->checks['restrictions']->mandatory);
     }
 
     public function test_generic_wizard_cannot_modify_renewal_identity_fields(): void
@@ -129,6 +174,40 @@ class IdentityRenewalTest extends TestCase
         [, , , $form] = $this->fixture();
         $this->post(route('citizen.identity-card.save', $form), ['version' => $form->version, 'step' => 1, 'action' => 'save', 'data' => ['applicant_name' => 'Changed identity']])->assertStatus(409);
         $this->assertNotSame('Changed identity', $form->fresh()->data['applicant_name']);
+    }
+
+    public function test_postal_payment_for_accepted_identity_renewal_requires_an_appointment(): void
+    {
+        [$owner, $service, , $form] = $this->fixture();
+        config(['postal_network.citizen_simulation' => true]);
+        $service->update(['fee' => '6500.00', 'currency' => 'YER']);
+        $request = $owner->serviceRequests()->create([
+            'service_code' => $service->code, 'status' => 'accepted', 'reference' => 'RENEWAL-POSTAL-TEST',
+        ]);
+        $form->forceFill(['citizen_service_request_id' => $request->id, 'submitted_at' => now()])->save();
+        $charge = app(\App\Services\Operations\RequestCharges::class)->ensure($request);
+        $this->assertNotNull($charge?->invoice_number);
+        $payload = ['invoice' => $charge->invoice_number, 'operation_token' => (string) \Illuminate\Support\Str::uuid()];
+        $this->postJson(route('citizen.demo-postal.pay'), $payload)->assertUnprocessable()->assertJsonValidationErrors('invoice');
+        $this->assertSame('due', $charge->fresh()->status);
+
+        $employee = User::factory()->create(['role' => 'employee']);
+        app(\App\Services\Operations\AppointmentBookings::class)->reserveForAcceptance($employee, $owner, $service, $request, [
+            'visit_starts_at' => now(config('operations.timezone'))->addDays(2)->format('Y-m-d\TH:i'),
+            'visit_center' => 'مركز التجديد',
+        ]);
+        $paid = $this->postJson(route('citizen.demo-postal.pay'), $payload)->assertOk()->assertJsonPath('status', 'paid');
+        $this->postJson(route('citizen.demo-postal.pay'), $payload)->assertOk()
+            ->assertJsonPath('receipt_reference', $paid->json('receipt_reference'));
+        $this->assertSame('paid', $charge->fresh()->status);
+        $checks = app(\App\Services\Identity\IdentityJourney::class)->checks(
+            $request->fresh(), \App\Enums\ServiceRequestStatus::Approved,
+        );
+        $this->assertSame(['identity_renewal_payment', 'identity_renewal_pickup'], array_column($checks, 'code'));
+        foreach ($checks as $check) {
+            $this->assertSame(\App\Enums\RequirementState::Met, $check->state);
+        }
+        $this->assertNull($form->fresh()->arrived_at);
     }
 
     public function test_local_setup_is_idempotent_and_preserves_configured_fee(): void

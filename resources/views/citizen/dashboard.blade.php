@@ -1,4 +1,4 @@
-﻿@extends('layouts.public')
+@extends('layouts.public')
 @section('title','حسابي وطلباتي')
 @section('content')
 <x-workspace-dashboard dashboard-role="citizen">
@@ -8,13 +8,13 @@
   $citizen = auth()->user();
   $latestForm = $citizen->identityCardForms()->latest('id')->first();
   $formData = is_array($latestForm?->data) ? $latestForm->data : [];
-  $photoAttachment = $citizen->attachments()->where('mime_type', 'like', 'image/%')->latest('id')->first();
-  $activationEvidence = is_array($citizen->activationRequest?->evidence) ? $citizen->activationRequest->evidence : [];
-  $photoUrl = $photoAttachment
-      ? route('attachments.preview', $photoAttachment)
-      : (!empty($activationEvidence['portrait']['path'])
-          ? route('account-activation.image', [$citizen, 'portrait'])
-          : ($citizen->mock_person_id ? route('mock-activation.image', [$citizen, 'portrait']) : null));
+  $civilPerson = $citizen->mock_person_id && \App\Services\Registration\MockCivilSystems::enabled()
+      ? \Illuminate\Support\Facades\DB::table('mock_civil_persons')->find($citizen->mock_person_id)
+      : null;
+  $civilPerson = $civilPerson && $citizen->matchesSimulationRecord($civilPerson) ? $civilPerson : null;
+  $photoUrl = $civilPerson && app(\App\Services\Registration\MockPortraits::class)->viewableImage($civilPerson)
+      ? route('profile.portrait')
+      : null;
   $enteredFields = array_filter([
       'الاسم الكامل' => $citizen->name,
       'اسم المستخدم' => $citizen->username,
@@ -23,8 +23,8 @@
       'البريد الإلكتروني' => $citizen->email,
       'رقم الهاتف' => $citizen->phone,
       'حالة الحساب' => $citizen->accountStatusLabel(),
-      'تاريخ الميلاد' => $formData['birth_date'] ?? null,
-      'مكان الميلاد' => $formData['birth_place'] ?? null,
+      'تاريخ الميلاد' => $civilPerson?->birth_date ?? $formData['birth_date'] ?? null,
+      'مكان الميلاد' => $civilPerson?->birth_place ?? $formData['birth_place'] ?? null,
       'المحافظة' => $formData['governorate'] ?? null,
       'المديرية' => $formData['district'] ?? null,
       'العنوان' => $formData['address'] ?? null,
@@ -50,14 +50,14 @@
     @foreach($enteredFields as $label => $value)
       <div style="padding:.5rem .75rem;border:1px solid var(--border-light);border-radius:6px;">
         <dt style="font-size:.78rem;color:var(--text-secondary);">{{ $label }}</dt>
-        <dd style="margin:0;font-weight:700;">{{ $value }}</dd>
+        <dd style="margin:0;font-weight:700;overflow-wrap:anywhere;"><bdi>{{ $value }}</bdi></dd>
       </div>
     @endforeach
   </dl>
 </article>
 <x-workspace-quick-links title="خدمات حسابي والمنصة" :items="array_values(array_filter([
     ['label' => 'بدء خدمة جديدة', 'description' => 'تقديم طلب في أي من القطاعات الحكومية.', 'route' => 'citizen.applications.create'],
-    ['label' => 'الخدمات الإلكترونية الشاملة', 'description' => 'الأحوال المدنية والجوازات والمرور والأمن العام.', 'route' => 'e-services.index'],
+    ['label' => 'الخدمات الإلكترونية الشاملة', 'description' => 'الأحوال المدنية والجوازات والمرور.', 'route' => 'e-services.index'],
     \App\Services\LostCardWorkflow::enabled() ? ['label' => 'فقدت بطاقتي', 'description' => 'تقديم بلاغ فقدان وطلب بدل فاقد.', 'route' => 'citizen.lost-cards.index'] : null,
     ['label' => 'طلباتي', 'description' => 'متابعة الحالات واستكمال النواقص.', 'route' => 'citizen.applications.index'],
     ['label' => 'بياناتي', 'description' => 'مراجعة بيانات الحساب المسجلة.', 'route' => 'citizen.data'],

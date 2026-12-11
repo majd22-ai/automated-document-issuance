@@ -21,10 +21,6 @@ class GovernmentService extends Model
         'vehicle_registration' => 'استمارة المركبة',
         'vehicle_transfer' => 'نقل ملكية مركبة',
         'traffic_violation' => 'مخالفات وبراءة ذمة مرورية',
-        'criminal_clearance' => 'شهادة خلو سوابق',
-        'firearm_license' => 'رخصة سلاح',
-        'airgun_loss_report' => 'بلاغ فقدان/تلف رخصة سلاح هوائي',
-        'security_statement' => 'إفادة أمنية',
     ];
 
     public const RETIRED_PUBLIC_DOCUMENT_TYPES = ['residency', 'criminal_clearance', 'firearm_license', 'airgun_loss_report', 'security_statement'];

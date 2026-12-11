@@ -1,0 +1,17 @@
+.identity-progress.request-progress {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+    margin-block: .75rem;
+}
+
+[data-request-progress] progress {
+    width: 100%;
+    accent-color: var(--primary-cyan-hover);
+}
+
+[data-request-wizard] [hidden] {
+    display: none !important;
+}
+
+[data-request-step] {
+    min-width: 0;
+}

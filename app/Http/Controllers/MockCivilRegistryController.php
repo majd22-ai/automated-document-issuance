@@ -65,36 +65,14 @@ class MockCivilRegistryController extends Controller
         $audit->record('mock_civil_registry.view', 'mock_civil_person', $person, $request->user());
 
         if ($this->canManageAccounts($request)) {
+            $linkedAccount = \App\Models\User::where('mock_person_id', $person)->where('role', 'citizen')->first();
+            $profile['linkedAccount'] = $linkedAccount;
+            $profile['linkedAccountMatches'] = $linkedAccount?->matchesSimulationRecord($profile['person']) ?? false;
             $profile['reusableAccounts'] = $this->reusableAccounts()->where('mock_person_id', '!=', $person)
                 ->orderBy('id')->get(['id', 'username', 'name']);
         }
 
         return $this->page($request, 'admin.mock-civil-registry.show', $profile);
-    }
-
-    public function updatePassword(Request $request, int $person, AuditTrail $audit): \Illuminate\Http\RedirectResponse
-    {
-        $this->authorizeAccess($request);
-        abort_unless($request->user()->role === 'admin' && app()->environment(['local', 'testing']), 403);
-        $data = $request->validate([
-            'password' => ['required', 'string', 'min:12', 'max:72', 'confirmed', function ($attribute, $value, $fail) {
-                if (strlen($value) > 72 || str_contains($value, "\0")) {
-                    $fail('كلمة المرور غير صالحة. الحد الأقصى ٧٢ بايت.');
-                }
-            }],
-        ]);
-
-        DB::transaction(function () use ($request, $person, $data, $audit) {
-            $citizen = \App\Models\User::where('mock_person_id', $person)->where('role', 'citizen')->lockForUpdate()->firstOrFail();
-            $citizen->forceFill([
-                'password' => $data['password'],
-                'remember_token' => null,
-                'auth_version' => $citizen->auth_version + 1,
-            ])->save();
-            $audit->record('mock_civil_registry.password_updated', 'mock_civil_person', $person, $request->user());
-        });
-
-        return redirect()->route('admin.mock-civil-registry.show', $person)->with('status', 'تم تعيين كلمة مرور حساب المحاكاة.');
     }
 
     public function reassignAccount(Request $request, int $person, AuditTrail $audit): \Illuminate\Http\RedirectResponse
@@ -125,6 +103,11 @@ class MockCivilRegistryController extends Controller
             $account->forceFill([
                 'mock_person_id' => $person,
                 'name' => $target->name,
+                'email' => \App\Models\User::simulationEmail($person),
+                'email_verified_at' => null,
+                'password' => \Illuminate\Support\Str::random(64),
+                'phone' => null,
+                'phone_verified_at' => null,
                 'national_id' => $hasIdentity ? $target->national_id : null,
                 'registration_status' => $hasIdentity ? 'active' : 'initial_account',
                 'identity_path' => $hasIdentity ? 'has_identity' : 'birth_certificate',

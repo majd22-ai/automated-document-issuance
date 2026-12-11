@@ -13,7 +13,7 @@
             @if(!isset($civilSummary))
                 <p>قيد مدني تجريبي · {{ $person->complete ? 'مكتمل' : 'يحتاج مراجعة' }}</p>
             @endif
-            @if(\App\Services\Integrations\LocalCivilRegistryProvider::canSimulate(auth()->user()))
+            @if(!isset($civilSummary) && \App\Services\Integrations\LocalCivilRegistryProvider::canSimulate(auth()->user()))
                 <a class="btn btn-outline" href="{{ route('integrations.civil-registry-demo.export', $person->id) }}">تصدير بيانات المواطن إلى Word</a>
             @endif
             @if(!empty($portraitAvailable))
@@ -36,16 +36,11 @@
         @if(auth()->user()->role === 'admin' && app()->environment(['local', 'testing']))
             @include('operations.messages')
             <section class="card ops-card">
-                <h2>كلمة مرور حساب المحاكاة</h2>
-                @if(\App\Models\User::where('mock_person_id', $person->id)->where('role', 'citizen')->exists())
-                    <form method="post" action="{{ route('admin.mock-civil-registry.password', $person->id) }}">
-                        @csrf @method('PATCH')
-                        <label for="mock-password">كلمة مرور جديدة</label>
-                        <input id="mock-password" class="form-control" type="password" name="password" required minlength="12" maxlength="72" autocomplete="new-password">
-                        <label for="mock-password-confirmation">تأكيد كلمة المرور</label>
-                        <input id="mock-password-confirmation" class="form-control" type="password" name="password_confirmation" required minlength="12" maxlength="72" autocomplete="new-password">
-                        <button class="btn btn-primary">تعيين كلمة المرور</button>
-                    </form>
+                <h2>الحساب المرتبط بالقيد</h2>
+                @if($linkedAccountMatches ?? false)
+                    <p>بريد تسجيل الدخول والاستعادة: <bdi>{{ $linkedAccount->email }}</bdi></p>
+                @elseif(!empty($linkedAccount))
+                    <p role="alert">بيانات الحساب المرتبط تختلف عن القيد. يلزم تصحيح الربط قبل استخدام الحساب.</p>
                 @else
                     <p>لا يوجد حساب مواطن مرتبط بهذا القيد.</p>
                     @if(isset($reusableAccounts) && $reusableAccounts->isNotEmpty())

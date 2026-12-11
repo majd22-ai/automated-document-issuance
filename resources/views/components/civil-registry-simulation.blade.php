@@ -16,13 +16,6 @@
                         <option value="unlinked">غير مرتبط</option>
                     </select>
                 </label>
-                <label>حالة القيد
-                    <select class="form-control" name="record">
-                        <option value="">الكل</option>
-                        <option value="complete">مكتمل</option>
-                        <option value="incomplete">يحتاج مراجعة</option>
-                    </select>
-                </label>
             </div>
         @endif
         <p><button type="submit" class="btn btn-primary">تنفيذ المحاكاة</button></p>
