@@ -10,6 +10,11 @@
 
     @include('operations.messages')
 
+    <x-request-progress :application="$application" :is-staff="true" />
+    @if(isset($nextAction))
+      <p class="ops-help" style="margin-bottom:1rem;"><strong>الخطوة التالية في المسار:</strong> {{ $nextAction }}</p>
+    @endif
+
     <article class="card ops-card">
       <h2>بيانات الطلب ومقدمه</h2>
       <dl style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:.75rem;">
@@ -84,7 +89,24 @@
     </article>
 
     <article class="card ops-card">
-      <h2>السجل الزمني لتغييرات الحالة</h2>
+      <h2>الخط الزمني لتقدم الطلب</h2>
+      @if(isset($timeline))
+        <ol style="margin-bottom:1.5rem;">
+          @forelse($timeline as $entry)
+            <li style="margin-block:.75rem;">
+              <strong>{{ \App\Services\Tracking\ApplicationTimeline::LABELS[$entry->action] ?? 'تحديث الطلب' }}</strong>
+              — <time dir="ltr">{{ $entry->occurred_at }}</time>
+              @if($entry->public_reason)<p style="margin:.25rem 0 0;">{{ $entry->public_reason }}</p>@endif
+              @if($entry->action === 'delivery_status')<p style="margin:.25rem 0 0;">{{ \App\Models\DocumentDelivery::LABELS[$entry->to_status] ?? 'تحديث مسجل للتسليم' }}</p>@endif
+            </li>
+          @empty
+            <li>لا توجد مراحل مؤرخة مسجلة حتى الآن.</li>
+          @endforelse
+        </ol>
+        {{ $timeline->links() }}
+      @endif
+
+      <h3>سجل قرارات المراجعة</h3>
       <div class="ops-table-wrap">
         <table>
           <thead><tr><th>التاريخ والوقت</th><th>الإجراء</th><th>من</th><th>إلى</th><th>المسؤول</th><th>الملاحظة</th></tr></thead>

@@ -83,11 +83,12 @@
             </thead>
             <tbody>
               @forelse($requests as $req)
+                @php($detail = $req->detailedStatus())
                 <tr>
                   <td dir="ltr">{{ $req->reference }}</td>
                   <td>{{ $req->service_name }}</td>
                   <td>{{ $req->submitted_at?->format('Y-m-d') ?? $req->created_at?->format('Y-m-d') }}</td>
-                  <td><span class="ops-status">{{ $req->statusLabel() }}</span></td>
+                  <td><span class="req-badge req-badge--{{ $detail['tone'] }}">{{ $detail['label'] }}</span></td>
                   <td>{{ $req->updated_at?->format('Y-m-d H:i') }}</td>
                   <td>
                     @if(auth()->user()->role === 'admin')

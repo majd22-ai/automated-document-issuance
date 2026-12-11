@@ -55,7 +55,7 @@ class InquiryHubController extends Controller
             default => null,
         };
 
-        $requestsQuery = CitizenServiceRequest::with(['service', 'citizen'])->latest('id');
+        $requestsQuery = CitizenServiceRequest::with(['service', 'citizen', 'charge', 'attachments', 'issuedDocument.delivery'])->latest('id');
         if (! $user) {
             $requestsQuery->whereRaw('1 = 0');
         } elseif (! $isStaff) {

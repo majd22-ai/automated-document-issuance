@@ -20,12 +20,15 @@ class ApplicationTrackingController extends Controller
 
         $searching = $request->hasAny(['service', 'reference']);
         $filters = $searching ? $request->validate([
-            'service' => ['required', 'integer', 'min:1'],
+            'service' => ['nullable', 'integer', 'min:1'],
             'reference' => ['required', 'string', 'max:100'],
-        ], ['service.required' => 'اختر الخدمة.', 'reference.required' => 'أدخل الرقم المرجعي للطلب.']) : [];
+        ], ['reference.required' => 'أدخل الرقم المرجعي للطلب.']) : [];
         if ($searching) {
-            $application = $user->serviceRequests()->where('government_service_id', $filters['service'])
-                ->where('reference', strtoupper(trim($filters['reference'])))->first();
+            $reference = strtoupper(trim($filters['reference']));
+            $application = $user->serviceRequests()
+                ->when(filled($filters['service'] ?? null), fn ($q) => $q->where('government_service_id', $filters['service']))
+                ->where('reference', $reference)
+                ->first();
             if ($application) {
                 return redirect()->route('citizen.applications.show', $application->id);
             }
@@ -34,8 +37,13 @@ class ApplicationTrackingController extends Controller
         $previousServices = $user->serviceRequests()->select('government_service_id');
         $services = GovernmentService::where(fn ($query) => $query->where('is_active', true)
             ->orWhereIn('id', $previousServices))->orderBy('name')->get(['id', 'name']);
+        $recentRequests = $user->serviceRequests()
+            ->with(['service', 'charge', 'attachments', 'issuedDocument.delivery'])
+            ->latest('id')
+            ->take(10)
+            ->get();
 
-        return response()->view('tracking.inquiry', compact('services', 'filters', 'searching'))->header('Cache-Control', 'no-store, private');
+        return response()->view('tracking.inquiry', compact('services', 'filters', 'searching', 'recentRequests'))->header('Cache-Control', 'no-store, private');
     }
 
     public function index(Request $request)
@@ -50,7 +58,7 @@ class ApplicationTrackingController extends Controller
         if ($employee) {
             $query->whereDoesntHave('passportApplication');
         }
-        $query->with(['issuedDocument.delivery', 'service']);
+        $query->with(['issuedDocument.delivery', 'service', 'charge', 'attachments']);
         foreach (['search' => 'reference', 'status' => 'status', 'service' => 'government_service_id'] as $key => $column) {
             if (filled($filters[$key] ?? null)) {
                 $query->where($column, $filters[$key]);
@@ -84,6 +92,7 @@ class ApplicationTrackingController extends Controller
                 ? redirect()->route('citizen.identity-card.show', $application->identityCardForm)
                 : redirect()->route('citizen.notifications.index'))->header('Cache-Control', 'no-store, private');
         }
+        $application->loadMissing(['charge', 'attachments', 'issuedDocument.delivery', 'service']);
         $request->validate(['timeline_page' => ['sometimes', 'integer', 'min:1']]);
         $timeline = app(ApplicationTimeline::class)->rows($application, staffView: $request->user()->role !== 'citizen');
         $nextAction = app(ApplicationTimeline::class)->nextAction($application);

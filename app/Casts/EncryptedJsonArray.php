@@ -3,6 +3,7 @@
 namespace App\Casts;
 
 use Illuminate\Contracts\Database\Eloquent\CastsAttributes;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Support\Facades\Crypt;
 use InvalidArgumentException;
 use JsonException;
@@ -22,7 +23,11 @@ class EncryptedJsonArray implements CastsAttributes
             return null;
         }
         if (is_string($decoded) && str_starts_with($decoded, self::PREFIX)) {
-            $decoded = json_decode(Crypt::decryptString(substr($decoded, strlen(self::PREFIX))), true, 512, JSON_THROW_ON_ERROR);
+            try {
+                $decoded = json_decode(Crypt::decryptString(substr($decoded, strlen(self::PREFIX))), true, 512, JSON_THROW_ON_ERROR);
+            } catch (DecryptException) {
+                return null;
+            }
 
             return is_array($decoded) ? $decoded : throw new JsonException('Encrypted request data is not an array.');
         }
