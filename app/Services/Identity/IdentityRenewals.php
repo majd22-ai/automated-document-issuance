@@ -2,7 +2,6 @@
 
 namespace App\Services\Identity;
 
-use App\Http\Requests\SaveIdentityCardForm;
 use App\Models\CitizenAttachment;
 use App\Models\CitizenDocument;
 use App\Models\GovernmentService;
@@ -10,7 +9,6 @@ use App\Models\IdentityCardForm;
 use App\Models\User;
 use App\Services\Requirements\PriorDocumentRequirements;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -36,15 +34,83 @@ class IdentityRenewals
         });
     }
 
+    public function lookup(IdentityCardForm $form, User $citizen, string $input): void
+    {
+        $nationalId = strtr(trim($input), array_combine(preg_split('//u', '٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹', -1, PREG_SPLIT_NO_EMPTY), str_split('01234567890123456789')));
+        if (! ctype_digit($nationalId) || $nationalId !== $citizen->nationalIdentity()) {
+            throw ValidationException::withMessages(['national_id' => 'أدخل الرقم الوطني المرتبط بحسابك.']);
+        }
+
+        $registry = null;
+        $documents = $citizen->documents()->where('document_type_code', 'identity');
+        if (app()->environment(['local', 'testing']) && \App\Services\Registration\MockCivilSystems::enabled() && $citizen->mock_person_id) {
+            $registry = DB::table('mock_civil_persons')->where('id', $citizen->mock_person_id)->first();
+            if (! $registry || $registry->national_id !== $nationalId || ! $citizen->matchesSimulationRecord($registry)) {
+                throw ValidationException::withMessages(['national_id' => 'تعذرت مطابقة الرقم الوطني مع القيد المدني المرتبط بحسابك.']);
+            }
+            if (! (clone $documents)->exists()) {
+                $card = DB::table('mock_identity_cards')->where('person_id', $registry->id)->where('number', $nationalId)->where('status', 'expired')->lockForUpdate()->first();
+                if ($card && ! CitizenDocument::where('document_number', $card->number)->exists()) {
+                    $citizen->documents()->create([
+                        'document_type' => 'بطاقة شخصية تجريبية',
+                        'document_type_code' => 'identity',
+                        'document_number' => $card->number,
+                        'status' => in_array('expired', $form->service->renewal_statuses ?? [], true) ? 'expired' : 'active',
+                        'issued_at' => today()->subYears(5),
+                        'expires_at' => today()->subDay(),
+                    ]);
+                }
+            }
+        }
+
+        $requirements = app(PriorDocumentRequirements::class);
+        $previous = $documents->whereDoesntHave('successor')->orderByDesc('issued_at')->orderByDesc('id')->get()
+            ->first(fn ($document) => $requirements->evaluate($citizen, $form->service, $document)[1] !== null);
+        if (! $previous) {
+            throw ValidationException::withMessages(['national_id' => 'لم يُعثر على بطاقة شخصية مرتبطة بحسابك ومستوفية لشروط التجديد.']);
+        }
+
+        $form->forceFill(['data' => array_replace($form->data ?? [], array_filter([
+            'applicant_name' => $registry?->name ?? $citizen->name,
+            'national_id' => $nationalId,
+            'birth_date' => $registry?->birth_date ?? data_get($form->data, 'birth_date'),
+            'birth_place' => $registry?->birth_place ?? data_get($form->data, 'birth_place'),
+            'previous_document_id' => $previous->id,
+        ], fn ($value) => $value !== null)), 'version' => $form->version + 1])->save();
+    }
+
     public function previous(IdentityCardForm $form): ?CitizenDocument
     {
         return $form->citizen->documents()->where('document_type_code', 'identity')->find(data_get($form->data, 'previous_document_id'));
     }
 
-    public function cardCopy(IdentityCardForm $form): ?CitizenAttachment
+    public function cardCopy(IdentityCardForm $form, bool $back = false): ?CitizenAttachment
     {
         return CitizenAttachment::where('user_id', $form->user_id)->where('government_service_id', $form->government_service_id)
-            ->where('citizen_service_request_id', $form->citizen_service_request_id)->where('document_code', 'renewal_previous_card')->first();
+            ->where('citizen_service_request_id', $form->citizen_service_request_id)->where('document_code', $back ? 'renewal_previous_card_back' : 'renewal_previous_card')->first();
+    }
+
+    public function requiresCardBack(IdentityCardForm $form): bool
+    {
+        return ! $form->submitted_at || (bool) data_get($form->data, 'renewal_card_sides');
+    }
+
+    public function assertCardCopies(IdentityCardForm $form): void
+    {
+        $front = $this->cardCopy($form);
+        $back = $this->cardCopy($form, back: true);
+        $requiresBack = $this->requiresCardBack($form);
+        foreach (['previous_card' => $front, 'previous_card_back' => $back] as $field => $attachment) {
+            if ($field === 'previous_card_back' && ! $requiresBack) {
+                continue;
+            }
+            if (! $attachment || ! $attachment->intact()
+                || in_array($attachment->review_status, ['rejected', 'replacement_required'], true)
+                || ($requiresBack && ! in_array($attachment->mime_type, ['image/jpeg', 'image/png'], true))) {
+                $label = $field === 'previous_card' ? 'الأمام' : 'الخلف';
+                throw ValidationException::withMessages([$field => "أرفق صورة واضحة للبطاقة المنتهية من {$label}."]);
+            }
+        }
     }
 
     public function assertPrevious(IdentityCardForm $form): CitizenDocument
@@ -63,11 +129,7 @@ class IdentityRenewals
     public function assertReady(IdentityCardForm $form): void
     {
         $this->assertPrevious($form);
-        Validator::make(['data' => $form->data], SaveIdentityCardForm::dataRules(3), SaveIdentityCardForm::validationMessages())->validate();
-        $copy = $this->cardCopy($form);
-        if (! $copy || ! $copy->intact() || in_array($copy->review_status, ['rejected', 'replacement_required'], true)) {
-            throw ValidationException::withMessages(['previous_card' => 'أرفق صورة واضحة وسليمة للبطاقة السابقة.']);
-        }
+        $this->assertCardCopies($form);
         if (($form->data['applicant_name'] ?? '') !== $form->citizen->name) {
             throw ValidationException::withMessages(['identity' => 'تغيير بيانات الهوية الأساسية يحتاج إجراء تصحيح مستقل.']);
         }
@@ -75,6 +137,7 @@ class IdentityRenewals
 
     public function fingerprint(IdentityCardForm $form): array
     {
-        return [$form->data, $this->previous($form)?->getAttributes(), $this->cardCopy($form)?->only(['id', 'version_token', 'sha256', 'review_status'])];
+        return [$form->data, $this->previous($form)?->getAttributes(), $this->cardCopy($form)?->only(['id', 'version_token', 'sha256', 'review_status']),
+            $this->cardCopy($form, back: true)?->only(['id', 'version_token', 'sha256', 'review_status'])];
     }
 }

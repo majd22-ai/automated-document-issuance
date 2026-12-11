@@ -29,6 +29,13 @@ class PreviewServiceRequest extends FormRequest
         if ($service->code === 'identity-renewal') {
             // Versioned renewal forms enforce selection themselves; historical generic requests remain valid.
             $fields[] = ['key' => 'previous_document_id', 'type' => 'integer', 'required' => false];
+            $existing = array_column($fields, 'key');
+            if (! in_array('national_id', $existing, true)) {
+                $fields[] = ['key' => 'national_id', 'type' => 'text', 'required' => false, 'max_length' => 30];
+            }
+            if (! in_array('birth_date', $existing, true)) {
+                $fields[] = ['key' => 'birth_date', 'type' => 'date', 'required' => false];
+            }
         }
         if (\App\Services\DocumentRenewal::applies($service)) {
             $fields[] = ['key' => 'previous_document_id', 'type' => 'integer', 'required' => true];

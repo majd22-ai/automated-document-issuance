@@ -3,6 +3,7 @@
 @push('styles')
 <link rel="stylesheet" href="{{ asset('css/lost-cards.css') }}?v={{ filemtime(public_path('css/lost-cards.css')) }}">
 @endpush
+@include('components.request-wizard-assets')
 @section('content')
 <section class="section" dir="rtl"><div class="container lost-card-page">
     <h1>فقدت بطاقتي</h1>
@@ -32,8 +33,11 @@
     @else
         <h2>الإبلاغ عن فقدان البطاقة</h2>
         @if($cards)
-            <form method="post" action="{{ route('citizen.lost-cards.report') }}" class="card ops-card lost-card-form">
+            <form method="post" action="{{ route('citizen.lost-cards.report') }}" class="card ops-card lost-card-form" data-request-wizard data-error-fields='@json(array_keys($errors->messages()))'>
                 @csrf
+                @include('components.request-wizard-progress', ['steps' => ['اختيار البطاقة', 'تفاصيل الفقد والإرسال']])
+                <fieldset data-request-step>
+                <legend>اختيار البطاقة</legend>
                 <p>مقدم الطلب <strong>{{ auth()->user()->name }}</strong></p>
                 <p><label>البطاقة المفقودة
                     <select name="card" class="form-control" required>
@@ -43,9 +47,14 @@
                         @endforeach
                     </select>
                 </label></p>
+                </fieldset>
+                <fieldset data-request-step>
+                <legend>تفاصيل الفقد</legend>
                 <p><label>تاريخ الفقد <input type="date" name="lost_on" class="form-control" max="{{ today()->format('Y-m-d') }}" value="{{ old('lost_on') }}" required></label></p>
                 <p><label>مكان الفقد <input name="loss_place" class="form-control" maxlength="150" value="{{ old('loss_place') }}" required></label></p>
-                <button class="btn btn-primary" type="submit">إرسال طلب الإبلاغ</button>
+                </fieldset>
+                @include('components.request-wizard-controls')
+                <button class="btn btn-primary" type="submit" data-request-final>إرسال طلب الإبلاغ</button>
             </form>
         @else
             <p>لا توجد بطاقة شخصية سارية مرتبطة بحسابك.</p>

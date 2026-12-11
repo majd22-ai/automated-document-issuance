@@ -41,17 +41,23 @@ class InitialIdentityReview
             $renewals = app(IdentityRenewals::class);
             $previous = $renewals->previous($form);
             $copy = $renewals->cardCopy($form);
+            $back = $renewals->cardCopy($form, back: true);
             $ready = false;
             try {
                 $renewals->assertPrevious($form);
-                $ready = $copy && $copy->intact() && ! in_array($copy->review_status, ['rejected', 'replacement_required'], true);
+                $renewals->assertCardCopies($form);
+                $ready = true;
             } catch (ValidationException) {
             }
+            $evidence = [$form->data, $previous?->getAttributes(), $copy?->getAttributes(), $ready];
+            if ($renewals->requiresCardBack($form)) {
+                $evidence[] = $back?->getAttributes();
+            }
             $tasks['previous_card'] = $this->task('البطاقة السابقة', (bool) $ready,
-                'راجع صورة البطاقة السابقة مقابل الرقم وتواريخ السجل المرتبط بالمواطن. اختلاف بيانات الهوية يحتاج إجراء تصحيح مستقل؛ ويجب مطابقة الأصل عند الحضور.',
-                [$form->data, $previous?->getAttributes(), $copy?->getAttributes(), $ready], []);
+                'راجع مرفقات البطاقة السابقة مقابل الرقم وتواريخ السجل المرتبط بالمواطن. اختلاف بيانات الهوية يحتاج إجراء تصحيح مستقل؛ ويجب مطابقة الأصل عند الحضور.',
+                $evidence, []);
             $tasks['previous_card']['source_id'] = $previous?->id;
-            if (! $ready) $tasks['previous_card']['issues'][] = 'يلزم سجل بطاقة سابقة صالح للتجديد وصورة سليمة للبطاقة نفسها.';
+            if (! $ready) $tasks['previous_card']['issues'][] = 'يلزم سجل بطاقة سابقة صالح للتجديد ومرفقات سليمة للبطاقة نفسها.';
         } else {
         foreach ([1, 2] as $position) {
             $witness = $form->witnesses->firstWhere('position', $position);

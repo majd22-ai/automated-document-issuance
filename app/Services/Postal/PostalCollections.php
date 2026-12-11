@@ -40,7 +40,7 @@ class PostalCollections
                 $renewal = \App\Services\DocumentRenewal::applies($request);
                 if ($payer) {
                     abort_unless($owner->is($payer) && $owner->is_active && $owner->role === 'citizen'
-                        && ($request->service_code === 'identity-first-issue' || $replacement || $renewal), 403);
+                        && (in_array($request->service_code, ['identity-first-issue', 'identity-renewal'], true) || $replacement || $renewal), 403);
                     if (($replacement || $renewal ? $charge->status === 'paid' : app(IdentityJourney::class)->paid($request)) && $charge->postalCollection) {
                         return $charge->postalCollection;
                     }
@@ -61,7 +61,7 @@ class PostalCollections
                     return $existing;
                 }
                 $payable = $replacement || $renewal ? $request->status === 'approved' : IdentityJourney::applies($request) && $request->status === 'accepted';
-                if ($renewal && ! app(\App\Services\Operations\AppointmentBookings::class)->existingForAcceptance($request)) {
+                if (($renewal || $request->service_code === 'identity-renewal') && ! app(\App\Services\Operations\AppointmentBookings::class)->existingForAcceptance($request)) {
                     $this->fail('يلزم موعد استلام قائم قبل سداد فاتورة التجديد.');
                 }
                 if (! $payable || ! $charge->invoice_number
@@ -88,7 +88,7 @@ class PostalCollections
                 $appointment = $request->appointments()->whereIn('status', ['booked', 'confirmed'])->with('slot')->latest('id')->first()?->slot;
                 $body = 'تم تأكيد سداد الفاتورة '.$charge->invoice_number.' بقيمة '.$charge->amount.' '.$charge->currency.'، السند '.$receipt->receipt_reference
                     .($replacement ? '. سيصلك إشعار عند تجهيز البطاقة للاستلام الشخصي.'
-                        : ($appointment ? '. موعد حضورك '.$appointment->starts_at->setTimezone(config('operations.timezone'))->format('Y-m-d H:i').' في '.$appointment->center.'.' : '. سيحدد الموظف موعد حضورك.'));
+                        : ($appointment ? ($request->service_code === 'identity-renewal' ? '. موعد استلامك ' : '. موعد حضورك ').$appointment->starts_at->setTimezone(config('operations.timezone'))->format('Y-m-d H:i').' في '.$appointment->center.'.' : '. سيحدد الموظف موعد حضورك.'));
                 $firstIssue = $request->service_code === 'identity-first-issue';
                 $citizenBody = $firstIssue
                     ? 'تم دفع رسوم خدمة إصدار بطاقتك الشخصية. يرجى الحضور إلى مصلحة الأحوال المدنية لاستكمال الإجراءات التي تتطلب حضورك. اضغط «فتح التفاصيل» لعرض الموعد وتعليمات الزيارة.'

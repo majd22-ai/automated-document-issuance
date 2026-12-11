@@ -64,26 +64,6 @@ class CitizenDocument extends Model
         return $this->hasOne(BirthCertificate::class);
     }
 
-    public function criminalClearance()
-    {
-        return $this->hasOne(CriminalClearance::class);
-    }
-
-    public function firearmLicense()
-    {
-        return $this->hasOne(FirearmLicense::class);
-    }
-
-    public function airgunLossReport()
-    {
-        return $this->hasOne(AirgunLossReport::class);
-    }
-
-    public function securityStatement()
-    {
-        return $this->hasOne(SecurityStatement::class);
-    }
-
     public function validityLabel(): string
     {
         if ($this->status === 'lost') {

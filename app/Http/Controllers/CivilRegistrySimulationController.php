@@ -87,7 +87,10 @@ class CivilRegistrySimulationController extends Controller
         abort_unless($record, 404);
         $accountFields = $request->user()->role === 'admin';
         $account = $accountFields ? User::where('mock_person_id', $person)->where('role', 'citizen')
-            ->first(['username', 'email', 'phone']) : null;
+            ->first(['mock_person_id', 'role', 'name', 'national_id', 'username', 'email', 'phone']) : null;
+        if ($account && ! $account->matchesSimulationRecord($record['person'])) {
+            $account = null;
+        }
         $portraitRecord = DB::table('mock_civil_persons')->find($person);
         abort_unless($portraitRecord, 404);
         $image = $portraits->viewableImage($portraitRecord);

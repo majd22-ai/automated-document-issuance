@@ -37,7 +37,9 @@
 @php($renewalCopy = app(\App\Services\Identity\IdentityRenewals::class)->cardCopy($identityForm))
 @php($renewalPrevious = app(\App\Services\Identity\IdentityRenewals::class)->previous($identityForm))
 <p>رقم البطاقة المسجلة: <bdi>{{ $renewalPrevious?->document_number }}</bdi> — الإصدار: {{ $renewalPrevious?->issued_at?->format('Y-m-d') }} — الانتهاء: {{ $renewalPrevious?->expires_at?->format('Y-m-d') }}</p>
-@if($renewalCopy)<a target="_blank" rel="noopener" href="{{ route('attachments.preview',$renewalCopy) }}">عرض صورة البطاقة السابقة</a>@endif
+@if($renewalCopy)<a target="_blank" rel="noopener" href="{{ route('attachments.preview',$renewalCopy) }}">عرض صورة البطاقة من الأمام</a>@endif
+@php($renewalBack = app(\App\Services\Identity\IdentityRenewals::class)->cardCopy($identityForm, back: true))
+@if($renewalBack)<a target="_blank" rel="noopener" href="{{ route('attachments.preview', $renewalBack) }}">عرض صورة البطاقة من الخلف</a>@endif
 @endif
 @if($task['comparisons'])
 <p>مرجع الوثيقة في سجل المحاكاة: {{ $task['source_id'] ?? 'غير موجود' }} — وقت المقارنة: {{ $task['source_checked_at'] }}</p>

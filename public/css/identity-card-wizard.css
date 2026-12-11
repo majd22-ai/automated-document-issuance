@@ -29,3 +29,23 @@
 .witness-picker-actions button,.witness-picker-cancel{min-height:48px;padding:.7rem 1rem;border:1px solid var(--primary-cyan-hover);border-radius:.5rem;background:var(--primary-cyan-hover);color:#fff;font:inherit;font-weight:600;cursor:pointer}
 .witness-picker-cancel{margin-top:1rem;background:#fff;color:var(--primary-cyan-hover)}
 @media(max-width:480px){.witness-date-selects{gap:.35rem}.witness-date-selects select{padding-inline:.35rem}}
+
+.renewal-upload { background: var(--background-soft, #f9fafb); }
+.renewal-upload p { margin-block: .4rem .75rem; color: var(--text-secondary); }
+.renewal-upload input[type="file"] {
+  display: block;
+  width: 100%;
+  padding: .5rem;
+  border: 1px dashed var(--border-light);
+  border-radius: var(--radius-card);
+  background: white;
+}
+.renewal-upload input[type="file"]::file-selector-button {
+  padding: .45rem .75rem;
+  margin-inline-end: .5rem;
+  border: 1px solid var(--primary-cyan-hover);
+  border-radius: var(--radius-button);
+  background: white;
+  color: var(--primary-cyan-hover);
+  cursor: pointer;
+}

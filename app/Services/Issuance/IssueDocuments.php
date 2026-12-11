@@ -30,12 +30,8 @@ class IssueDocuments
     {
         $newPath = null;
         $birthPdfPath = null;
-        $clearancePdfPath = null;
-        $firearmPdfPath = null;
-        $airgunPdfPath = null;
-        $statementPdfPath = null;
         try {
-            return $this->locks->run($actor, $request, 'issueDocument', function ($actor, $owner, $service, $request) use ($data, &$newPath, &$birthPdfPath, &$clearancePdfPath, &$firearmPdfPath, &$airgunPdfPath, &$statementPdfPath) {
+            return $this->locks->run($actor, $request, 'issueDocument', function ($actor, $owner, $service, $request) use ($data, &$newPath, &$birthPdfPath) {
                 $existing = $request->issuedDocument()->first();
                 if ($existing && $this->audit->replay($existing, $actor, 'issued', $data)) {
                     return $existing;
@@ -58,7 +54,12 @@ class IssueDocuments
                 if (\App\Services\Identity\IdentityJourney::applies($request)) {
                     $rules['completion_stage'] = 'delivery';
                     $rules['electronic_copy'] = 'internal_html';
-                    $photo = app(\App\Services\Identity\IdentityJourney::class)->evidence($request->identityCardForm, 'card_photo')->attachment;
+                    $photo = $request->identityCardForm->isRenewal()
+                        ? $request->identityCardForm->photo
+                        : app(\App\Services\Identity\IdentityJourney::class)->evidence($request->identityCardForm, 'card_photo')?->attachment;
+                    if (! $photo || ! $photo->intact()) {
+                        throw ValidationException::withMessages(['photo' => 'يلزم توفر الصورة الشخصية المعتمدة قبل الإصدار.']);
+                    }
                     $holder['identity_card_photo'] = ['attachment_id' => $photo->id, 'sha256' => $photo->sha256];
                 }
                 $previous = null;
@@ -185,8 +186,8 @@ class IssueDocuments
                 ]);
                 $document->save();
                 $center = $replacement ? \App\Services\LostCardWorkflow::CENTER : null;
-                if ($renewal) {
-                    $center = $request->appointments()->where('status', 'confirmed')->with('slot')->first()?->slot?->center;
+                if ($renewal || $request->identityCardForm?->isRenewal()) {
+                    $center = $request->appointments()->whereIn('status', ['booked', 'confirmed'])->with('slot')->first()?->slot?->center;
                     if (! $center) {
                         throw ValidationException::withMessages(['delivery' => 'يلزم موعد استلام مؤكد لإصدار الوثيقة.']);
                     }
@@ -207,38 +208,6 @@ class IssueDocuments
                     } catch (\Throwable $exception) {
                         Log::error('birth_certificate_generation_failed', ['exception_type' => get_class($exception)]);
                         throw ValidationException::withMessages(['copy' => 'تعذر إنشاء ملف نموذج شهادة الميلاد ورمز التحقق. لم يكتمل الإصدار؛ أعد المحاولة بعد معالجة التخزين أو إعداد PDF.']);
-                    }
-                }
-                if ($service->code === 'criminal-clearance-first-issue') {
-                    try {
-                        $clearancePdfPath = app(CriminalClearanceIssuance::class)->issue($document, $request, $actor)->pdf_path;
-                    } catch (\Throwable $exception) {
-                        Log::error('criminal_clearance_generation_failed', ['exception_type' => get_class($exception)]);
-                        throw ValidationException::withMessages(['copy' => 'تعذر إنشاء ملف شهادة خلو السوابق ورمز التحقق. لم يكتمل الإصدار؛ أعد المحاولة بعد معالجة التخزين أو إعداد PDF.']);
-                    }
-                }
-                if ($service->code === 'firearm-license-first-issue') {
-                    try {
-                        $firearmPdfPath = app(FirearmLicenseIssuance::class)->issue($document, $request, $actor)->pdf_path;
-                    } catch (\Throwable $exception) {
-                        Log::error('firearm_license_generation_failed', ['exception_type' => get_class($exception)]);
-                        throw ValidationException::withMessages(['copy' => 'تعذر إنشاء ملف رخصة السلاح ورمز التحقق. لم يكتمل الإصدار؛ أعد المحاولة بعد معالجة التخزين أو إعداد PDF.']);
-                    }
-                }
-                if ($service->code === 'airgun-license-loss-damage') {
-                    try {
-                        $airgunPdfPath = app(AirgunLossReportIssuance::class)->issue($document, $request, $actor)->pdf_path;
-                    } catch (\Throwable $exception) {
-                        Log::error('airgun_loss_report_generation_failed', ['exception_type' => get_class($exception)]);
-                        throw ValidationException::withMessages(['copy' => 'تعذر إنشاء ملف محضر بلاغ فقدان/تلف رخصة السلاح الهوائي. لم يكتمل الإصدار؛ أعد المحاولة.']);
-                    }
-                }
-                if ($service->code === 'security-statement-request') {
-                    try {
-                        $statementPdfPath = app(SecurityStatementIssuance::class)->issue($document, $request, $actor)->pdf_path;
-                    } catch (\Throwable $exception) {
-                        Log::error('security_statement_generation_failed', ['exception_type' => get_class($exception)]);
-                        throw ValidationException::withMessages(['copy' => 'تعذر إنشاء ملف الإفادة الأمنية ورمز التحقق. لم يكتمل الإصدار؛ أعد المحاولة.']);
                     }
                 }
                 $this->audit->record($document, $actor, 'issued', $data, from: null, to: 'active', details: ['request_id' => $request->id, 'rules_version' => $service->rules_version, 'previous_document_id' => $previous?->id]);
@@ -264,18 +233,6 @@ class IssueDocuments
             }
             if ($birthPdfPath && preg_match('~^birth-certificates/[a-f0-9-]{36}\.pdf$~D', $birthPdfPath)) {
                 Storage::disk('documents')->delete($birthPdfPath);
-            }
-            if ($clearancePdfPath && preg_match('~^criminal-clearances/[a-f0-9-]{36}\.pdf$~D', $clearancePdfPath)) {
-                Storage::disk('documents')->delete($clearancePdfPath);
-            }
-            if ($firearmPdfPath && preg_match('~^firearm-licenses/[a-f0-9-]{36}\.pdf$~D', $firearmPdfPath)) {
-                Storage::disk('documents')->delete($firearmPdfPath);
-            }
-            if ($airgunPdfPath && preg_match('~^airgun-loss-reports/[a-f0-9-]{36}\.pdf$~D', $airgunPdfPath)) {
-                Storage::disk('documents')->delete($airgunPdfPath);
-            }
-            if ($statementPdfPath && preg_match('~^security-statements/[a-f0-9-]{36}\.pdf$~D', $statementPdfPath)) {
-                Storage::disk('documents')->delete($statementPdfPath);
             }
             if ($error instanceof UniqueConstraintViolationException) {
                 throw ValidationException::withMessages(['document' => 'تعارض إصدار متزامن أو رقم داخلي مستخدم. حدّث الصفحة للتحقق ثم أعد المحاولة.']);

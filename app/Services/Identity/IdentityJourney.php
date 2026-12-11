@@ -110,6 +110,19 @@ class IdentityJourney
     {
         $final = in_array($target?->value ?? $request->status, ['approved', 'processing', 'completed'], true);
         $form = $request->identityCardForm;
+        if ($form->isRenewal()) {
+            $paid = $this->paid($request);
+            $booked = $request->appointments()->whereIn('status', ['booked', 'confirmed', 'completed'])
+                ->where('user_id', $request->user_id)->where('government_service_id', $request->government_service_id)
+                ->whereHas('slot', fn ($query) => $query->where('government_service_id', $request->government_service_id))->exists();
+
+            return [
+                new RequirementResult('identity_renewal_payment', 'رسوم التجديد', $paid ? RequirementState::Met : RequirementState::Unmet,
+                    $paid ? 'سداد التجديد مؤكد.' : 'يلزم سداد رسوم التجديد قبل الاعتماد.', mandatory: $final),
+                new RequirementResult('identity_renewal_pickup', 'موعد الاستلام', $booked ? RequirementState::Met : RequirementState::Unmet,
+                    $booked ? 'موعد الاستلام موثّق.' : 'يلزم موعد استلام مسجّل قبل الاعتماد.', mandatory: $final),
+            ];
+        }
         $reasons = array_merge($this->arrivalReasons($form), $this->evidenceReasons($form));
         if (! $form->arrived_at || ! $form->received_by) {
             $reasons[] = 'لم يسجل حضور المواطن.';

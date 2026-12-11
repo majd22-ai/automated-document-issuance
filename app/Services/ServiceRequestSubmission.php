@@ -31,10 +31,10 @@ class ServiceRequestSubmission
         return hash('sha256', json_encode($data, JSON_THROW_ON_ERROR));
     }
 
-    public function preview(User $citizen, GovernmentService $service, array $payload, bool $firstIssueIntake = false): array
+    public function preview(User $citizen, GovernmentService $service, array $payload, bool $firstIssueIntake = false, bool $identityRenewalIntake = false): array
     {
         Gate::forUser($citizen)->authorize('create', CitizenServiceRequest::class);
-        $this->assertEligible($citizen, $service, $firstIssueIntake);
+        $this->assertEligible($citizen, $service, $firstIssueIntake, $identityRenewalIntake);
         $payload = Validator::make($payload, PreviewServiceRequest::payloadRules($service))->validate();
         if (DocumentRenewal::applies($service)) {
             app(DocumentRenewal::class)->selected($citizen, $service, data_get($payload, 'data.previous_document_id'));
@@ -49,9 +49,10 @@ class ServiceRequestSubmission
         ];
     }
 
-    public function assertEligible(User $citizen, GovernmentService $service, bool $firstIssueIntake = false): EligibilityResult
+    public function assertEligible(User $citizen, GovernmentService $service, bool $firstIssueIntake = false, bool $identityRenewalIntake = false): EligibilityResult
     {
-        $report = $this->eligibility->evaluate($citizen, $service, firstIssueIntake: $firstIssueIntake && $service->code === 'identity-first-issue');
+        $report = $this->eligibility->evaluate($citizen, $service, firstIssueIntake: $firstIssueIntake && $service->code === 'identity-first-issue',
+            identityRenewalIntake: $identityRenewalIntake);
         $this->eligibility->audit($report, $citizen, $service);
         if (! $report->eligible()) {
             throw ValidationException::withMessages(['service' => $report->reasons()]);
@@ -99,7 +100,7 @@ class ServiceRequestSubmission
                 }
                 $this->assertCurrentPreview($citizen, $service, $preview);
                 $firstIssueIntake = $identityForm && $service->code === 'identity-first-issue';
-                $report = $this->assertEligible($citizen, $service, $firstIssueIntake);
+                $report = $this->assertEligible($citizen, $service, $firstIssueIntake, $identityForm?->isRenewal() ?? false);
                 $payload = Validator::make($preview['payload'], PreviewServiceRequest::payloadRules($service))->validate();
                 if (DocumentRenewal::applies($service)) {
                     app(DocumentRenewal::class)->selected($citizen, $service, data_get($payload, 'data.previous_document_id'));

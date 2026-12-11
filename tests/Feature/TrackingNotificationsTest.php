@@ -92,7 +92,7 @@ class TrackingNotificationsTest extends TestCase
             'birth_date' => '2000-02-03', 'birth_place' => 'مكان الميلاد التجريبي', 'family_role' => 'child',
         ]);
         $citizen = $this->user();
-        $citizen->forceFill(['mock_person_id' => $personId])->save();
+        $citizen->forceFill(['mock_person_id' => $personId, 'name' => 'اسم من السجل التجريبي', 'national_id' => '99017771234'])->save();
         $this->actingAs($citizen)->get(route('profile.edit'))->assertOk()
             ->assertSee('اسم من السجل التجريبي')->assertSee('99017771234')->assertSee('مكان الميلاد التجريبي')
             ->assertSee('لا توجد صورة شخصية')

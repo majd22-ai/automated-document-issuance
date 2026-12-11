@@ -23,7 +23,7 @@ class ReviewDeficiencies
         $attachments = array_column($request->service_snapshot['verification_rules']['documents'] ?? [], 'code');
         if ($request->identityCardForm?->isRenewal()) {
             $fields = array_unique(array_merge($fields, array_keys(config('identity_card.fields.3'))));
-            $attachments[] = 'renewal_previous_card';
+            array_push($attachments, 'renewal_previous_card', 'renewal_previous_card_back');
         }
         foreach ($items as $item) {
             if (! is_array($item) || ! in_array($item['target_type'] ?? null, ['field', 'attachment', 'requirement', 'other'], true) || ! is_string($item['target_key'] ?? null) || ! is_string($item['description'] ?? null) || trim($item['description']) === '') {
@@ -92,7 +92,7 @@ class ReviewDeficiencies
             Validator::make(['data' => $request->request_data ?? [], 'notes' => $request->notes], PreviewServiceRequest::payloadRules($schema))->validate();
         } elseif (in_array($row->target_type, ['attachment', 'requirement'], true)) {
             $code = $row->target_type === 'attachment' ? 'attachment.'.$row->target_key : $row->target_key;
-            if ($request->identityCardForm?->isRenewal() && $row->target_type === 'attachment' && $row->target_key === 'renewal_previous_card') {
+            if ($request->identityCardForm?->isRenewal() && $row->target_type === 'attachment' && in_array($row->target_key, ['renewal_previous_card', 'renewal_previous_card_back'], true)) {
                 $task = app(\App\Services\Identity\InitialIdentityReview::class)->tasks($request->identityCardForm)['previous_card'];
                 if (! $task['approved']) {
                     throw ValidationException::withMessages(['deficiencies' => 'يلزم اعتماد مراجعة صورة البطاقة السابقة للنسخة الحالية أولًا.']);

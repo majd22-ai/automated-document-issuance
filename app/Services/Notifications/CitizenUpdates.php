@@ -36,11 +36,14 @@ class CitizenUpdates
     {
         $hasFee = ($request->service_fee && (float) $request->service_fee > 0);
         $firstIssue = $request->service_code === 'identity-first-issue';
-        $body = $firstIssue
+        $identityRenewal = $request->service_code === 'identity-renewal';
+        $body = $identityRenewal
+            ? 'استلمنا طلب تجديد البطاقة. سيُراجع الموظف الطلب ويحدد الموعد، ثم تصلك تعليمات السداد.'
+            : ($firstIssue
             ? 'تم تقديم طلب إصدار البطاقة الشخصية. سيصلك إشعار بعد مراجعة الطلب وتحديد الموعد يتضمن تعليمات دفع الرسوم.'
             : ($hasFee
             ? 'تم تقديم طلبك بنجاح. يرجى دفع رسوم الخدمة لإتمام عملية الإصدار ومتابعة الإجراءات.'
-            : 'تم تقديم طلبك بنجاح، وحُفظ وهو بانتظار المراجعة. تابع مراحله من تفاصيل الطلب.');
+            : 'تم تقديم طلبك بنجاح، وحُفظ وهو بانتظار المراجعة. تابع مراحله من تفاصيل الطلب.'));
 
         $this->notify($request->citizen, 'request:'.$request->id.':submitted', 'submitted', 'تم تقديم طلبك', $body, $request->id, email: true);
         if (! $firstIssue && ($request->service_snapshot['workflow_rules']['appointment']['required'] ?? false)) {
@@ -50,7 +53,7 @@ class CitizenUpdates
 
     public function review(ReviewDecision $decision): void
     {
-        if ($decision->action === 'accept' && $decision->application->service_code === 'identity-first-issue'
+        if ($decision->action === 'accept' && in_array($decision->application->service_code, ['identity-first-issue', 'identity-renewal'], true)
             && \App\Services\Identity\IdentityJourney::applies($decision->application)) {
             return;
         }

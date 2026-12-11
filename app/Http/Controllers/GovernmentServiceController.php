@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 
 class GovernmentServiceController extends Controller
 {
@@ -67,6 +68,10 @@ class GovernmentServiceController extends Controller
     {
         abort_unless($service->isPubliclyOffered(), 404);
 
+        if ($service->code === 'identity-first-issue' && $service->is_active && $service->rules_approved) {
+            return redirect()->route('citizen.identity-card.index');
+        }
+
         if ($service->code === 'passport-first-issue' && MockCivilSystems::enabled()) {
             abort_unless($service->is_active, 404);
 
@@ -92,6 +97,17 @@ class GovernmentServiceController extends Controller
             ? DB::table('mock_civil_persons')->where('id', $request->user()->mock_person_id)->first(['name', 'national_id', 'birth_date', 'birth_place'])
             : null;
 
-        return response()->view('citizen.applications.create', compact('service', 'reasons', 'report', 'draft', 'draftData', 'civilIdentity'), $reasons ? 422 : 200)->header('Cache-Control', 'no-store, private');
+        $editPayload = null;
+        $editToken = $request->query('edit');
+        if (is_string($editToken) && Str::isUuid($editToken)) {
+            $preview = $request->session()->get('request_previews.'.$editToken);
+            if ($preview && $preview['user_id'] === $request->user()->id
+                && $preview['service_id'] === $service->id && $preview['expires_at'] >= now()->timestamp) {
+                $editPayload = $preview['payload'];
+                $draftData = $editPayload['data'] ?? [];
+            }
+        }
+
+        return response()->view('citizen.applications.create', compact('service', 'reasons', 'report', 'draft', 'draftData', 'civilIdentity', 'editPayload'), $reasons ? 422 : 200)->header('Cache-Control', 'no-store, private');
     }
 }

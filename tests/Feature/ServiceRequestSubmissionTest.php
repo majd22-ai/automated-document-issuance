@@ -61,6 +61,11 @@ class ServiceRequestSubmissionTest extends TestCase
         $citizen = $this->user();
         $service = $this->ready($citizen);
         $token = $this->preview($citizen, $service);
+        $editUrl = route('citizen.applications.create', ['service' => $service->code, 'edit' => $token]);
+        $this->get($editUrl)->assertOk()
+            ->assertSee('data-start-step="2"', false)
+            ->assertSee('value="عنوان اختباري"', false)
+            ->assertSee('TEST notes');
         $this->assertSame(0, $citizen->serviceRequests()->count());
         $response = $this->post('/citizen/services/'.$service->id.'/submit', ['preview_token' => $token, 'declaration' => '1']);
         $request = $citizen->serviceRequests()->firstOrFail();
@@ -119,7 +124,7 @@ class ServiceRequestSubmissionTest extends TestCase
         $this->assertDatabaseCount('driving_license_drafts', 1);
         $stored = DB::table('driving_license_drafts')->value('payload');
         $this->assertStringNotContainsString('مدينة المسودة', $stored);
-        $this->post(route('citizen.services.start', $service))->assertOk()->assertSee('مدينة المسودة');
+        $this->get(route('citizen.services.start', $service))->assertOk()->assertSee('مدينة المسودة');
     }
 
     public function test_driving_license_pdf_is_available_to_its_owner_after_submission(): void

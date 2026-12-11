@@ -113,7 +113,7 @@ class AllServicesAuditTest extends TestCase
         return $data;
     }
 
-    public function test_all_19_form_services_end_to_end_lifecycle(): void
+    public function test_all_form_services_end_to_end_lifecycle(): void
     {
         Storage::fake('attachments');
         $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class);
@@ -129,8 +129,10 @@ class AllServicesAuditTest extends TestCase
             'passport-first-issue',
         ];
 
-        $services = GovernmentService::whereNotIn('code', $customFlows)->orderBy('id')->get();
-        $this->assertCount(19, $services, 'Expected 19 form-driven services.');
+        $services = GovernmentService::whereNotIn('code', $customFlows)
+            ->whereNotIn('document_type', GovernmentService::RETIRED_PUBLIC_DOCUMENT_TYPES)
+            ->orderBy('id')->get();
+        $this->assertCount(13, $services, 'Expected 13 public form-driven services.');
 
         $references = [];
 
@@ -212,6 +214,8 @@ class AllServicesAuditTest extends TestCase
                 preg_match('/<ul[^>]*>(.*?)<\/ul>/s', $startResponse->getContent(), $m);
                 $this->fail("Service {$service->code} returned {$startResponse->status()} on start(): ".strip_tags($m[1] ?? substr($startResponse->getContent(), 0, 500)));
             }
+            $startResponse->assertSee('data-request-wizard', false)
+                ->assertSee('request-wizard.js', false);
 
             foreach ($service->application_fields ?? [] as $field) {
                 $startResponse->assertSee($field['label'], false);

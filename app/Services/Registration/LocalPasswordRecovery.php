@@ -35,10 +35,11 @@ class LocalPasswordRecovery
     {
         abort_unless(self::enabled(), 404);
         $request->session()->forget(['local_recovery', 'local_recovery_preview', 'local_recovery_password']);
-        $user = User::where('email', $email)->where('is_active', true)->first();
-        if (! $user) {
+        $matches = User::where('email', $email)->where('is_active', true)->limit(2)->get();
+        if ($matches->count() !== 1) {
             return null;
         }
+        $user = $matches->sole();
         $broker = Password::broker();
         if ($broker->getRepository()->recentlyCreatedToken($user)) {
             throw ValidationException::withMessages(['email' => 'انتظر دقيقة قبل طلب رمز استعادة آخر.']);
@@ -108,7 +109,7 @@ class LocalPasswordRecovery
                 'password' => $data['password'], 'password_confirmation' => $data['password_confirmation'],
             ], function (User $account, string $password) use ($user) {
                 abort_unless($account->id === $user->id, 422);
-                $user->forceFill(['password' => Hash::make($password), 'remember_token' => Str::random(60)])->save();
+                $user->forceFill(['password' => Hash::make($password), 'remember_token' => Str::random(60), 'auth_version' => (int) $user->auth_version + 1])->save();
                 app(AuditTrail::class)->record('account.local_password_reset', 'user', $user->id, result: 'success');
             });
             if ($status !== Password::PASSWORD_RESET) {

@@ -33,6 +33,9 @@ class AttachmentRules
             $result['renewal_previous_card'] = ['code' => 'renewal_previous_card', 'name' => 'صورة البطاقة السابقة للتجديد', 'kind' => 'document',
                 'requires_review' => true, 'allowed_mime_types' => ['image/jpeg', 'image/png', 'application/pdf'],
                 'max_kb' => (int) config('attachments.document_max_kb'), 'mandatory' => false];
+            $result['renewal_previous_card_back'] = ['code' => 'renewal_previous_card_back', 'name' => 'صورة البطاقة السابقة من الخلف', 'kind' => 'document',
+                'requires_review' => true, 'allowed_mime_types' => ['image/jpeg', 'image/png'],
+                'max_kb' => (int) config('attachments.document_max_kb'), 'mandatory' => false];
         }
         return $result;
     }

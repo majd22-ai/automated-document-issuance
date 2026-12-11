@@ -52,7 +52,7 @@ class RequestCharges
             $charge = (new RequestCharge)->forceFill(['user_id' => $application->user_id, 'government_service_id' => $application->government_service_id, 'citizen_service_request_id' => $application->id, 'amount' => $amount, 'currency' => $application->service_currency, 'status' => $amount === '0.00' ? 'not_required' : 'due', 'source_reference' => $application->service_snapshot['source_reference'] ?? null]);
             if ($journey || $replacement || $renewal) {
                 $invoice = 'INV-'.\Illuminate\Support\Str::ulid();
-                if ($application->service_code === 'identity-first-issue' || $renewal) {
+                if (in_array($application->service_code, ['identity-first-issue', 'identity-renewal'], true) || $renewal) {
                     do {
                         $invoice = (string) random_int(10000000, 99999999);
                     } while (RequestCharge::where('invoice_number', $invoice)->exists());
@@ -60,7 +60,7 @@ class RequestCharges
                 $charge->forceFill(['invoice_number' => $invoice]);
             }
             $charge->save();
-            if (! $renewal && ! ($journey && $application->service_code === 'identity-first-issue')) {
+            if (! $renewal && ! $journey) {
                 app(CitizenUpdates::class)->charge($charge);
             }
 

@@ -45,9 +45,11 @@ class ProfileController extends Controller
             return null;
         }
 
-        return DB::table('mock_civil_persons')->where('id', $user->mock_person_id)->first([
-            'name', 'national_id', 'birth_date', 'birth_place', 'father_name', 'mother_name', 'fixture_key', 'reference_photo',
+        $record = DB::table('mock_civil_persons')->where('id', $user->mock_person_id)->first([
+            'id', 'name', 'national_id', 'birth_date', 'birth_place', 'father_name', 'mother_name', 'fixture_key', 'reference_photo',
         ]);
+
+        return $record && $user->matchesSimulationRecord($record) ? $record : null;
     }
 
     public function update(Request $request): RedirectResponse

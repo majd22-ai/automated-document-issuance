@@ -107,7 +107,7 @@ class CivilRegistrySimulationTest extends TestCase
         $exportUrl = route('integrations.civil-registry-demo.export', $person, false);
         $employee = $this->staff('employee');
         $account = User::factory()->create([
-            'mock_person_id' => $person, 'username' => 'export-citizen',
+            'mock_person_id' => $person, 'username' => 'export-citizen', 'name' => 'أحمد علي سالم العمري',
             'email' => 'export@example.test', 'phone' => '+967770012345',
         ]);
         $url = '/integrations/civil-registry-demo';
@@ -152,6 +152,10 @@ class CivilRegistrySimulationTest extends TestCase
         $this->assertStringContainsString('99010000101', $adminXml);
         $this->assertStringContainsString('99010000102', $adminXml);
         $this->assertSame($staffPhoto, $adminPhoto);
+        $account->forceFill(['name' => 'Different Record'])->save();
+        [$conflictXml] = $this->readWordExport($this->get($exportUrl)->assertOk()->getContent());
+        $this->assertStringNotContainsString($account->email, $conflictXml);
+        $this->assertStringContainsString(User::simulationEmail($person), $conflictXml);
         Storage::disk('attachments')->delete('mock-registry/portraits/lookup-fixture.jpg');
         $this->get($portraitUrl)->assertNotFound();
         $this->get($downloadUrl)->assertNotFound();

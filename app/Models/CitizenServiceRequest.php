@@ -102,7 +102,7 @@ class CitizenServiceRequest extends Model
                     $schema = new GovernmentService;
                     $schema->code = $locked->service_snapshot['code'] ?? $locked->service_code;
                     $schema->application_fields = $locked->service_snapshot['application_fields'] ?? [];
-                    $formData = \Illuminate\Support\Arr::except($locked->identityCardForm->data, ['residence_official_id', 'photo_print_copies']);
+                    $formData = \Illuminate\Support\Arr::except($locked->identityCardForm->data, ['residence_official_id', 'photo_print_copies', 'renewal_card_sides']);
                     $validated = \Illuminate\Support\Facades\Validator::make(['data' => $formData, 'notes' => $locked->notes], \App\Http\Requests\PreviewServiceRequest::payloadRules($schema))->validate();
                     $locked->request_data = $validated['data'];
                 }
@@ -156,12 +156,12 @@ class CitizenServiceRequest extends Model
                 if ($next === ServiceRequestStatus::Accepted && \App\Services\Identity\IdentityJourney::applies($locked)) {
                     $charge = app(\App\Services\Operations\RequestCharges::class)->ensure($locked);
                     if (! $charge) { throw ValidationException::withMessages(['charge' => 'الرسم المعتمد غير معروف؛ لا يمكن إنشاء الفاتورة.']); }
-                    if ($locked->service_code === 'identity-first-issue' && (! empty($context['appointment_slot_id']) || ! empty($context['visit_starts_at']))) {
+                    if ($locked->service_code === 'identity-renewal' || (! empty($context['appointment_slot_id']) || ! empty($context['visit_starts_at']))) {
                         app(\App\Services\Operations\AppointmentBookings::class)->reserveForAcceptance($actor, $citizen, $service, $locked, $context);
                     }
                     $form = $locked->identityCardForm;
                     $securityPending = $form->attestation?->security_required && $form->attestation->security_status === 'pending';
-                    $form->forceFill(['status' => $securityPending ? 'pending_security_review' : 'pending_fingerprint_attendance',
+                    $form->forceFill(['status' => $form->isRenewal() ? 'pending_administrative_review' : ($securityPending ? 'pending_security_review' : 'pending_fingerprint_attendance'),
                         'version' => $form->version + 1])->save();
                     $firstIssue = $locked->service_code === 'identity-first-issue';
                     $postalInvoice = $firstIssue && $charge->status === 'due';
@@ -171,7 +171,7 @@ class CitizenServiceRequest extends Model
                             $postalInvoice => 'يرجى دفع رسوم الخدمة عبر الرقم '.$charge->invoice_number.' من أقرب مكتب بريد. للدفع داخل المنصة، افتح مكتب البريد التجريبي من المحاكاة والأنظمة المتكاملة.',
                             $firstIssue => 'تم قبول طلبك، ويمكنك فتح التفاصيل لعرض موعد الحضور وتعليمات الزيارة.',
                             default => 'قُبل طلبك مبدئيًا. الفاتورة '.$charge->invoice_number.' بقيمة '.$charge->amount.' '.$charge->currency
-                                .($charge->status === 'due' ? '. افتح مكتب البريد التجريبي وسدد الفاتورة لعرض موعد الحضور.' : '. تابع موعد الحضور من الإشعارات.'),
+                                .($charge->status === 'due' ? '. حُجز موعدك. افتح مكتب البريد التجريبي وسدد الرسوم لاستكمال الطلب.' : '. تابع موعد الحضور من الإشعارات.'),
                         },
                         $postalInvoice ? 'identity_first_issue_invoice' : ($firstIssue ? 'identity_first_issue_paid' : 'request_activity'));
                 }

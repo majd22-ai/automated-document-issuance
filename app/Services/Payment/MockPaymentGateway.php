@@ -279,6 +279,14 @@ class MockPaymentGateway
 
         // تنفيذ الدفع الناجح ذرياً (Atomic Transaction)
         return DB::transaction(function () use ($payment, $charge, $request, $phone, $idempotencyKey) {
+            if ($request->service_code === 'identity-renewal' && \App\Services\Identity\IdentityJourney::applies($request)) {
+                $request = CitizenServiceRequest::whereKey($request->id)->lockForUpdate()->firstOrFail();
+                $charge = RequestCharge::whereKey($charge->id)->lockForUpdate()->firstOrFail();
+                $this->assertWalletAvailable($request);
+                if ($charge->status !== 'due' || $payment->amount !== $charge->amount || $payment->currency !== $charge->currency) {
+                    throw ValidationException::withMessages(['charge' => 'الفاتورة مسددة أو بيانات عملية الدفع لا تطابقها.']);
+                }
+            }
             $replacement = \App\Services\LostCardWorkflow::applies($request);
             if ($replacement) {
                 $request = CitizenServiceRequest::whereKey($request->id)->lockForUpdate()->firstOrFail();
@@ -363,7 +371,7 @@ class MockPaymentGateway
 
             // إرسال إشعار للمواطن
             $walletName = $payment->wallet_type === 'jaib' ? 'محفظة جيب' : 'محفظة جوالي';
-            $isIdentity = in_array($request->service_code, ['identity-first-issue', 'identity-renewal'], true);
+            $isIdentity = $request->service_code === 'identity-first-issue';
             $title = $isIdentity ? 'تم دفع رسوم إصدار بطاقة شخصية' : 'تم دفع رسوم الخدمة بنجاح';
             $body = $isIdentity
                 ? "تم دفع رسوم الخدمة بنجاح عبر {$walletName} (مرجع العملية: {$payment->transaction_reference}). يرجى الحضور إلى مصلحة الأحوال المدنية لإجراء فحص الدم وتسجيل بصمات اليد والوجه واستلام البطاقة."
@@ -388,6 +396,12 @@ class MockPaymentGateway
 
     private function assertWalletAvailable(CitizenServiceRequest $request): void
     {
+        if ($request->service_code === 'identity-renewal' && \App\Services\Identity\IdentityJourney::applies($request)
+            && (! in_array($request->status, ['accepted', 'approved'], true)
+                || ! app(\App\Services\Operations\AppointmentBookings::class)->existingForAcceptance($request)
+                || ! $request->charge()->whereNotNull('invoice_number')->exists())) {
+            throw ValidationException::withMessages(['charge' => 'تتاح رسوم التجديد بعد مراجعة الطلب وحجز الموعد وإصدار الفاتورة.']);
+        }
         if (\App\Services\DocumentRenewal::applies($request)) {
             throw ValidationException::withMessages(['charge' => 'تسدد فاتورة التجديد في مكتب البريد التجريبي.']);
         }
