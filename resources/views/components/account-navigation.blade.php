@@ -9,7 +9,7 @@
 @endphp
 <div class="gov-nav-dropdown gov-account-dropdown" data-menu="account">
   <button type="button" class="gov-nav-link gov-dropdown-trigger" aria-expanded="false" aria-controls="gov-account-menu" title="{{ $account->name }}">
-    <x-icon name="user" /><span class="gov-account-label">{{ $adminAccount ? 'المدير' : ($employeeAccount ? 'الوكيل' : 'المواطن') }} {{ $accountLabel }}</span>
+    <x-icon name="user" /><span class="gov-account-label">{{ $adminAccount ? 'المدير' : ($employeeAccount ? 'الموظف' : 'المواطن') }} {{ $accountLabel }}</span>
     <span class="gov-caret" aria-hidden="true"><x-icon name="chevron-down" /></span>
   </button>
   <div class="gov-dropdown-content gov-account-menu" id="gov-account-menu">
