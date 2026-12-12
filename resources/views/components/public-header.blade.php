@@ -5,10 +5,10 @@
       'label' => 'بوابة الخدمات',
       'icon' => 'briefcase',
       'items' => [
-        ['الخدمات الإلكترونية الشاملة', route('e-services.index'), 'جميع القطاعات والخدمات'],
+        ['الخدمات الإلكترونية الشاملة', route('e-services.index'), 'تصفح جميع القطاعات والخدمات'],
         ['خدمات الهوية والأحوال المدنية', route('services.identity'), ''],
-        ...(\App\Services\LostCardWorkflow::enabled() ? [['فقدت بطاقتي', route('citizen.lost-cards.index'), '']] : []),
-        ['خدمات جواز السفر', route('services.passports'), ''],
+        ...(\App\Services\LostCardWorkflow::enabled() ? [['بلاغ فقدان البطاقة الشخصية', route('citizen.lost-cards.index'), '']] : []),
+        ['خدمات جوازات السفر', route('services.passports'), ''],
         ['خدمات المرور والمركبات', route('services.driving-licenses'), ''],
       ],
     ],
