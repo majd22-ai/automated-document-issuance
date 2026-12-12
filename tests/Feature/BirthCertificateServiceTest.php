@@ -116,8 +116,10 @@ class BirthCertificateServiceTest extends TestCase
             ->assertSessionHasErrors(['data.child_gender', 'data.birth_date', 'data.father_name', 'data.mother_name']);
         $invalid = $this->payload();
         $invalid['birth_date'] = now()->addDay()->toDateString();
+        $invalid['child_name'] = 'BIRTH-FIELD-PRESERVATION-TEST';
         $this->post('/citizen/services/'.$service->id.'/preview', ['data' => $invalid])
-            ->assertSessionHasErrors('data.birth_date');
+            ->assertSessionHasErrors('data.birth_date')
+            ->assertSessionHasInput('data.child_name', 'BIRTH-FIELD-PRESERVATION-TEST');
     }
 
     public function test_legacy_plain_json_request_data_remains_readable(): void

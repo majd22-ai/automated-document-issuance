@@ -74,7 +74,8 @@ class AppointmentBookings
         $booking = (new CitizenAppointment)->forceFill(['user_id' => $owner->id, 'government_service_id' => $service->id, 'citizen_service_request_id' => $request->id, 'appointment_slot_id' => $slot->id, 'status' => 'booked', 'active_request_key' => $request->id, 'recorded_by' => $actor->id]);
         $booking->save();
         if (\App\Services\Identity\IdentityJourney::applies($request) && app(\App\Services\Identity\IdentityJourney::class)->paid($request)) {
-            app(\App\Services\Identity\IdentityJourney::class)->notify($owner, $request, 'appointment:'.$booking->id, 'موعد حضور لإصدار الهوية',
+            app(\App\Services\Identity\IdentityJourney::class)->notify($owner, $request, 'appointment:'.$booking->id,
+                $request->service_code === 'identity-renewal' ? 'موعد استلام البطاقة المجددة' : 'موعد حضور لإصدار الهوية',
                 'موعدك '.$slot->starts_at->setTimezone(config('operations.timezone'))->format('Y-m-d H:i').' في '.$slot->center.'. أحضر أصول الوثائق.'
                 .($request->service_code === 'identity-first-issue' ? ' تُستكمل محاكاة فحص الدم والتصوير والبصمة في المركز.' : ' أحضر أصل البطاقة السابقة.'));
         }

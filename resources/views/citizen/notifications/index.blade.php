@@ -10,7 +10,11 @@
     {{-- فتح التفاصيل يفتح مباشرة النافذة المنبثقة المدمجة الشاملة --}}
     <button type="button" class="btn btn-primary" data-open-payment-modal="{{ $notification->request_id }}">فتح التفاصيل</button>
 @elseif($notification->request_id || $notification->document_id || isset($notification->data['identity_form_id']) || in_array($notification->data['kind']??'', ['account_status','employee_account','employee_permission','attachment_update'], true))
-    <form method="POST" action="{{ route('citizen.notifications.open',$notification->id) }}" style="display:inline">@csrf<button class="btn btn-primary">فتح التفاصيل</button></form>
+    <form method="POST" action="{{ route('citizen.notifications.open',$notification->id) }}" style="display:inline">@csrf<button class="btn btn-primary">{{ match ($notification->data['kind'] ?? null) {
+        'renewal_invoice' => 'استكمال الدفع',
+        'renewal_paid' => 'تفاصيل',
+        default => 'فتح التفاصيل',
+    } }}</button></form>
 @endif
 @if(!$notification->read_at)<form method="POST" action="{{ route('citizen.notifications.read',$notification->id) }}" style="display:inline">@csrf<button class="btn btn-outline">تعليم كمقروء</button></form>@endif
 </div>
@@ -34,16 +38,27 @@
     </script>
 @endif
 @if($visitApplication)
-    <dialog id="identity-visit-details" aria-labelledby="identity-visit-title"
+    @php($identityRenewal = $visitApplication->service_code === 'identity-renewal')
+    <dialog id="identity-visit-details" aria-labelledby="identity-visit-title" data-open-on-load data-dialog-query="visit"
             style="width:min(38rem,calc(100vw - 2rem));max-height:calc(100dvh - 2rem);padding:1.5rem;border:1px solid #b5cbd2;border-radius:.65rem">
-        <h2 id="identity-visit-title">{{ \App\Services\DocumentRenewal::applies($visitApplication) ? 'موعد استلام الوثيقة المجددة' : 'موعد الحضور لاستكمال إصدار البطاقة' }}</h2>
+        <h2 id="identity-visit-title">{{ $identityRenewal || \App\Services\DocumentRenewal::applies($visitApplication) ? 'موعد استلام الوثيقة المجددة' : 'موعد الحضور لاستكمال إصدار البطاقة' }}</h2>
         <p>مرجع الطلب <bdi>{{ $visitApplication->reference }}</bdi></p>
+        @if($identityRenewal)
+            <dl>
+                <dt>نوع الوثيقة</dt><dd>البطاقة الشخصية</dd>
+                <dt>حالة الطلب</dt><dd>{{ $visitApplication->statusLabel() }}</dd>
+                <dt>حالة الدفع</dt><dd>السداد مؤكد</dd>
+            </dl>
+        @endif
         @if($visit)
             <dl>
-                <dt>تاريخ ووقت الحضور</dt><dd><bdi>{{ $visit->starts_at->setTimezone(config('operations.timezone'))->format('Y-m-d H:i') }}</bdi></dd>
-                <dt>مركز الحضور</dt><dd>{{ $visit->center }}</dd>
+                <dt>{{ $identityRenewal ? 'تاريخ ووقت الاستلام' : 'تاريخ ووقت الحضور' }}</dt><dd><bdi>{{ $visit->starts_at->setTimezone(config('operations.timezone'))->format('Y-m-d H:i') }}</bdi></dd>
+                <dt>{{ $identityRenewal ? 'مركز الاستلام والموقع المسجل' : 'مركز الحضور' }}</dt><dd>{{ $visit->center }}</dd>
             </dl>
-            @if(\App\Services\DocumentRenewal::applies($visitApplication))
+            @if($identityRenewal)
+            <p>خصّص هذا الموعد لاستلام البطاقة. تابع إشعار جاهزيتها وأحضر البطاقة السابقة ومرجع الطلب عند الاستلام.</p>
+            <a class="btn btn-primary" href="{{ route('citizen.identity-renewal.pickup-form', $visitApplication->identityCardForm) }}">استلام النموذج الإلكتروني</a>
+            @elseif(\App\Services\DocumentRenewal::applies($visitApplication))
             <p>احضر شخصيًا في الموعد المحدد وأحضر الوثيقة السابقة ومرجع الطلب. تابع إشعار جاهزية الوثيقة.</p>
             @else
             <ol>
@@ -58,15 +73,6 @@
         @endif
         <a class="btn btn-outline" href="{{ route('citizen.notifications.index') }}" autofocus>إغلاق</a>
     </dialog>
-    <script>
-        const identityVisit = document.getElementById('identity-visit-details');
-        identityVisit.showModal();
-        identityVisit.addEventListener('close', () => {
-            const url = new URL(location.href);
-            url.searchParams.delete('visit');
-            history.replaceState(history.state, '', url);
-        });
-    </script>
 @endif
 @if(!empty($passportVisit))
     <dialog id="passport-visit-details" aria-labelledby="passport-visit-title"

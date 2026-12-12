@@ -334,6 +334,12 @@ class MockPaymentGateway
                 return ['status' => self::STATUS_SUCCESS, 'message' => 'تم سداد رسوم بدل الفاقد.', 'payment' => $payment];
             }
 
+            if ($request->service_code === 'identity-renewal' && \App\Services\Identity\IdentityJourney::applies($request)) {
+                app(\App\Services\Identity\IdentityRenewals::class)->notifyPaid($request);
+
+                return ['status' => self::STATUS_SUCCESS, 'message' => 'تم تأكيد سداد رسوم التجديد.', 'payment' => $payment];
+            }
+
             $appointment = $request->appointments()->whereIn('status', ['booked', 'confirmed'])->with('slot')->latest('id')->first();
             if (!$appointment) {
                 $start = now()->addDays(3)->setTime(9, 30, 0);

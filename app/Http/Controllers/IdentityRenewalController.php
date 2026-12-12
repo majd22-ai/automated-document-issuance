@@ -6,10 +6,15 @@ use App\Http\Requests\SaveIdentityCardForm;
 use App\Models\IdentityCardForm;
 use App\Models\User;
 use App\Services\Attachments\ManageAttachments;
+use App\Services\Identity\IdentityJourney;
 use App\Services\Identity\IdentityRenewals;
 use App\Services\IdentityCardForms;
+use Endroid\QrCode\Builder\Builder;
+use Endroid\QrCode\Writer\SvgWriter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 
 class IdentityRenewalController extends Controller
@@ -34,6 +39,33 @@ class IdentityRenewalController extends Controller
         $reviewToken = (string) Str::uuid();
         $request->session()->put('identity_card_reviews.'.$reviewToken, ['fingerprint' => $forms->reviewFingerprint($request->user(), $form), 'expires_at' => now()->addMinutes(30)->timestamp]);
         return response()->view('citizen.identity-card.renewal', compact('form', 'previous', 'copy', 'back', 'requiresBack', 'reviewToken'))->header('Cache-Control', 'no-store, private');
+    }
+
+    public function pickupForm(Request $request, IdentityCardForm $form, IdentityJourney $journey)
+    {
+        $this->owner($request, $form);
+        abort_unless(! $request->query->has('signature') || $request->hasValidSignature(), 403);
+        $application = $form->application;
+        abort_unless($application && IdentityJourney::applies($application)
+            && in_array($application->status, ['accepted', 'approved', 'processing', 'completed'], true)
+            && $journey->paid($application), 404);
+        Gate::authorize('track', $application);
+        $visit = $application->appointments()->whereIn('status', ['booked', 'confirmed', 'completed'])
+            ->where('user_id', $application->user_id)->where('government_service_id', $application->government_service_id)
+            ->with('slot')->latest('id')->first()?->slot;
+        abort_unless($visit && $visit->government_service_id === $application->government_service_id, 404);
+
+        $url = URL::signedRoute('citizen.identity-renewal.pickup-form', ['form' => $form]);
+        $qrCode = Builder::create()->writer(new SvgWriter)->data($url)->size(126)->margin(2)->build()->getDataUri();
+        $logo = 'data:image/png;base64,'.base64_encode(file_get_contents(public_path('assets/images/logos/unified-issuance-logo.png')));
+        $pdf = app('dompdf.wrapper')->loadView('citizen.identity-card.renewal-pickup-pdf', compact('form', 'application', 'visit', 'qrCode', 'logo'))
+            ->setPaper('a4', 'portrait')->setOptions(['isRemoteEnabled' => false]);
+
+        return response($pdf->output(), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="renewal-pickup-'.$application->reference.'.pdf"',
+            'Cache-Control' => 'no-store, private',
+        ]);
     }
 
     public function save(Request $request, IdentityCardForm $form, IdentityRenewals $renewals, IdentityCardForms $forms, ManageAttachments $attachments)

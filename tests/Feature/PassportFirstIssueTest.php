@@ -121,10 +121,36 @@ class PassportFirstIssueTest extends TestCase
         $citizen = User::factory()->create(['role' => 'citizen', 'mock_person_id' => $guardian]);
         $identity = ['passport_holder_type' => 'minor', 'national_id' => '99182345679', 'guardian_relationship' => 'father',
             'minor_birth_record_number' => 'PASSPORT-BIRTH'];
+        $page = $this->actingAs($citizen)->get(route('citizen.passport.create'))->assertOk()
+            ->assertSee('lang="ar" dir="rtl"', false)
+            ->assertSee('href="#main-content"', false)
+            ->assertSee('id="main-content" tabindex="-1"', false);
+        $dom = new \DOMDocument;
+        @$dom->loadHTML('<?xml encoding="UTF-8">'.$page->getContent());
+        $xpath = new \DOMXPath($dom);
+        $ids = [];
+        foreach ($xpath->query('//*[@id]') as $element) {
+            $id = $element->getAttribute('id');
+            $this->assertArrayNotHasKey($id, $ids, 'Duplicate passport page ID: '.$id);
+            $ids[$id] = true;
+        }
+        foreach (['guardian-relationship', 'guardian-phone', 'minor-national-id', 'minor-birth-record-number',
+            'minor-name', 'minor-birth-date', 'minor-birth-place', 'minor-birth-cert-number',
+            'minor-birth-cert-issued-at', 'minor-birth-cert-issuer'] as $suffix) {
+            $id = 'passport-'.$suffix;
+            $this->assertSame(1, $xpath->query('//*[@id="passport-minor"]//label[@for="'.$id.'"]')->length);
+            $this->assertSame(1, $xpath->query('//*[@id="passport-minor"]//*[self::input or self::select][@id="'.$id.'"]')->length);
+        }
         $this->actingAs($citizen)->postJson(route('citizen.passport.lookup'), $identity)->assertOk()
             ->assertJsonPath('holder.id', $minor)->assertJsonPath('guardian.id', $guardian);
         $data = $identity + ['office_id' => $office->id, 'governorate_id' => $office->governorate_id,
             'declaration' => true, 'occupation' => 'طالب', 'current_address' => 'إب', 'phone' => '771234567', 'issuance_reason' => 'visit'];
+        $invalid = [...$data, 'guardian_relationship' => ''];
+        $this->from(route('citizen.passport.create'))->post(route('citizen.passport.submit'), $invalid)
+            ->assertRedirect(route('citizen.passport.create'))->assertSessionHasErrors('guardian_relationship');
+        $this->get(route('citizen.passport.create'))->assertOk()
+            ->assertSee('data-form-errors=', false)
+            ->assertSee('value="PASSPORT-BIRTH"', false);
         $documents = fn () => collect(['personal_photo', 'birth_certificate', 'guardian_id_front', 'guardian_id_back'])
             ->mapWithKeys(fn ($key) => [$key => UploadedFile::fake()->image($key.'.png')])->all();
         $this->post(route('citizen.passport.submit'), $data + ['files' => $documents()])->assertSessionHasNoErrors();

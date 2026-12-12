@@ -50,14 +50,32 @@ class InitialIdentityReview
             } catch (ValidationException) {
             }
             $evidence = [$form->data, $previous?->getAttributes(), $copy?->getAttributes(), $ready];
+            $application = $form->application;
+            $acceptance = in_array($application?->status, ['accepted', 'approved', 'processing', 'completed'], true)
+                ? $application->reviewDecisions()->where('action', 'accept')->latest('id')->first()
+                : null;
+            $legacyAcceptance = $acceptance && empty($acceptance->details['renewal_review_confirmed']);
             if ($renewals->requiresCardBack($form)) {
                 $evidence[] = $back?->getAttributes();
             }
-            $tasks['previous_card'] = $this->task('البطاقة السابقة', (bool) $ready,
-                'راجع مرفقات البطاقة السابقة مقابل الرقم وتواريخ السجل المرتبط بالمواطن. اختلاف بيانات الهوية يحتاج إجراء تصحيح مستقل؛ ويجب مطابقة الأصل عند الحضور.',
+            $tasks['previous_card'] = $this->task('اكتمال وجودة صور البطاقة', (bool) $ready,
+                'تحقق من وضوح وجهي البطاقة واكتمالهما وإمكانية قراءة المعلومات الظاهرة فيهما.',
                 $evidence, []);
             $tasks['previous_card']['source_id'] = $previous?->id;
             if (! $ready) $tasks['previous_card']['issues'][] = 'يلزم سجل بطاقة سابقة صالح للتجديد ومرفقات سليمة للبطاقة نفسها.';
+            if ($renewals->requiresCardBack($form) && ! $legacyAcceptance) {
+                $validReference = $copy && $copy->intact() && in_array($copy->mime_type, ['image/png', 'image/jpeg'], true);
+                $tasks['photo'] = $this->task('مطابقة الصورة الشخصية', (bool) ($validPhoto && $validReference),
+                    'قارن الصورة الشخصية الحديثة بصورة الوجه الظاهرة في البطاقة الأمامية وسجّل نتيجة المقارنة.',
+                    [$photo?->getAttributes(), $copy?->getAttributes(), $validPhoto, $validReference], []);
+                if (! $tasks['photo']['ready']) {
+                    $tasks['photo']['issues'][] = 'يلزم توفر صورة شخصية حديثة سليمة وصورة أمامية سليمة للبطاقة لإجراء المقارنة.';
+                }
+            } else {
+                $tasks['photo']['label'] = 'مراجعة الصورة الشخصية';
+                $tasks['photo']['message'] = 'راجع جودة الصورة الحديثة، وقارنها بصورة الوجه إذا كانت ظاهرة في مرفق البطاقة لهذا الطلب السابق.';
+            }
+            $tasks = array_reverse($tasks, true);
         } else {
         foreach ([1, 2] as $position) {
             $witness = $form->witnesses->firstWhere('position', $position);

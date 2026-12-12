@@ -40,11 +40,16 @@
     @if($submitted)
       <div class="identity-panel">
         <h2>تم تقديم طلب التجديد</h2>
-        <p>الحالة: {{ $form->application?->statusLabel() ?? $form->statusLabel() }}</p>
+        <p>الحالة: {{ $form->application?->detailedStatus()['label'] ?? $form->statusLabel() }}</p>
         <a class="btn btn-primary" href="{{ route('citizen.applications.show', $form->citizen_service_request_id) }}">متابعة الطلب</a>
+        @if($form->application && in_array($form->application->status, ['accepted', 'approved', 'processing', 'completed'], true)
+            && app(\App\Services\Identity\IdentityJourney::class)->paid($form->application)
+            && $form->application->appointments()->whereIn('status', ['booked', 'confirmed', 'completed'])->exists())
+          <a class="btn btn-outline" href="{{ route('citizen.identity-renewal.pickup-form', $form) }}">استلام النموذج الإلكتروني</a>
+        @endif
       </div>
     @elseif(!$previous)
-      <form class="identity-panel" action="{{ route('citizen.identity-renewal.save', $form) }}" method="post">
+      <form data-field-errors class="identity-panel" action="{{ route('citizen.identity-renewal.save', $form) }}" method="post">
         @csrf
         <input type="hidden" name="version" value="{{ $form->version }}">
         <input type="hidden" name="action" value="lookup">
@@ -69,7 +74,7 @@
           @endif
         @endforeach
       </div>
-      <form class="identity-panel" action="{{ route('citizen.identity-renewal.save', $form) }}" method="post" enctype="multipart/form-data">
+      <form data-field-errors class="identity-panel" action="{{ route('citizen.identity-renewal.save', $form) }}" method="post" enctype="multipart/form-data">
         @csrf
         <input type="hidden" name="version" value="{{ $form->version }}">
         <input type="hidden" name="action" value="save">
@@ -97,7 +102,7 @@
         <button class="btn btn-primary" type="submit">حفظ المرفقات</button>
       </form>
       @if($ready)
-        <form class="identity-panel" action="{{ route('citizen.identity-card.submit', $form) }}" method="post">
+        <form data-field-errors class="identity-panel" action="{{ route('citizen.identity-card.submit', $form) }}" method="post">
           @csrf
           <input type="hidden" name="version" value="{{ $form->version }}">
           <input type="hidden" name="review_token" value="{{ $reviewToken }}">
@@ -106,7 +111,7 @@
           <ul>
             <li>يُقدَّم طلب التجديد باستخدام الرقم الوطني لصاحب البطاقة ومن حسابه.</li>
             <li>تُرفق صور واضحة لوجهي البطاقة المنتهية وصورة شخصية جديدة.</li>
-            <li>يخضع الطلب للتحقق والمراجعة. تابع الإشعارات لمعرفة إجراءات السداد والموعد والاستلام.</li>
+            <li>تتم مراجعة طلبك وسداد الرسوم عن بُعد. يخصص موعد المركز لاستلام البطاقة بعد تجهيزها.</li>
           </ul>
           <label><input type="checkbox" name="declaration" value="1" required> أوافق على الشروط وأقر بصحة البيانات والمرفقات.</label>
           <div class="identity-actions"><button class="btn btn-primary" type="submit">تقديم طلب التجديد</button></div>

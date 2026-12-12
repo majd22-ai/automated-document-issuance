@@ -32,6 +32,55 @@
     object-fit: contain;
     margin-block-end: .5rem;
 }
+.renewal-card-previews {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+    display: grid;
+    gap: 1rem;
+}
+.renewal-card-preview {
+    min-width: 0;
+    margin: 0;
+    padding: .75rem;
+    border: 1px solid var(--border-light, #c9d9df);
+    border-radius: .65rem;
+}
+.renewal-card-preview figcaption {
+    margin-block-end: .5rem;
+    font-weight: 700;
+}
+.renewal-card-preview .review-image-thumbnail {
+    width: 100%;
+    max-width: none;
+    height: clamp(11rem, 29vw, 19rem);
+    max-height: none;
+    object-fit: contain;
+    background: var(--primary-cyan-light, #f3f7f9);
+    border-radius: .4rem;
+}
+.renewal-photo-comparison {
+    max-width: 58rem;
+    margin: 1rem auto 1.25rem;
+}
+.renewal-photo-comparison .renewal-card-preview {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: .65rem;
+}
+.renewal-photo-comparison figcaption,
+.renewal-photo-comparison .review-image-thumbnail {
+    margin: 0;
+}
+.renewal-photo-comparison .renewal-card-preview > .btn {
+    margin-block-start: auto;
+    padding: .45rem .85rem;
+    font-size: .9rem;
+}
+#renewal-pickup-booking,
+#identity-task-previous_card,
+#identity-task-photo {
+    scroll-margin-top: 8rem;
+}
 .review-photo-identity { margin-block: .75rem; }
 .review-photo-identity dt { font-weight: 700; }
 .review-photo-identity dd { margin-inline-start: 0; margin-block-end: .35rem; }

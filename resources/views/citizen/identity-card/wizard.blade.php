@@ -58,7 +58,7 @@
         @include('components.identity-card-attestation', ['identityForm' => $form])
         <div class="identity-actions"><a class="btn btn-outline" href="{{ route('citizen.identity-card.show', ['form' => $form, 'step' => 5]) }}">السابق: الشاهدان</a></div>
     @else
-        <form method="POST" action="{{ $step === 7 ? route('citizen.identity-card.submit', $form) : route('citizen.identity-card.save', $form) }}" enctype="multipart/form-data" novalidate>
+        <form data-field-errors method="POST" action="{{ $step === 7 ? route('citizen.identity-card.submit', $form) : route('citizen.identity-card.save', $form) }}" enctype="multipart/form-data" novalidate>
             @csrf<input type="hidden" name="step" value="{{ $step }}"><input type="hidden" name="version" value="{{ $form->version }}">
             @if($step <= 3)
                 <p>الحقول المشار إليها بـ * مطلوبة للانتقال إلى الخطوة التالية. يمكنك حفظ مسودة غير مكتملة.</p>
@@ -69,7 +69,7 @@
                         <label for="field-neighborhood">الحي / الحارة *</label>
                         <input id="field-neighborhood" name="data[neighborhood]"
                                value="{{ old('data.neighborhood', data_get($form->data, 'neighborhood')) }}" maxlength="200" required>
-                        @error('data.neighborhood')<p class="identity-field-error">{{ $message }}</p>@enderror
+                        @error('data.neighborhood')<p class="identity-field-error" data-inline-error="data.neighborhood">{{ $message }}</p>@enderror
                     </div>
                 @endif
                 @foreach($fields[$step] as $key => $field)
@@ -140,17 +140,17 @@
                         @if($key === 'issued_at')
                             <div class="witness-date-selects" data-witness-issued-date>
                                 <label for="witness-{{ $index }}-issued_at_day">اليوم</label>
-                                <select id="witness-{{ $index }}-issued_at_day" name="witnesses[{{ $index }}][issued_at_day]" required @error($errorKey) aria-invalid="true" @enderror>
+                                <select id="witness-{{ $index }}-issued_at_day" name="witnesses[{{ $index }}][issued_at_day]" data-error-key="{{ $errorKey }}" required @error($errorKey) aria-invalid="true" @enderror>
                                     <option value="">اليوم</option>
                                     @for($day = 1; $day <= 31; $day++)<option value="{{ $day }}" @selected(old('witnesses.'.$index.'.issued_at_day', $issuedAtParts['day'] ?? '') == $day)>{{ $day }}</option>@endfor
                                 </select>
                                 <label for="witness-{{ $index }}-issued_at_month">الشهر</label>
-                                <select id="witness-{{ $index }}-issued_at_month" name="witnesses[{{ $index }}][issued_at_month]" required @error($errorKey) aria-invalid="true" @enderror>
+                                <select id="witness-{{ $index }}-issued_at_month" name="witnesses[{{ $index }}][issued_at_month]" data-error-key="{{ $errorKey }}" required @error($errorKey) aria-invalid="true" @enderror>
                                     <option value="">الشهر</option>
                                     @foreach([1=>'يناير',2=>'فبراير',3=>'مارس',4=>'أبريل',5=>'مايو',6=>'يونيو',7=>'يوليو',8=>'أغسطس',9=>'سبتمبر',10=>'أكتوبر',11=>'نوفمبر',12=>'ديسمبر'] as $month => $monthName)<option value="{{ $month }}" @selected(old('witnesses.'.$index.'.issued_at_month', $issuedAtParts['month'] ?? '') == $month)>{{ $monthName }}</option>@endforeach
                                 </select>
                                 <label for="witness-{{ $index }}-issued_at_year">السنة</label>
-                                <select id="witness-{{ $index }}-issued_at_year" name="witnesses[{{ $index }}][issued_at_year]" required @error($errorKey) aria-invalid="true" @enderror>
+                                <select id="witness-{{ $index }}-issued_at_year" name="witnesses[{{ $index }}][issued_at_year]" data-error-key="{{ $errorKey }}" required @error($errorKey) aria-invalid="true" @enderror>
                                     <option value="">السنة</option>
                                     @for($year = (int) now()->format('Y'); $year >= 1900; $year--)<option value="{{ $year }}" @selected(old('witnesses.'.$index.'.issued_at_year', $issuedAtParts['year'] ?? '') == $year)>{{ $year }}</option>@endfor
                                 </select>
@@ -163,7 +163,7 @@
                             <button class="btn btn-outline" type="button" data-witness-lookup-button>بحث وتعبئة من سجلات المحاكاة</button>
                             <p class="identity-notice" data-witness-lookup-status role="status" aria-live="polite">هذه بيانات تجريبية وليست سجلًا حكوميًا.</p>
                         @endif
-                        @error($errorKey)<p class="identity-field-error" id="witness-error-{{ $index }}-{{ $key }}">{{ $message }}</p>@enderror</div>
+                        @error($errorKey)<p class="identity-field-error" id="witness-error-{{ $index }}-{{ $key }}" data-inline-error="{{ $errorKey }}">{{ $message }}</p>@enderror</div>
                     <?php endforeach; ?>
                     </div>
                     <div class="identity-field" data-witness-selfie>

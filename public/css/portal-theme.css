@@ -543,3 +543,20 @@ button.gov-logout-button:focus-visible {
   margin-top: 1rem;
   margin-bottom: 0;
 }
+.gov-skip-link {
+  position: fixed;
+  z-index: 2000;
+  inset-block-start: .75rem;
+  inset-inline-start: .75rem;
+  padding: .65rem 1rem;
+  background: #fff;
+  color: var(--primary-cyan-hover);
+  border-radius: .25rem;
+}
+.gov-skip-link:not(:focus) { clip-path: inset(50%); }
+.gov-skip-link:focus { outline: 3px solid var(--primary-gold); outline-offset: 2px; }
+.server-field-error { display: block; margin-block-start: .25rem; color: var(--danger, #a61b1b); }
+#main-content :is(input, select, textarea)[aria-invalid="true"]:focus-visible {
+  outline: 2px solid var(--primary-cyan-hover);
+  outline-offset: 2px;
+}

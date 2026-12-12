@@ -15,24 +15,28 @@
   <div class="auth-logo">
     <img class="auth-platform-logo" src="{{ asset('assets/images/logos/unified-issuance-logo.webp') }}" alt="شعار مركز الإصدار الآلي الموحد">
     <h2>{{ $stage === 3 ? 'إنشاء كلمة مرور جديدة' : 'استعادة كلمة المرور' }}</h2>
-    <p>{{ $stage === 1 ? 'أدخل البريد الإلكتروني المسجّل في حسابك.' : ($stage === 2 ? 'أدخل رمز الاستعادة بعد نسخه من النافذة المحلية.' : 'اختر كلمة مرور جديدة وأكدها لإكمال الاستعادة.') }}</p>
+    @if($localRecovery)
+      <p>{{ $stage === 1 ? 'أدخل البريد الإلكتروني المسجّل في حسابك.' : ($stage === 2 ? 'أدخل رمز الاستعادة بعد نسخه من النافذة المحلية.' : 'اختر كلمة مرور جديدة وأكدها لإكمال الاستعادة.') }}</p>
+    @endif
   </div>
-  @if(session('status'))<div class="alert alert-success" role="status">{{ session('status') }}</div>@endif
+  @if(session('status'))<div class="alert {{ $localRecovery ? 'alert-success' : 'alert-warning' }}" role="status">{{ session('status') }}</div>@endif
   @if($errors->any())<div class="alert alert-danger" role="alert">{{ $errors->first() }}</div>@endif
-  @if($stage === 1)
-  <form method="POST" action="{{ route('password.email') }}" class="auth-form">@csrf
-    <div class="form-group"><label class="form-label" for="email">البريد الإلكتروني</label><input type="email" id="email" name="email" class="form-control" value="{{ old('email') }}" autocomplete="email" required autofocus></div>
-    <button type="submit" class="btn btn-primary btn-block btn-lg">{{ $localRecovery ? 'طلب رمز الاستعادة المحلي' : 'إرسال رابط الاستعادة' }}</button>
+  @if(!$localRecovery)
+    @unless(session('status'))<p>استعادة كلمة المرور عبر هذه الصفحة غير متاحة حاليًا.</p>@endunless
+  @elseif($stage === 1)
+  <form data-field-errors method="POST" action="{{ route('password.email') }}" class="auth-form">@csrf
+    <div class="form-group"><label class="form-label" for="email">البريد الإلكتروني</label><input type="email" id="email" name="email" class="form-control" value="{{ old('email') }}" autocomplete="email" required></div>
+    <button type="submit" class="btn btn-primary btn-block btn-lg">طلب رمز الاستعادة المحلي</button>
   </form>
   @elseif($stage === 2)
   <p class="recovery-email" dir="ltr">{{ $recoveryEmail }}</p>
-  <form method="POST" action="{{ route('password.local.verify') }}" class="auth-form">@csrf
+  <form data-field-errors method="POST" action="{{ route('password.local.verify') }}" class="auth-form">@csrf
     <div class="form-group"><label class="form-label" for="recovery-code">رمز الاستعادة</label><input type="text" id="recovery-code" name="code" class="form-control" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" minlength="6" maxlength="6" dir="ltr" required></div>
     <p>الرمز صالح لعشر دقائق، وبحد أقصى خمس محاولات.</p>
     <button type="submit" class="btn btn-primary btn-block">التحقق والمتابعة</button>
   </form>
   @else
-  <form method="POST" action="{{ route('password.local.complete') }}" class="auth-form">@csrf
+  <form data-field-errors method="POST" action="{{ route('password.local.complete') }}" class="auth-form">@csrf
     <div class="form-group"><label class="form-label" for="new-password">كلمة المرور الجديدة</label><input type="password" id="new-password" name="password" class="form-control" autocomplete="new-password" minlength="8" maxlength="255" required></div>
     <div class="form-group"><label class="form-label" for="new-password-confirmation">تأكيد كلمة المرور الجديدة</label><input type="password" id="new-password-confirmation" name="password_confirmation" class="form-control" autocomplete="new-password" minlength="8" maxlength="255" required></div>
     <p>ثماني خانات على الأقل، تتضمن حروفًا وأرقامًا ورمزًا.</p>

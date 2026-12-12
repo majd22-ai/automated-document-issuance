@@ -62,6 +62,7 @@
 </head>
 
 <body class="{{ request()->routeIs('home') ? 'gov-home-page' : 'gov-inner-page' }}">
+  <a class="gov-skip-link" href="#main-content">تجاوز إلى المحتوى الرئيسي</a>
   @php
     $bannerRoute = request()->routeIs('register.*') ? 'register' : request()->route()?->getName();
     $preservePageBanner = request()->routeIs('home', 'services.identity.*', 'services.passports.*', 'services.driving-licenses.*', 'services.civil-registry.*', 'services.catalog.show');
@@ -123,7 +124,7 @@
   @endif
   @include('components.public-header')
 
-  <main id="main-content"
+  <main id="main-content" tabindex="-1"
         class="{{ request()->routeIs('login', 'register', 'register.*', 'password.*') ? 'auth-page-wrapper' : '' }}">
     @if($operationsWorkspace)
     <div class="ops-shell">
@@ -145,6 +146,10 @@
   @include('components.public-footer')
 
   @stack('scripts')
+  @if(isset($errors) && $errors->any())
+    <script src="{{ asset('js/form-errors.js') }}?v={{ filemtime(public_path('js/form-errors.js')) }}"
+            data-form-errors="{{ json_encode($errors->messages(), JSON_INVALID_UTF8_SUBSTITUTE) }}" defer></script>
+  @endif
   @if($operationsWorkspace)
     <script src="{{ asset('js/portrait-copy.js') }}?v={{ filemtime(public_path('js/portrait-copy.js')) }}" defer></script>
   @endif

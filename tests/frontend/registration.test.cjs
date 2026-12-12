@@ -14,7 +14,7 @@ test('password validation requires letters numbers symbols and at least eight ch
   assert.ok(validPassword('Strong123!'));
   for (const value of ['abcdefgh', '12345678!', 'Abc12!', 'Strong123', 'Strong   123']) assert.equal(validPassword(value), false);
 });
-function screen(captchaValid = false) {
+function screen(captchaValid = false, returnedField = null) {
   const nodes = new Map();
   function element(id) {
     if (!nodes.has(id)) nodes.set(id, { value: '', textContent: '', disabled: false, required: false, events: {}, validity: '',
@@ -25,10 +25,23 @@ function screen(captchaValid = false) {
     });
     return nodes.get(id);
   }
-  const context = { fetch: async () => ({ ok: true, json: async () => ({ valid: captchaValid }) }), document: { getElementById: element, querySelector: () => null, querySelectorAll: () => [] }, window: { addEventListener() {}, setInterval() {} } };
+  const pageEvents = {};
+  const panel = { dataset: { registrationStep: '1' }, setAttribute() {},
+    querySelectorAll: () => returnedField ? [element(returnedField)] : [] };
+  const context = { fetch: async () => ({ ok: true, json: async () => ({ valid: captchaValid }) }), document: {
+    getElementById: element, querySelector: () => null,
+    querySelectorAll: selector => returnedField && selector === '[data-registration-step]' ? [panel] : [],
+  }, window: { addEventListener(event, fn) { pageEvents[event] = fn; }, setInterval() {} } };
+  if (returnedField) {
+    const field = element(returnedField);
+    const clientError = { textContent: '' };
+    field.closest = () => ({ querySelector: () => clientError });
+    field.setAttribute = (name, value) => { field[name] = value; };
+  }
   element('resend-code').dataset = { resendAt: '0' };
   element('identity_path').value = 'has_identity';
   vm.runInNewContext(fs.readFileSync('public/js/registration.js', 'utf8'), context);
+  element('page').events = pageEvents;
   return element;
 }
 test('no-identity dialog keeps only main phone and never invents an ID', () => {
@@ -44,6 +57,16 @@ test('no-identity dialog keeps only main phone and never invents an ID', () => {
   assert.equal(node('national_id').name, 'birth_certificate_number');
   assert.equal(node('identity_path').value, 'no_identity');
   assert.equal(node('identity-dialog').open, false);
+});
+
+test('page restoration keeps a server-rejected field invalid despite valid browser syntax', () => {
+  const node = screen(false, 'email');
+  const email = node('email');
+  email.value = 'unavailable@example.test';
+  email.dataset.serverInvalid = 'true';
+  email.setAttribute('aria-invalid', 'true');
+  node('page').events.pageshow();
+  assert.equal(email['aria-invalid'], 'true');
 });
 test('changing main phone uses single field and mismatched password shows Arabic error', () => {
   const node = screen();

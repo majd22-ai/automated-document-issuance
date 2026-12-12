@@ -33,6 +33,11 @@ class ServiceEligibility
     public function evaluate(User $citizen, GovernmentService $service, ?CitizenServiceRequest $request = null, ?ServiceRequestStatus $target = null, bool $firstIssueIntake = false, bool $identityRenewalIntake = false): EligibilityResult
     {
         $renewal = DocumentRenewal::applies($service);
+        $linkedIdentityRenewal = $service->code === 'identity-renewal'
+            && ($identityRenewalIntake || $request?->identityCardForm?->isRenewal())
+            && app()->environment(['local', 'testing'])
+            && \App\Services\Registration\MockCivilSystems::enabled()
+            && DocumentRenewal::matchesRegistry($citizen);
         $deferManualAssessment = $firstIssueIntake || ($identityRenewalIntake && $service->code === 'identity-renewal'
             && $request === null && $target === null && $citizen->mock_person_id
             && app()->environment(['local', 'testing']) && \App\Services\Registration\MockCivilSystems::enabled()
@@ -86,8 +91,10 @@ class ServiceEligibility
         $current = $assessment && $assessment->rules_version === $service->rules_version
             && filled($assessment->verification_reference) && $assessment->reviewed_by && $assessment->reviewed_at && $assessment->reviewed_at->lte(now());
         foreach (['identity' => ['identity_verified', 'توثيق ارتباط الهوية بالحساب'], 'conditions' => ['conditions_met', 'استيفاء الشروط المسجلة']] as $code => [$field, $label]) {
-            $met = $renewal ? DocumentRenewal::matchesRegistry($citizen) : $current && $assessment->{$field};
-            $report->add(new RequirementResult($code, $label, $met ? State::Met : State::NeedsReview, $met ? $label.' موثق وفق التقييم المسجل.' : 'يلزم تقييم موثّق أو تحديث تقييم '.$label.' لدى الجهة المختصة.', mandatory: ! $deferManualAssessment));
+            $met = $linkedIdentityRenewal || ($renewal ? DocumentRenewal::matchesRegistry($citizen) : $current && $assessment->{$field});
+            $message = $linkedIdentityRenewal ? $label.' مستوفى وفق القيد المرتبط وقواعد الطلب.'
+                : ($met ? $label.' موثق وفق التقييم المسجل.' : 'يلزم تقييم موثّق أو تحديث تقييم '.$label.' لدى الجهة المختصة.');
+            $report->add(new RequirementResult($code, $label, $met ? State::Met : State::NeedsReview, $message, mandatory: ! $deferManualAssessment));
         }
         if ($service->minimum_age !== null) {
             $met = $current && $assessment->age_requirement_met;
@@ -114,6 +121,14 @@ class ServiceEligibility
         }
         if ($service->operation === 'renewal') {
             $selected = null;
+            $identityRenewal = $request?->identityCardForm?->isRenewal();
+            if ($identityRenewal) {
+                $renewals = app(\App\Services\Identity\IdentityRenewals::class);
+                foreach ($renewals->registryChecks($request->identityCardForm) as $registryCheck) {
+                    $report->add($registryCheck);
+                }
+                $selected = $renewals->previous($request->identityCardForm);
+            }
             if ($renewal && $request) {
                 try {
                     $selected = app(DocumentRenewal::class)->selected($citizen, $service, data_get($request->request_data, 'previous_document_id'));
@@ -133,6 +148,14 @@ class ServiceEligibility
                 $externalRules = [];
             }
             [$check, $document] = $this->priorDocuments->evaluate($citizen, $service, $selected);
+            if ($identityRenewal) {
+                $successor = $selected?->successor()->first();
+                if ($successor && $successor->citizen_service_request_id === $request->id) {
+                    $check = new RequirementResult('previous_document', 'أهلية التجديد', State::Met, 'جُددت البطاقة المختارة ضمن هذا الطلب.');
+                } elseif (! $selected || $successor) {
+                    $check = new RequirementResult('previous_document', 'أهلية التجديد', State::Unmet, 'يلزم اختيار بطاقة سابقة تخص المواطن ولم تُجدد من قبل.');
+                }
+            }
             $report->add($check);
             if ($rules['document_authenticity_required'] ?? false) {
                 $deferred = ($externalRules['document']['required'] ?? false) && ! IntegrationRequirements::due($request, $target);

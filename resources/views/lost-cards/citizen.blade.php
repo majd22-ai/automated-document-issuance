@@ -33,7 +33,7 @@
     @else
         <h2>الإبلاغ عن فقدان البطاقة</h2>
         @if($cards)
-            <form method="post" action="{{ route('citizen.lost-cards.report') }}" class="card ops-card lost-card-form" data-request-wizard data-error-fields='@json(array_keys($errors->messages()))'>
+            <form method="post" action="{{ route('citizen.lost-cards.report') }}" class="card ops-card lost-card-form" data-request-wizard>
                 @csrf
                 @include('components.request-wizard-progress', ['steps' => ['اختيار البطاقة', 'تفاصيل الفقد والإرسال']])
                 <fieldset data-request-step>

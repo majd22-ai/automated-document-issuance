@@ -241,7 +241,7 @@ Route::post('/forgot-password', function (Request $request) {
     // سلوك النموذج الأكاديمي الحالي: لا يوجد إرسال بريد فعلي.
     return back()->with(
         'status',
-        'إذا كان بريدك الإلكتروني مسجلاً، ستصلك رسالة باستعادة كلمة المرور قريباً.'
+        'استعادة كلمة المرور عبر هذه الصفحة غير متاحة حاليًا. لم تُرسل رسالة استعادة.'
     );
 })->middleware(['guest', 'throttle:6,1,password-recovery-email:'])->name('password.email');
 
@@ -333,6 +333,8 @@ Route::middleware(['auth', 'role:citizen'])
         Route::post('/lost-cards/{case}/replacement', [\App\Http\Controllers\LostCardController::class, 'submit'])->middleware('throttle:10,1')->name('lost-cards.submit');
         Route::get('/lost-cards/{case}/verify/{agency}', [\App\Http\Controllers\LostCardController::class, 'verify'])->whereIn('agency', ['police', 'newspaper'])->middleware('throttle:30,1')->name('lost-cards.verify');
         Route::get('/identity-renewal/{form}', [\App\Http\Controllers\IdentityRenewalController::class, 'show'])->name('identity-renewal.show');
+        Route::get('/identity-renewal/{form}/pickup-form.pdf', [\App\Http\Controllers\IdentityRenewalController::class, 'pickupForm'])
+            ->middleware('throttle:12,1')->name('identity-renewal.pickup-form');
         Route::post('/identity-renewal/{form}', [\App\Http\Controllers\IdentityRenewalController::class, 'save'])->middleware('throttle:30,1')->name('identity-renewal.save');
         Route::get('/identity-card', [IdentityCardFormController::class, 'index'])->name('identity-card.index');
         Route::get('/identity-card/start', [IdentityCardFormController::class, 'start'])->name('identity-card.start');

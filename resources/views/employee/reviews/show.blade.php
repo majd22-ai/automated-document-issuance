@@ -4,7 +4,13 @@
 <section class="section"><div class="container"><div class="ops-page-head"><h1>مراجعة الطلب واعتماده</h1><p class="ops-help">راجع تفاصيل الطلب والمرفقات ونتائج التحقق قبل تسجيل قرار المراجعة.</p></div>@include('operations.messages')
 <p>الموظف المسؤول: {{ $application->assignee?->name ?? 'غير مسند' }} — آخر تحديث {{ $application->updated_at?->format('Y-m-d H:i') }} — نسخة المراجعة {{ $application->review_version }}</p>
 @php($initialIdentity = \App\Services\Identity\IdentityJourney::applies($application) && in_array($application->status, ['submitted', 'under_review', 'requires_correction'], true))
+@php($initialTasks = $initialIdentity ? app(\App\Services\Identity\InitialIdentityReview::class)->tasks($application->identityCardForm) : [])
 @if($initialIdentity)
+@if($application->status === 'under_review' && $application->identityCardForm->isRenewal()
+    && auth()->user()->can('transition', [$application, \App\Enums\ServiceRequestStatus::Accepted]))
+    @php($nextTask = collect($initialTasks)->reject(fn ($task) => $task['approved'])->keys()->first())
+    <p><a class="btn btn-outline" href="#{{ $nextTask ? 'identity-task-'.$nextTask : 'renewal-pickup-booking' }}">{{ $nextTask ? 'متابعة: '.$initialTasks[$nextTask]['label'] : 'الانتقال إلى حجز موعد الاستلام' }}</a></p>
+@endif
 @include('components.initial-identity-review')
 <details><summary>نتائج النظام وبيانات الطلب — افتحها عند وجود اختلاف</summary>
 @endif
@@ -28,8 +34,14 @@
 @continue($initialIdentity && $action === 'start')
 @if($application->status===$definition[0] && auth()->user()->can('transition',[$application,$definition[1]]) && !($action==='approve' && $application->service_code === 'identity-first-issue' && \App\Services\Identity\IdentityJourney::applies($application)))
 @php($decisionTitle = $action==='accept' && \App\Services\Identity\IdentityJourney::applies($application) ? 'قبول مبدئي وإنشاء الفاتورة' : $definition[2])
+@php($renewalIntake = $action === 'accept' && $initialIdentity && $application->identityCardForm?->isRenewal())
+@php($renewalPhotosReviewed = !$renewalIntake || collect($initialTasks)->every('approved'))
+@if(!$renewalPhotosReviewed)
+<p>أكمل مراجعة صور البطاقة ومطابقة الصورة الشخصية لتحديد موعد الاستلام.</p>
+@continue
+@endif
 @if($initialIdentity && in_array($action, ['return', 'reject']))<details><summary>{{ $decisionTitle }}</summary>@endif
-<section class="card ops-card" style="padding:1.5rem;margin-block:1rem"><h2>{{ $decisionTitle }}</h2><form method="POST" action="{{ route('employee.applications.decisions',$application->id) }}">@csrf<input type="hidden" name="action" value="{{ $action }}"><input type="hidden" name="decision_token" value="{{ \Illuminate\Support\Str::uuid() }}"><input type="hidden" name="expected_version" value="{{ $application->review_version }}"><input type="hidden" name="expected_rules_version" value="{{ $application->service->rules_version }}"><input type="hidden" name="expected_fingerprint" value="{{ $fingerprint }}">
+<section class="card ops-card" @if($renewalIntake) id="renewal-pickup-booking" @endif style="padding:1.5rem;margin-block:1rem"><h2>{{ $renewalIntake ? 'حجز موعد استلام البطاقة' : $decisionTitle }}</h2><form method="POST" action="{{ route('employee.applications.decisions',$application->id) }}">@csrf<input type="hidden" name="action" value="{{ $action }}"><input type="hidden" name="decision_token" value="{{ \Illuminate\Support\Str::uuid() }}"><input type="hidden" name="expected_version" value="{{ $application->review_version }}"><input type="hidden" name="expected_rules_version" value="{{ $application->service->rules_version }}"><input type="hidden" name="expected_fingerprint" value="{{ $fingerprint }}">
 @if(($action === 'accept' && $initialIdentity && in_array($application->service_code, ['identity-first-issue', 'identity-renewal'], true)) || ($action === 'approve' && \App\Services\DocumentRenewal::applies($application)))
     @php($appointmentLabel = $application->service_code === 'identity-renewal' ? 'الاستلام' : 'الحضور')
     @php($existingVisit = app(\App\Services\Operations\AppointmentBookings::class)->existingForAcceptance($application)?->slot)
@@ -48,12 +60,15 @@
     @else
         <label for="visit-start">تاريخ ووقت {{ $appointmentLabel }}</label>
         <input id="visit-start" class="form-control" type="datetime-local" name="visit_starts_at" value="{{ old('visit_starts_at') }}" required>
-        <label for="visit-center">مركز {{ $appointmentLabel }}</label>
+        <label for="visit-center">{{ $renewalIntake ? 'اسم مركز الاستلام وعنوانه' : 'مركز '.$appointmentLabel }}</label>
         <input id="visit-center" class="form-control" name="visit_center" value="{{ old('visit_center') }}" maxlength="150" required>
         <p>مدة الموعد 30 دقيقة بتوقيت {{ config('operations.timezone') }}.</p>
     @endif
     @endif
-    <p>يظهر الموعد للمواطن بعد تأكيد السداد.</p>
+    <p>{{ $renewalIntake ? 'الموعد مخصص لاستلام البطاقة بعد تجهيزها. تظهر تفاصيله للمواطن بعد تأكيد السداد.' : 'يظهر الموعد للمواطن بعد تأكيد السداد.' }}</p>
+    @if($renewalIntake)
+        <label><input type="checkbox" name="renewal_review_confirmed" value="1" required @checked(old('renewal_review_confirmed'))> أقر بأنني راجعت الصور المرفقة وتحققت من مطابقة الصورة الشخصية، وقمت بتحديد موعد استلام البطاقة للمواطن.</label>
+    @endif
 @endif
 @if(in_array($action,['return','reject']))<label for="public-{{ $action }}" style="display:block;margin-block:1rem .4rem">السبب الذي يظهر للمواطن</label><textarea class="form-control" name="public_reason" id="public-{{ $action }}" minlength="3" maxlength="2000" required></textarea>@endif
 @if($action==='return')<p>حدد نقصًا أو أكثر. field لحقل النموذج، attachment لرمز المرفق، requirement لرمز شرط التحقق، أو other لاستكمال يدوي.</p>
@@ -70,7 +85,7 @@
 <p>حقول النموذج: {{ implode('، ',array_column($application->service_snapshot['application_fields']??[],'key')) ?: 'لا توجد' }}. المرفقات: {{ implode('، ',array_column($application->service_snapshot['verification_rules']['documents']??[],'code')) ?: 'لا توجد' }}.</p>@endif
 @if($action!=='start')<label for="internal-{{ $action }}" style="display:block;margin-block:1rem .4rem">ملاحظات داخلية للمخولين فقط</label><textarea class="form-control" name="internal_notes" id="internal-{{ $action }}" maxlength="2000"></textarea>@endif
 @if($action==='approve')<p>يعاد فحص جميع الشروط الإلزامية. لا ينشئ القرار وثيقة أو رقمًا رسميًا.</p>@endif
-<div style="margin-block-start:1rem"><button class="btn btn-primary" type="submit">{{ $decisionTitle }}</button></div></form></section>
+<div style="margin-block-start:1rem"><button class="btn btn-primary" type="submit">{{ $renewalIntake ? 'تم التحقق' : $decisionTitle }}</button></div></form></section>
 @if($initialIdentity && in_array($action, ['return', 'reject']))</details>@endif
 @endif @endforeach
 @can('resolveReview',$application)

@@ -52,7 +52,7 @@ class CitizenNotificationController extends Controller
         if (isset($filters['visit'])) {
             $notice = $request->user()->notifications()->findOrFail($filters['visit']);
             abort_unless($notice->request_id && $this->isVisitNotice($notice), 404);
-            $visitApplication = $request->user()->serviceRequests()->whereIn('service_code', ['identity-first-issue', ...\App\Services\DocumentRenewal::CODES])->findOrFail($notice->request_id);
+            $visitApplication = $request->user()->serviceRequests()->whereIn('service_code', ['identity-first-issue', 'identity-renewal', ...\App\Services\DocumentRenewal::CODES])->findOrFail($notice->request_id);
             abort_unless(in_array($visitApplication->status, ['accepted', 'approved', 'processing', 'completed'], true)
                 && $this->paidForVisit($visitApplication), 404);
             $visit = $visitApplication->appointments()->whereIn('status', ['booked', 'confirmed', 'completed'])
@@ -133,6 +133,18 @@ class CitizenNotificationController extends Controller
         $document = $notification->document_id ? $request->user()->documents()->findOrFail($notification->document_id) : null;
         if ($application) {
             Gate::authorize('track', $application);
+            if ($application->service_code === 'identity-renewal' && $this->isVisitNotice($notification)
+                && $this->paidForVisit($application)) {
+                $notification->markAsRead();
+
+                return redirect()->route('citizen.notifications.index', ['visit' => $notification->id]);
+            }
+            if ($application->service_code === 'identity-renewal' && ($notification->data['kind'] ?? null) === 'renewal_invoice'
+                && $application->charge?->status === 'due' && \App\Services\Postal\PostalCollections::citizenSimulationEnabled()) {
+                $notification->markAsRead();
+
+                return redirect()->route('citizen.demo-postal.show', ['invoice' => $application->charge->invoice_number]);
+            }
             if (\App\Services\DocumentRenewal::applies($application)) {
                 if ($this->isVisitNotice($notification) && $this->paidForVisit($application)) {
                     $notification->markAsRead();

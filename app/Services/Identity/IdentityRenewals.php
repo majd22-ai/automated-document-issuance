@@ -2,18 +2,30 @@
 
 namespace App\Services\Identity;
 
+use App\Enums\RequirementState;
 use App\Models\CitizenAttachment;
 use App\Models\CitizenDocument;
+use App\Models\CitizenServiceRequest;
 use App\Models\GovernmentService;
 use App\Models\IdentityCardForm;
 use App\Models\User;
 use App\Services\Requirements\PriorDocumentRequirements;
+use App\Services\Requirements\RequirementResult;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class IdentityRenewals
 {
+    public function notifyPaid(CitizenServiceRequest $request): void
+    {
+        $request->appointments()->where('status', 'booked')->update(['status' => 'confirmed']);
+        app(IdentityJourney::class)->notify($request->citizen, $request, 'identity-renewal-paid:'.$request->id,
+            'تم قبول طلبك بنجاح',
+            'تم سداد رسوم تجديد وثيقتك بنجاح. الموعد المحدد مخصص لاستلام البطاقة بعد تجهيزها. يمكنك الاطلاع على تفاصيل الموعد واستلام النموذج الإلكتروني من خلال تفاصيل الإشعار.',
+            'renewal_paid');
+    }
+
     public function create(User $actor): IdentityCardForm
     {
         return DB::transaction(function () use ($actor) {
@@ -133,6 +145,36 @@ class IdentityRenewals
         if (($form->data['applicant_name'] ?? '') !== $form->citizen->name) {
             throw ValidationException::withMessages(['identity' => 'تغيير بيانات الهوية الأساسية يحتاج إجراء تصحيح مستقل.']);
         }
+    }
+
+    /** @return list<RequirementResult> */
+    public function registryChecks(IdentityCardForm $form): array
+    {
+        $citizen = $form->citizen;
+        $nationalId = (string) data_get($form->data, 'national_id');
+        $validNumber = ctype_digit($nationalId) && $nationalId === $citizen->nationalIdentity();
+        $registryAvailable = app()->environment(['local', 'testing'])
+            && \App\Services\Registration\MockCivilSystems::enabled();
+        $record = $registryAvailable && $citizen->mock_person_id
+            ? DB::table('mock_civil_persons')->where('id', $citizen->mock_person_id)->first()
+            : null;
+        $registryValid = $record && $record->complete && $record->national_id === $nationalId;
+        $matches = $registryValid && $citizen->matchesSimulationRecord($record)
+            && $record->name === data_get($form->data, 'applicant_name')
+            && $record->birth_date === data_get($form->data, 'birth_date')
+            && $record->birth_place === data_get($form->data, 'birth_place');
+        $registryLinked = $registryAvailable && $citizen->mock_person_id;
+        $registryState = $registryLinked ? RequirementState::Unmet : RequirementState::Unverifiable;
+        $currentForm = $this->requiresCardBack($form);
+
+        return [
+            new RequirementResult('renewal_national_id', 'صحة الرقم الوطني', $validNumber ? RequirementState::Met : RequirementState::Unmet,
+                $validNumber ? 'الرقم صحيح الصيغة ويطابق الرقم المسجل في الحساب.' : 'الرقم مفقود أو يختلف عن الرقم المسجل في الحساب.', mandatory: $currentForm),
+            new RequirementResult('renewal_civil_match', 'مطابقة الاسم والبيانات مع السجل المدني', $matches ? RequirementState::Met : $registryState,
+                $matches ? 'تطابق الاسم والرقم الوطني وتاريخ الميلاد ومكانه مع القيد المرتبط.' : 'لم تُثبت مطابقة البيانات مع مصدر السجل المدني.', mandatory: $currentForm && $registryLinked),
+            new RequirementResult('renewal_civil_record', 'وجود القيد المدني وصلاحيته', $registryValid ? RequirementState::Met : $registryState,
+                $registryValid ? 'القيد المرتبط موجود ومكتمل في سجل المحاكاة.' : 'القيد مفقود أو ناقص أو مصدر السجل غير متاح.', mandatory: $currentForm && $registryLinked),
+        ];
     }
 
     public function fingerprint(IdentityCardForm $form): array

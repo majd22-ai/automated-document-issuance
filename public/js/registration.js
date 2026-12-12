@@ -36,12 +36,12 @@
         input.setAttribute('aria-describedby', [input.getAttribute('aria-describedby'), error.id].filter(Boolean).join(' '));
       }
       error.textContent = !input.disabled && !input.checkValidity() ? input.validationMessage : '';
-      input.setAttribute('aria-invalid', error.textContent ? 'true' : 'false');
+      input.setAttribute('aria-invalid', error.textContent || input.dataset.serverInvalid ? 'true' : 'false');
     }
     function validateFields(panel) {
       Array.from(panel.querySelectorAll('input:not([type="hidden"]),select,textarea')).forEach(fieldError);
     }
-    function goToStep(step) {
+    function goToStep(step, focus = true) {
       activeStep = step;
       panels.forEach(panel => {
         const current = Number(panel.dataset.registrationStep) === step;
@@ -56,7 +56,7 @@
         else item.removeAttribute('aria-current');
       });
       const panel = panels.find(item => Number(item.dataset.registrationStep) === step);
-      panel?.querySelector('input:not([type="hidden"]),select,textarea,button')?.focus();
+      if (focus) panel?.querySelector('input:not([type="hidden"]),select,textarea,button')?.focus();
     }
     function validateStep(step) {
       const panel = panels.find(item => Number(item.dataset.registrationStep) === step);
@@ -112,6 +112,10 @@
       if (validateStep(activeStep)) goToStep(Math.min(activeStep + 1, 3));
     }));
     document.querySelectorAll('[data-step-back]').forEach(button => button.addEventListener('click', () => goToStep(Math.max(activeStep - 1, 1))));
+    form.addEventListener('form-error-focus', event => {
+      const panel = event.detail.closest('[data-registration-step]');
+      if (panel) goToStep(Number(panel.dataset.registrationStep), false);
+    });
     get('no-identity').addEventListener('click', () => dialog.showModal());
     get('cancel-identity').addEventListener('click', () => dialog.close());
     get('identity-dialog-form').addEventListener('submit', event => {
@@ -220,7 +224,7 @@
     });
     // Browsers may restore a submitted document from back/forward cache.
     window.addEventListener('pageshow', () => { busy = false; next.textContent = 'التالي'; refresh(); });
-    goToStep(activeStep);
+    goToStep(activeStep, false);
     refresh();
   }
   document.querySelectorAll('[data-registration-submit]').forEach(otpForm => {

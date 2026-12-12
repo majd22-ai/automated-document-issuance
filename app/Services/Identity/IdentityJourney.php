@@ -42,7 +42,11 @@ class IdentityJourney
                 ->where('status', \App\Services\Payment\MockPaymentGateway::STATUS_SUCCESS)
                 ->latest('id')
                 ->first();
-            if ($walletPayment && $walletPayment->amount === $charge->amount && $walletPayment->currency === $charge->currency) {
+            if ($walletPayment && $walletPayment->amount === $charge->amount && $walletPayment->currency === $charge->currency
+                && ($request->service_code !== 'identity-renewal' || (
+                    $walletPayment->request_charge_id === $charge->id && $walletPayment->user_id === $request->user_id
+                    && filled($walletPayment->transaction_reference) && ($walletPayment->gateway_response['verified'] ?? false) === true
+                ))) {
                 return true;
             }
         }

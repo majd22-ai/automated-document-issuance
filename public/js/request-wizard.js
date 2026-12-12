@@ -8,7 +8,6 @@ for (const form of document.querySelectorAll('[data-request-wizard]')) {
     const back = controls.querySelector('[data-request-back]');
     const next = controls.querySelector('[data-request-next]');
     const finalAction = form.querySelector('[data-request-final]');
-    const errors = JSON.parse(form.dataset.errorFields || '[]');
     let current = 0;
 
     function show(index, focus = true) {
@@ -45,17 +44,15 @@ for (const form of document.querySelectorAll('[data-request-wizard]')) {
         show(current + 1);
     }
 
-    function hasError(field) {
-        const name = field.name.replace(/\[([^\]]+)\]/g, '.$1');
-        return errors.some(error => error === name || error.startsWith(name + '.')
-            || name.startsWith(error + '.'));
-    }
-
-    const errorStep = steps.findIndex(step => [...step.querySelectorAll('[name]')].some(hasError));
-    show(errorStep >= 0 ? errorStep : Number(form.dataset.startStep || 1) - 1, false);
+    show(Number(form.dataset.startStep || 1) - 1, false);
     progress.hidden = false;
     controls.hidden = false;
     form.noValidate = true;
+
+    form.addEventListener('form-error-focus', event => {
+        const index = steps.indexOf(event.detail.closest('[data-request-step]'));
+        if (index !== -1) show(index, false);
+    });
 
     back.addEventListener('click', () => show(current - 1));
     next.addEventListener('click', advance);

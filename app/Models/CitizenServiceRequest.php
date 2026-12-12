@@ -77,6 +77,12 @@ class CitizenServiceRequest extends Model
             if (in_array($next, [ServiceRequestStatus::Accepted, ServiceRequestStatus::Approved], true)) {
                 app(ReviewDeficiencies::class)->assertResolved($locked);
             }
+            if ($next === ServiceRequestStatus::Accepted && $locked->identityCardForm?->isRenewal()
+                && app(\App\Services\Identity\IdentityRenewals::class)->requiresCardBack($locked->identityCardForm)) {
+                validator($context, ['renewal_review_confirmed' => ['required', 'accepted']], [
+                    'renewal_review_confirmed' => 'أكد مراجعة الصور ومطابقتها وتحديد موعد الاستلام.',
+                ])->validate();
+            }
             if ($next === ServiceRequestStatus::Approved && $locked->service_code === 'license-first-issue') {
                 $medical = $locked->examinations()->latest('id')->first();
                 if (! $medical || $medical->result !== 'passed') {
@@ -171,20 +177,26 @@ class CitizenServiceRequest extends Model
                     $firstIssue = $locked->service_code === 'identity-first-issue';
                     $postalInvoice = $firstIssue && $charge->status === 'due';
                     app(\App\Services\Identity\IdentityJourney::class)->notify($citizen, $locked, 'invoice:'.$charge->id,
-                        $firstIssue ? ($postalInvoice ? 'تم قبول طلب إصدار البطاقة الشخصية' : 'تم قبول طلبك وتأكيد السداد') : 'قبول مبدئي وفاتورة رسوم الهوية',
+                        $firstIssue ? ($postalInvoice ? 'تم قبول طلب إصدار البطاقة الشخصية' : 'تم قبول طلبك وتأكيد السداد') : 'تم قبول طلبك مبدئيًا',
                         match (true) {
                             $postalInvoice => 'يرجى دفع رسوم الخدمة عبر الرقم '.$charge->invoice_number.' من أقرب مكتب بريد. للدفع داخل المنصة، افتح مكتب البريد التجريبي من المحاكاة والأنظمة المتكاملة.',
                             $firstIssue => 'تم قبول طلبك، ويمكنك فتح التفاصيل لعرض موعد الحضور وتعليمات الزيارة.',
-                            default => 'قُبل طلبك مبدئيًا. الفاتورة '.$charge->invoice_number.' بقيمة '.$charge->amount.' '.$charge->currency
-                                .($charge->status === 'due' ? '. حُجز موعدك. افتح مكتب البريد التجريبي وسدد الرسوم لاستكمال الطلب.' : '. تابع موعد الحضور من الإشعارات.'),
+                            $charge->status === 'due' => 'تم قبول طلب تجديد وثيقتك بعد مراجعة البيانات والصور. يرجى سداد الرسوم المطلوبة لاستكمال الخدمة.',
+                            default => 'تم قبول طلب تجديد وثيقتك بعد مراجعة البيانات والصور. تابع تفاصيل الطلب من الإشعارات.',
                         },
-                        $postalInvoice ? 'identity_first_issue_invoice' : ($firstIssue ? 'identity_first_issue_paid' : 'request_activity'));
+                        $postalInvoice ? 'identity_first_issue_invoice' : ($firstIssue ? 'identity_first_issue_paid' : ($charge->status === 'due' ? 'renewal_invoice' : 'request_activity')));
                 }
                 if ($next === ServiceRequestStatus::Accepted && $locked->service_code === 'license-first-issue' && $locked->service_fee !== null) {
                     app(\App\Services\Operations\RequestCharges::class)->ensure($locked);
                 }
-                $decision = $actions->save($locked, $actor, $action, $current->value, $visibleReason, $context, $report?->toArray(),
-                    $next === ServiceRequestStatus::Accepted && \App\Services\Identity\IdentityJourney::applies($locked) ? ['initial_identity_review_version' => 1] : []);
+                $reviewDetails = [];
+                if ($next === ServiceRequestStatus::Accepted && \App\Services\Identity\IdentityJourney::applies($locked)) {
+                    $reviewDetails['initial_identity_review_version'] = 1;
+                    if ($locked->identityCardForm->isRenewal() && ! empty($context['renewal_review_confirmed'])) {
+                        $reviewDetails['renewal_review_confirmed'] = true;
+                    }
+                }
+                $decision = $actions->save($locked, $actor, $action, $current->value, $visibleReason, $context, $report?->toArray(), $reviewDetails);
                 if ($next === ServiceRequestStatus::RequiresCorrection) {
                     app(ReviewDeficiencies::class)->create($locked, $decision, $context['deficiencies']);
                     if (\App\Services\Identity\IdentityJourney::applies($locked)) {

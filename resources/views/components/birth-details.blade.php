@@ -18,7 +18,7 @@
  <input type="hidden" name="data[{{ $dateKey }}]" value="{{ $dateValue }}">
  <div class="birth-date-parts">
  @foreach(['day'=>'اليوم','month'=>'الشهر','year'=>'السنة'] as $part=>$partLabel)
- <label>{{ $partLabel }}<select name="birth_dates[{{ $dateKey }}][{{ $part }}]" aria-label="{{ $partLabel }} — {{ $dateLabel }}">
+ <label>{{ $partLabel }}<select name="birth_dates[{{ $dateKey }}][{{ $part }}]" data-error-key="data.{{ $dateKey }}" aria-label="{{ $partLabel }} — {{ $dateLabel }}">
  <option value="">{{ $partLabel }}</option>
  @php
   $selectedPart = old('birth_dates.'.$dateKey.'.'.$part, $parsedDate ? (int) $dateParts[['year' => 1, 'month' => 2, 'day' => 3][$part]] : null);
@@ -29,7 +29,7 @@
  @endforeach
  </div>
  @if($dateValue && !$parsedDate)<small>القيمة المحفوظة: {{ $dateValue }}. يمكنك استبدالها باختيار اليوم والشهر والسنة.</small>@endif
- @error('data.'.$dateKey)<p class="identity-field-error">{{ $message }}</p>@enderror
+ @error('data.'.$dateKey)<p class="identity-field-error" data-inline-error="data.{{ $dateKey }}">{{ $message }}</p>@enderror
  </fieldset>
  @endforeach
  {{-- birth_country as a real select --}}

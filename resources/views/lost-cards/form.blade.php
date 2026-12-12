@@ -9,7 +9,7 @@
     <h1>استمارة طلب بطاقة شخصية بدل فاقد</h1>
     <p>محاكاة أكاديمية · مرجع المتابعة <bdi>{{ $case->reference }}</bdi></p>
     @include('operations.messages')
-    <form method="post" action="{{ route('citizen.lost-cards.submit', $case) }}" class="card ops-card lost-card-form" data-request-wizard data-error-fields='@json(array_keys($errors->messages()))'>
+    <form method="post" action="{{ route('citizen.lost-cards.submit', $case) }}" class="card ops-card lost-card-form" data-request-wizard>
         @csrf
         @include('components.request-wizard-progress', ['steps' => ['مقدم الطلب', 'البطاقة السابقة', 'البلاغ والمرفقات', 'الإقرار والإرسال']])
         <fieldset data-request-step>

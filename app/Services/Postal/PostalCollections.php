@@ -93,7 +93,9 @@ class PostalCollections
                 $citizenBody = $firstIssue
                     ? 'تم دفع رسوم خدمة إصدار بطاقتك الشخصية. يرجى الحضور إلى مصلحة الأحوال المدنية لاستكمال الإجراءات التي تتطلب حضورك. اضغط «فتح التفاصيل» لعرض الموعد وتعليمات الزيارة.'
                     : $body;
-                if (! $renewal) {
+                if ($request->service_code === 'identity-renewal') {
+                    app(\App\Services\Identity\IdentityRenewals::class)->notifyPaid($request);
+                } elseif (! $renewal) {
                     $journey->notify($request->citizen, $request, 'postal:'.$receipt->id,
                         $firstIssue ? 'تم دفع رسوم إصدار بطاقة شخصية' : 'تأكيد سداد رسوم الهوية', $citizenBody,
                         $firstIssue ? 'identity_first_issue_paid' : 'request_activity');

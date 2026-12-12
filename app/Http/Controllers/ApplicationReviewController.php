@@ -10,6 +10,7 @@ use App\Http\Requests\ReviewDecisionRequest;
 use App\Models\CitizenServiceRequest;
 use App\Models\GovernmentService;
 use App\Models\User;
+use App\Services\Identity\InitialIdentityReview;
 use App\Services\Operations\LockedRequest;
 use App\Services\Registration\MockCivilSystems;
 use App\Services\Review\ReviewAdministration;
@@ -31,8 +32,23 @@ class ApplicationReviewController extends Controller
             'consent_method' => ['nullable', 'in:signed_statement,independent_confirmation'],
             'consent_reference' => ['nullable', 'string', 'min:3', 'max:200'],
         ]);
-        app(\App\Services\Identity\InitialIdentityReview::class)->record($request->user(), CitizenServiceRequest::findOrFail($id), $input);
-        return redirect()->route('employee.applications.review', $id)->with('status', 'حُفظت نتيجة مراجعة العنصر وأدلتها.');
+        $application = CitizenServiceRequest::findOrFail($id);
+        $review = app(InitialIdentityReview::class);
+        $review->record($request->user(), $application, $input);
+        $response = redirect()->route('employee.applications.review', $id)
+            ->with('status', 'حُفظت نتيجة مراجعة العنصر وأدلتها.');
+        if ($application->identityCardForm?->isRenewal() && $input['outcome'] === 'approved') {
+            $remaining = collect($review->tasks($application->identityCardForm))->reject(fn ($task) => $task['approved']);
+            if ($remaining->isNotEmpty()) {
+                return $response->withFragment('identity-task-'.$remaining->keys()->first());
+            }
+            if ($request->user()->can('transition', [$application->fresh(), ServiceRequestStatus::Accepted])) {
+                return $response->withFragment('renewal-pickup-booking')
+                    ->with('status', 'اكتملت مراجعة الصور. اختر الآن موعد استلام البطاقة.');
+            }
+        }
+
+        return $response;
     }
 
     public function index(Request $request)

@@ -37,7 +37,7 @@
     @endif
 
     <form id="passport-intake" method="post" enctype="multipart/form-data" action="{{ route('citizen.passport.submit') }}"
-          data-request-wizard data-error-fields='@json(array_keys($errors->messages()))' data-lookup-url="{{ route('citizen.passport.lookup') }}">
+          data-request-wizard data-lookup-url="{{ route('citizen.passport.lookup') }}">
         @csrf
         @include('components.request-wizard-progress', ['steps' => ['صاحب الجواز', 'المكتب والتواصل', 'المرفقات', 'المراجعة والإرسال']])
 
@@ -62,8 +62,8 @@
                 <legend><strong>بيانات ولي الأمر والقاصر</strong></legend>
                 <div class="ops-grid">
                     <div>
-                        <label>صلة القرابة بالقاصر</label>
-                        <select class="form-control" name="guardian_relationship">
+                        <label for="passport-guardian-relationship">صلة القرابة بالقاصر</label>
+                        <select class="form-control" id="passport-guardian-relationship" name="guardian_relationship">
                             <option value="">اختر الصلة</option>
                             @foreach (\App\Models\PassportApplication::GUARDIAN_RELATIONSHIPS as $key => $label)
                                 <option value="{{ $key }}" @selected(old('guardian_relationship') === $key)>{{ $label }}</option>
@@ -71,40 +71,40 @@
                         </select>
                     </div>
                     <div>
-                        <label>رقم هاتف ولي الأمر</label>
-                        <input class="form-control" name="guardian_phone" value="{{ old('guardian_phone', auth()->user()->phone) }}">
+                        <label for="passport-guardian-phone">رقم هاتف ولي الأمر</label>
+                        <input class="form-control" id="passport-guardian-phone" name="guardian_phone" value="{{ old('guardian_phone', auth()->user()->phone) }}">
                     </div>
                     <div>
-                        <label>الرقم الوطني للقاصر (إن وجد)</label>
-                        <input class="form-control" name="minor_national_id" value="{{ old('minor_national_id') }}">
+                        <label for="passport-minor-national-id">الرقم الوطني للقاصر (إن وجد)</label>
+                        <input class="form-control" id="passport-minor-national-id" name="minor_national_id" value="{{ old('minor_national_id') }}">
                     </div>
                     <div>
-                        <label>رقم قيد الميلاد (في السجل المحاكى)</label>
-                        <input class="form-control" name="minor_birth_record_number" value="{{ old('minor_birth_record_number') }}">
+                        <label for="passport-minor-birth-record-number">رقم قيد الميلاد (في السجل المحاكى)</label>
+                        <input class="form-control" id="passport-minor-birth-record-number" name="minor_birth_record_number" value="{{ old('minor_birth_record_number') }}">
                     </div>
                     <div>
-                        <label>الاسم الرباعي للقاصر</label>
-                        <input class="form-control" name="minor_name" value="{{ old('minor_name') }}">
+                        <label for="passport-minor-name">الاسم الرباعي للقاصر</label>
+                        <input class="form-control" id="passport-minor-name" name="minor_name" value="{{ old('minor_name') }}">
                     </div>
                     <div>
-                        <label>تاريخ ميلاد القاصر</label>
-                        <input class="form-control" type="date" name="minor_birth_date" value="{{ old('minor_birth_date') }}">
+                        <label for="passport-minor-birth-date">تاريخ ميلاد القاصر</label>
+                        <input class="form-control" type="date" id="passport-minor-birth-date" name="minor_birth_date" value="{{ old('minor_birth_date') }}">
                     </div>
                     <div>
-                        <label>مكان ميلاد القاصر</label>
-                        <input class="form-control" name="minor_birth_place" value="{{ old('minor_birth_place') }}">
+                        <label for="passport-minor-birth-place">مكان ميلاد القاصر</label>
+                        <input class="form-control" id="passport-minor-birth-place" name="minor_birth_place" value="{{ old('minor_birth_place') }}">
                     </div>
                     <div>
-                        <label>رقم شهادة الميلاد</label>
-                        <input class="form-control" name="minor_birth_cert_number" value="{{ old('minor_birth_cert_number') }}">
+                        <label for="passport-minor-birth-cert-number">رقم شهادة الميلاد</label>
+                        <input class="form-control" id="passport-minor-birth-cert-number" name="minor_birth_cert_number" value="{{ old('minor_birth_cert_number') }}">
                     </div>
                     <div>
-                        <label>تاريخ إصدار شهادة الميلاد</label>
-                        <input class="form-control" type="date" name="minor_birth_cert_issued_at" value="{{ old('minor_birth_cert_issued_at') }}">
+                        <label for="passport-minor-birth-cert-issued-at">تاريخ إصدار شهادة الميلاد</label>
+                        <input class="form-control" type="date" id="passport-minor-birth-cert-issued-at" name="minor_birth_cert_issued_at" value="{{ old('minor_birth_cert_issued_at') }}">
                     </div>
                     <div>
-                        <label>جهة إصدار شهادة الميلاد</label>
-                        <input class="form-control" name="minor_birth_cert_issuer" value="{{ old('minor_birth_cert_issuer') }}">
+                        <label for="passport-minor-birth-cert-issuer">جهة إصدار شهادة الميلاد</label>
+                        <input class="form-control" id="passport-minor-birth-cert-issuer" name="minor_birth_cert_issuer" value="{{ old('minor_birth_cert_issuer') }}">
                     </div>
                 </div>
             </fieldset>

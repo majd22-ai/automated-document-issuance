@@ -28,6 +28,10 @@ class ReviewActions
             $command[] = [$context['visit_starts_at'], $context['visit_center']];
         }
 
+        if (! empty($context['renewal_review_confirmed'])) {
+            $command[] = ['renewal_review_confirmed' => true];
+        }
+
         return hash('sha256', json_encode($command, JSON_THROW_ON_ERROR));
     }
 

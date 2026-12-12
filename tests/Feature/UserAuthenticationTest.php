@@ -87,7 +87,9 @@ class UserAuthenticationTest extends TestCase
         $preview = json_decode(Crypt::decryptString($encrypted), true);
         $this->assertSame($user->email, $preview['email']);
         $this->assertTrue(Hash::check('password', $user->fresh()->password));
-        $this->get('/forgot-password')->assertOk()->assertSee($preview['code'])->assertSee('recovery-preview')->assertHeader('Cache-Control', 'no-store, private');
+        $this->get('/forgot-password')->assertOk()->assertSee($preview['code'])->assertSee('recovery-preview')
+            ->assertSee('لم يُرسل بريد فعلي.')
+            ->assertHeader('Cache-Control', 'no-store, private');
         $this->get('/forgot-password')->assertDontSee('id="recovery-preview"', false);
         $password = 'NewLocalPassword123!';
         $this->post('/forgot-password/local/reset', ['password' => $password, 'password_confirmation' => $password])->assertSessionHasErrors('recovery');
@@ -112,7 +114,14 @@ class UserAuthenticationTest extends TestCase
         config(['auth.local_password_recovery' => true]);
         $user = $this->user();
         $original = $user->password;
-        $this->post('/forgot-password', ['email' => $user->email])->assertRedirect();
+        $this->get('/forgot-password')->assertOk()
+            ->assertSee('استعادة كلمة المرور عبر هذه الصفحة غير متاحة حاليًا.')
+            ->assertDontSee('name="email"', false);
+        foreach ([$user->email, 'not-found@example.test'] as $email) {
+            $this->from('/forgot-password')->post('/forgot-password', ['email' => $email])
+                ->assertRedirect('/forgot-password')
+                ->assertSessionHas('status', 'استعادة كلمة المرور عبر هذه الصفحة غير متاحة حاليًا. لم تُرسل رسالة استعادة.');
+        }
         $this->assertNull(session('local_recovery_password'));
         $this->assertNull(session('local_recovery_preview'));
         $this->post('/forgot-password/local/verify', ['code' => '123456'])->assertNotFound();

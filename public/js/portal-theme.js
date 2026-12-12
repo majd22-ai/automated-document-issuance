@@ -59,6 +59,15 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
+  document.querySelectorAll('dialog[data-open-on-load]').forEach(dialog => {
+    dialog.showModal?.();
+    dialog.addEventListener('close', () => {
+      const url = new URL(location.href);
+      url.searchParams.delete(dialog.dataset.dialogQuery);
+      history.replaceState(history.state, '', url);
+    });
+  });
+
   const bcModal = document.getElementById('bc-restrict-modal');
   if (bcModal) {
     const allowedCodes = ['identity-first-issue', 'birth-certificate-first-issue'];

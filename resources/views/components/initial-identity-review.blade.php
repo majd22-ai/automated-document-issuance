@@ -1,10 +1,26 @@
 @php
-    $initialTasks = app(\App\Services\Identity\InitialIdentityReview::class)->tasks($application->identityCardForm);
     $identityForm = $application->identityCardForm;
+    $renewal = $identityForm->isRenewal() ? app(\App\Services\Identity\IdentityRenewals::class) : null;
+    $renewalCopy = $renewal?->cardCopy($identityForm);
+    $renewalBack = $renewal?->cardCopy($identityForm, back: true);
 @endphp
 <section aria-label="المراجعة الأولية لمعاملة الهوية">
 <h2>ملف معاملة الهوية — المراجعة الأولية</h2>
-@if($identityForm->isRenewal())<p>ابدأ باستلام طلب التجديد، ثم راجع الصورة الحديثة وصورة البطاقة السابقة مقابل السجل. القبول المبدئي يتطلب إكمال المهمتين.</p>@else<p>ابدأ باستلام الطلب، ثم راجع الصورة الشخصية وبيانات الشاهدين. القبول المبدئي متاح بعد اكتمال المهام الثلاث.</p>@endif
+@if($renewal)
+<p>راجع جودة صور البطاقة ثم قارن الصورة الشخصية الحديثة بصورة الوجه في البطاقة الأمامية.</p>
+<div style="overflow-x:auto">
+<table class="table">
+    <caption>نتائج التحقق الآلي من طلب التجديد</caption>
+    <thead><tr><th scope="col">الفحص</th><th scope="col">النتيجة</th><th scope="col">التفاصيل</th></tr></thead>
+    <tbody>
+        @foreach(['renewal_national_id' => 'صحة الرقم الوطني', 'renewal_civil_match' => 'مطابقة الاسم والبيانات مع السجل المدني', 'renewal_civil_record' => 'وجود القيد المدني وصلاحيته', 'duplicate_request' => 'كشف الطلبات المكررة', 'previous_document' => 'أهلية التجديد'] as $code => $label)
+            @php($check = $report->checks[$code] ?? null)
+            <tr><th scope="row">{{ $label }}</th><td>{{ $check?->state->label() ?? 'لم يُجر الفحص' }}</td><td>{{ $check?->message ?? 'راجع نتيجة التحقق الحالية.' }}</td></tr>
+        @endforeach
+    </tbody>
+</table>
+</div>
+@else<p>ابدأ باستلام الطلب، ثم راجع الصورة الشخصية وبيانات الشاهدين. القبول المبدئي متاح بعد اكتمال المهام الثلاث.</p>@endif
 @if($application->status === 'submitted')
 @can('transition', [$application, \App\Enums\ServiceRequestStatus::UnderReview])
 <form method="POST" action="{{ route('employee.applications.decisions', $application) }}">@csrf
@@ -19,6 +35,28 @@
 <p>{{ $task['message'] }}</p>
 @if($task['issues'])<ul>@foreach($task['issues'] as $issue)<li>{{ $issue }}</li>@endforeach</ul>@endif
 @if($taskKey === 'photo')
+    @if($renewal)
+        <div class="renewal-card-previews renewal-photo-comparison">
+            <figure class="renewal-card-preview">
+                <figcaption>الصورة الشخصية الحديثة</figcaption>
+                @if($identityForm->photo?->intact())
+                    <x-review-image-dialog id="review-citizen-photo" :source="route('citizen.identity-card.photo', $identityForm)"
+                                           title="الصورة الشخصية الحديثة" label="تكبير الصورة الشخصية" :thumbnail="true" />
+                @else
+                    <p>الصورة الشخصية غير متاحة.</p>
+                @endif
+            </figure>
+            <figure class="renewal-card-preview">
+                <figcaption>الوجه الأمامي للبطاقة السابقة</figcaption>
+                @if($renewalCopy?->intact() && in_array($renewalCopy->mime_type, ['image/jpeg', 'image/png'], true))
+                    <x-review-image-dialog id="review-renewal-reference" :source="route('attachments.preview', $renewalCopy)"
+                                           title="الوجه الأمامي للبطاقة السابقة" label="تكبير صورة البطاقة الأمامية" :thumbnail="true" />
+                @else
+                    <p>صورة البطاقة الأمامية غير متاحة للمقارنة.</p>
+                @endif
+            </figure>
+        </div>
+    @else
     @if($identityForm->photo?->intact())
         <x-review-image-dialog id="review-citizen-photo" :source="route('citizen.identity-card.photo', $identityForm)"
                                title="الصورة الشخصية للمواطن" label="تكبير الصورة الشخصية" :thumbnail="true" />
@@ -32,14 +70,25 @@
         @endif
     </dl>
     <p>قرار الموافقة هنا لجودة الصورة وملاءمتها. مطابقة صاحبها تُستكمل عند الحضور.</p>
+    @endif
 @endif
 @if($taskKey === 'previous_card')
-@php($renewalCopy = app(\App\Services\Identity\IdentityRenewals::class)->cardCopy($identityForm))
-@php($renewalPrevious = app(\App\Services\Identity\IdentityRenewals::class)->previous($identityForm))
-<p>رقم البطاقة المسجلة: <bdi>{{ $renewalPrevious?->document_number }}</bdi> — الإصدار: {{ $renewalPrevious?->issued_at?->format('Y-m-d') }} — الانتهاء: {{ $renewalPrevious?->expires_at?->format('Y-m-d') }}</p>
-@if($renewalCopy)<a target="_blank" rel="noopener" href="{{ route('attachments.preview',$renewalCopy) }}">عرض صورة البطاقة من الأمام</a>@endif
-@php($renewalBack = app(\App\Services\Identity\IdentityRenewals::class)->cardCopy($identityForm, back: true))
-@if($renewalBack)<a target="_blank" rel="noopener" href="{{ route('attachments.preview', $renewalBack) }}">عرض صورة البطاقة من الخلف</a>@endif
+    <div class="renewal-card-previews">
+        @foreach(['front' => ['الوجه الأمامي', $renewalCopy], 'back' => ['الوجه الخلفي', $renewalBack]] as $side => [$title, $file])
+            <figure class="renewal-card-preview">
+                <figcaption>{{ $title }}</figcaption>
+                @if($file?->intact() && in_array($file->mime_type, ['image/jpeg', 'image/png'], true))
+                    <x-review-image-dialog :id="'review-renewal-card-'.$side"
+                        :source="route('attachments.preview', $file)"
+                        :title="$title.' للبطاقة السابقة'" :label="'تكبير '.$title" :thumbnail="true" />
+                @elseif($file?->mime_type === 'application/pdf' && $file->intact())
+                    <a class="btn btn-outline" href="{{ route('attachments.download', $file) }}">تنزيل مرفق {{ $title }}</a>
+                @else
+                    <p>{{ $file ? 'تعذّر عرض المرفق.' : 'لم تُرفق صورة لهذا الوجه.' }}</p>
+                @endif
+            </figure>
+        @endforeach
+    </div>
 @endif
 @if($task['comparisons'])
 <p>مرجع الوثيقة في سجل المحاكاة: {{ $task['source_id'] ?? 'غير موجود' }} — وقت المقارنة: {{ $task['source_checked_at'] }}</p>
@@ -71,7 +120,7 @@
 <p>هذا توثيق إداري من الموظف بعد فحص الدليل؛ النظام لا يرسل تأكيدًا للشاهد تلقائيًا. لا يُطلب حضوره افتراضيًا.</p>
 @endif
 <label for="note-{{ $taskKey }}">ملاحظة المراجع أو سبب الاستكمال (اختياري)</label><textarea class="form-control" name="note" id="note-{{ $taskKey }}" maxlength="1000">{{ old('task') === $taskKey ? old('note') : '' }}</textarea>
-<label><input type="checkbox" name="confirmed" value="1"> أؤكد إتمام الفحص اليدوي للأدلة المذكورة</label>
+<label><input type="checkbox" name="confirmed" value="1"> {{ $renewal && $taskKey === 'photo' && $renewal->requiresCardBack($identityForm) ? 'أؤكد مطابقة الصورة الشخصية لصورة الوجه في البطاقة الأمامية' : 'أؤكد إتمام الفحص اليدوي للأدلة المذكورة' }}</label>
 <div style="margin-block-start:1rem"><button class="btn btn-primary" name="outcome" value="approved" @disabled(!$task['ready'])>اعتماد مراجعة العنصر</button> <button class="btn btn-outline" name="outcome" value="correction_required">تسجيل نقص في العنصر</button></div>
 </form>
 @endcan

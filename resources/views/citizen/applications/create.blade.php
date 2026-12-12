@@ -30,7 +30,7 @@
     <p role="status">لم يتم إنشاء طلب بعد. أدخل البيانات ثم راجع الملخص وأقر بصحتها قبل الإرسال.</p>
     @if($errors->any())<div class="alert alert-danger" role="alert"><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
     <form method="POST" action="{{ route('citizen.services.preview', $service) }}"
-          data-request-wizard data-error-fields='@json(array_keys($errors->messages()))'
+          data-request-wizard
           data-start-step="{{ isset($editPayload) || isset($draft) ? 2 : 1 }}">
       @csrf
       @include('components.request-wizard-progress')
