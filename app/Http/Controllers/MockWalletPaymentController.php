@@ -31,7 +31,17 @@ class MockWalletPaymentController extends Controller
             ->first();
 
         // رقم السداد المخصص للطلب
-        $paymentNumber = $charge?->invoice_number ?? ('PAY-' . str_pad((string) $application->id, 8, '0', STR_PAD_LEFT));
+        $isIdentityRenewal = $application->service_code === 'identity-renewal';
+        $postalInvoice = null;
+        if ($isIdentityRenewal && $request->user()->id === $application->user_id
+            && $request->user()->role === 'citizen' && $application->status === 'accepted'
+            && $charge?->status === 'due' && $charge->invoice_number
+            && app(\App\Services\Operations\AppointmentBookings::class)->existingForAcceptance($application)) {
+            $postalInvoice = $charge->invoice_number;
+        }
+        $paymentNumber = $isIdentityRenewal
+            ? $postalInvoice
+            : ($charge?->invoice_number ?? ('PAY-' . str_pad((string) $application->id, 8, '0', STR_PAD_LEFT)));
 
         // رقم الهاتف المسجل لصاحب الطلب
         $registeredPhone = $passport?->phone
@@ -99,6 +109,7 @@ class MockWalletPaymentController extends Controller
             'amount' => $charge?->amount ?? $application->service_fee ?? '0.00',
             'currency' => $charge?->currency ?? $application->service_currency ?? 'ريال يمني',
             'payment_number' => $paymentNumber,
+            'postal_invoice_number' => $postalInvoice,
             'has_fee' => ($charge && $charge->amount > 0) || ($application->service_fee && $application->service_fee > 0),
             'is_paid' => $charge?->status === 'paid',
             'status_label' => $charge?->status === 'paid' ? 'مدفوع' : 'بانتظار السداد',

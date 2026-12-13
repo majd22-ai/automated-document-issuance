@@ -8,7 +8,7 @@
 
     <div class="auth-logo">
       <img class="auth-platform-logo" src="{{ asset('assets/images/logos/unified-issuance-logo.webp') }}" alt="شعار مركز الإصدار الآلي الموحد">
-      <h2>تسجيل الدخول</h2>
+      <h1 style="font-size:22px;font-weight:800;color:#20313e;margin-bottom:6px;">تسجيل الدخول</h1>
       <p>أدخل بيانات حسابك للوصول إلى خدمات المنصة</p>
     </div>
 
@@ -21,7 +21,7 @@
     @if(session('mock_account_id'))<p>احتفظ بمعرّف حسابك الرقمي الداخلي لتسجيل الدخول: <bdi>{{ session('mock_account_id') }}</bdi></p>@endif
     @if(session('generated_username'))<div class="alert alert-info"><p>اسم المستخدم الخاص بك: <strong dir="ltr">{{ session('generated_username') }}</strong></p><p>احتفظ به واستخدمه مع كلمة المرور لتسجيل الدخول بدلًا من الرقم الوطني.</p></div>@endif
 
-    <form method="POST" action="{{ url('/login') }}" class="auth-form" data-validate data-field-errors>
+    <form method="POST" action="{{ url('/login') }}" class="auth-form" data-validate>
       @csrf
 
       {{-- Preserve redirect target --}}
@@ -30,16 +30,18 @@
       @endif
 
       <div class="form-group">
-        <label class="form-label" for="identifier">الرقم الوطني أو معرّف الحساب الرقمي أو اسم المستخدم أو البريد الإلكتروني أو رقم الجوال</label>
+        <label class="form-label" for="identifier">مُعرّف الدخول</label>
         <input
           type="text"
           id="identifier"
           name="identifier"
-          class="form-control"
+          class="form-control @error('identifier') is-invalid @enderror"
           value="{{ old('identifier') }}"
           autocomplete="username"
+          placeholder="الرقم الوطني أو اسم المستخدم أو البريد أو الجوال"
           required
         >
+        <small style="display:block;margin-top:4px;color:var(--text-muted);font-size:12px;">يمكنك الدخول بالرقم الوطني أو اسم المستخدم أو البريد الإلكتروني أو رقم الجوال.</small>
       </div>
 
       <div class="form-group">

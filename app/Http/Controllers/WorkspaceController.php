@@ -14,8 +14,13 @@ class WorkspaceController extends Controller
         $ids = $workspace->serviceIds($user);
         $assigned = CitizenServiceRequest::whereIn('government_service_id', $ids)->where('assigned_to', $user->id)->whereNotIn('status', ['completed', 'rejected'])->with('service')->latest('id')->limit(8)->get();
         $grants = $user->reviewPermissions()->with('service')->get();
+        $passportGrantCount = \App\Models\PassportOfficeEmployee::where('user_id', $user->id)
+            ->where('is_active', true)
+            ->where(fn ($query) => $query->where('can_review', true)->orWhere('can_approve', true)
+                ->orWhere('can_issue', true)->orWhere('can_deliver', true)->orWhere('can_view_reports', true))
+            ->exists() ? 1 : 0;
 
-        return response()->view('employee.dashboard', compact('assigned', 'grants') + ['modules' => $workspace->modules($user)])->header('Cache-Control', 'no-store, private');
+        return response()->view('employee.dashboard', compact('assigned', 'grants', 'passportGrantCount') + ['modules' => $workspace->modules($user)])->header('Cache-Control', 'no-store, private');
     }
 
     public function citizen(Request $request)

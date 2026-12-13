@@ -245,8 +245,8 @@ class PassportFirstIssueTest extends TestCase
 
         // Issue & test deliver authorization boundary
         $this->actingAs($reviewer)->post($actionUrl, ['action' => 'issue'])->assertRedirect();
-        $this->actingAs($reviewer)->post($actionUrl, ['action' => 'deliver'])->assertForbidden();
-        $this->actingAs($deliverer)->post($actionUrl, ['action' => 'deliver'])->assertRedirect();
+        $this->actingAs($reviewer)->post($actionUrl, ['action' => 'deliver', 'proof_reference' => $passport->application_number])->assertForbidden();
+        $this->actingAs($deliverer)->post($actionUrl, ['action' => 'deliver', 'proof_reference' => $passport->application_number])->assertRedirect();
         $this->assertSame('Delivered', $passport->refresh()->application_status);
     }
 
@@ -328,14 +328,14 @@ class PassportFirstIssueTest extends TestCase
         ])->assertUnprocessable();
         $this->actingAs($citizen)->postJson(route('citizen.applications.payment-verify', $request), [
             'wallet_type' => 'jaib', 'phone' => '772222333', 'payment_code' => '888888',
-        ])->assertUnprocessable();
+        ])->assertStatus(410);
         $this->assertSame('Awaiting Payment', $passport->fresh()->application_status);
 
         // Search & filters + Admin manage stats show failed payments
         $this->actingAs($admin)->get(route('admin.passport.index', ['search' => $passport->application_number, 'status' => 'Awaiting Payment']))
             ->assertOk()->assertSee($passport->application_number);
         $this->actingAs($admin)->get(route('admin.passport.manage', ['office' => $office->id]))
-            ->assertOk()->assertSee('FAILED');
+            ->assertOk()->assertSee('فاشلة');
 
         // Security checks: random citizen cannot view passport or attachment
         $stranger = User::factory()->create(['role' => 'citizen', 'is_active' => true]);

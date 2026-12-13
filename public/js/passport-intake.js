@@ -12,17 +12,38 @@
     const reasonOtherInput = document.getElementById('passport-field-issuance_reason_other');
     const summaryBox = document.getElementById('passport-review-summary');
 
+    const allOfficeOptions = [...office.querySelectorAll('option[data-governorate]')];
+    const officePlaceholder = office.querySelector('option[value=""]') || office.options[0];
+
     function syncType() {
-        minor.hidden = minor.disabled = type.value !== 'minor';
-        form.elements.guardian_relationship.required = !minor.disabled;
+        const isMinor = type.value === 'minor';
+        minor.hidden = minor.disabled = !isMinor;
+        if (form.elements.guardian_relationship) form.elements.guardian_relationship.required = isMinor;
+        for (const card of form.querySelectorAll('[data-minor-doc="1"]')) {
+            card.hidden = !isMinor;
+            for (const input of card.querySelectorAll('input')) {
+                input.disabled = !isMinor;
+            }
+        }
         result.textContent = '';
         civilBox.hidden = true;
     }
     function syncOffices() {
-        for (const option of office.querySelectorAll('[data-governorate]')) {
-            option.hidden = option.disabled = option.dataset.governorate !== governorate.value;
+        const currentValue = office.value;
+        const selectedGov = governorate.value;
+        const matching = selectedGov
+            ? allOfficeOptions.filter(option => option.dataset.governorate === selectedGov)
+            : [];
+        if (officePlaceholder) {
+            officePlaceholder.textContent = selectedGov ? 'اختر المكتب' : 'اختر المحافظة أولًا';
         }
-        if (office.selectedOptions[0]?.disabled) office.value = '';
+        office.replaceChildren(...(officePlaceholder ? [officePlaceholder] : []), ...matching);
+        office.disabled = !selectedGov;
+        if (selectedGov && matching.some(option => option.value === currentValue)) {
+            office.value = currentValue;
+        } else {
+            office.value = '';
+        }
     }
     function syncReasonOther() {
         if (!reasonSelect || !reasonOtherWrap || !reasonOtherInput) return;
@@ -32,26 +53,61 @@
         if (!isOther) reasonOtherInput.value = '';
     }
     function renderSummary() {
+        const isMinor = type.value === 'minor';
         const items = [
-            ['نوع الطلب', type.selectedOptions[0]?.textContent || ''],
+            ['نوع الطلب', type.selectedOptions[0]?.textContent?.trim() || '—'],
             ['الرقم الوطني لمقدّم الطلب', form.elements['national_id']?.value || '—'],
-            ['المحافظة', governorate.selectedOptions[0]?.textContent || '—'],
-            ['مكتب الجوازات', office.selectedOptions[0]?.textContent || '—'],
-            ['المهنة', form.elements['occupation']?.value || '—'],
-            ['العنوان', form.elements['current_address']?.value || '—'],
-            ['رقم الهاتف الأساسي', form.elements['phone']?.value || '—'],
-            ['سبب الإصدار', reasonSelect?.selectedOptions[0]?.textContent || '—'],
         ];
-        const attached = [...form.querySelectorAll('input[type=file]')].filter(i => i.files.length > 0).length;
+        if (isMinor) {
+            const relSelect = form.elements['guardian_relationship'];
+            items.push(
+                ['صلة قرابة ولي الأمر', relSelect?.selectedOptions[0]?.textContent?.trim() || '—'],
+                ['هاتف ولي الأمر', form.elements['guardian_phone']?.value || '—'],
+                ['الاسم الرباعي للقاصر', form.elements['minor_name']?.value || '—'],
+                ['الرقم الوطني للقاصر (إن وجد)', form.elements['minor_national_id']?.value || 'غير مدخل'],
+                ['رقم شهادة/قيد الميلاد', form.elements['minor_birth_record_number']?.value || '—'],
+                ['تاريخ ميلاد القاصر', form.elements['minor_birth_date']?.value || '—'],
+                ['مكان ميلاد القاصر', form.elements['minor_birth_place']?.value || '—'],
+            );
+        }
+        items.push(
+            ['المحافظة', governorate.selectedOptions[0]?.textContent?.trim() || '—'],
+            ['مكتب الجوازات', office.selectedOptions[0]?.textContent?.trim() || '—'],
+            ['المهنة', form.elements['occupation']?.value || '—'],
+            ['المؤهل العلمي', form.elements['education_level']?.value || '—'],
+            ['جهة العمل', form.elements['employer']?.value || '—'],
+            ['عنوان السكن الحالي', form.elements['current_address']?.value || '—'],
+            ['المديرية', form.elements['address_district']?.value || '—'],
+            ['رقم الهاتف الأساسي', form.elements['phone']?.value || '—'],
+            ['رقم الهاتف البديل', form.elements['alt_phone']?.value || '—'],
+            ['البريد الإلكتروني', form.elements['email']?.value || '—'],
+            ['سبب الإصدار', reasonSelect?.selectedOptions[0]?.textContent?.trim() || '—'],
+        );
+        if (reasonSelect?.value === 'other' && reasonOtherInput?.value) {
+            items.push(['تفصيل سبب الإصدار', reasonOtherInput.value]);
+        }
+
+        const attachedFiles = [...form.querySelectorAll('input[type=file]')]
+            .filter(input => !input.disabled && input.files.length > 0)
+            .map(input => {
+                const label = form.querySelector(`label[for="${input.id}"]`)?.textContent?.trim() || input.name;
+                return `${label}: ${input.files[0].name}`;
+            });
+
         summaryBox.replaceChildren();
         const ul = document.createElement('ul');
+        ul.style.cssText = 'margin:0;padding-inline-start:1.25rem;display:grid;gap:.35rem;';
         items.forEach(([k, v]) => {
             const li = document.createElement('li');
-            li.textContent = `${k}: ${v}`;
+            const strong = document.createElement('strong');
+            strong.textContent = `${k}: `;
+            li.append(strong, document.createTextNode(v));
             ul.appendChild(li);
         });
         const liFiles = document.createElement('li');
-        liFiles.textContent = `عدد المرفقات المختارة: ${attached}`;
+        const strongFiles = document.createElement('strong');
+        strongFiles.textContent = `المرفقات المحددة (${attachedFiles.length}): `;
+        liFiles.append(strongFiles, document.createTextNode(attachedFiles.length ? attachedFiles.join(' ، ') : 'لم يتم تحديد مرفقات بعد'));
         ul.appendChild(liFiles);
         summaryBox.appendChild(ul);
     }

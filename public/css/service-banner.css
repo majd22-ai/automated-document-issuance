@@ -31,12 +31,21 @@
   .service-banner-background .service-banner-logos img { width:76px; height:70px; }
   .service-banner-background .service-banner-logos .service-banner-platform { width:90px; height:82px; }
 }
+.service-banner--compact { padding:12px 0; }
+.service-banner--compact .service-banner-grid { min-height:auto; }
+.service-banner--compact .service-banner-identity { width:100%; }
+.service-banner--compact .service-banner-title-text { color:#223746; font-size:clamp(18px,1.8vw,22px); font-weight:800; line-height:1.45; margin:0 0 2px; }
+.service-banner--compact .service-banner-subtitle { font-size:13px; line-height:1.6; }
+.service-banner--compact::after { background:linear-gradient(to left,#faf9f5 0%,#faf9f5f5 68%,#faf9f599 100%); }
 @media(max-width:640px) {
   .service-banner-background { padding:22px 0; }
+  .service-banner--compact { padding:10px 0; }
   .service-banner-background .service-banner-grid { min-height:230px; }
+  .service-banner--compact .service-banner-grid { min-height:auto; }
   .service-banner-background .service-banner-identity { width:100%; }
   .service-banner-background .service-banner-logos { gap:16px; }
   .service-banner-background .service-banner-document { width:100%; }
   .service-banner-background::after { background:linear-gradient(to left,#faf9f5f5,#faf9f5df); }
   .service-banner-background .service-banner-copy { max-width:360px; margin-inline:auto; }
+  .service-banner--compact .service-banner-copy { max-width:none; text-align:right; border-inline-start:3px solid var(--primary-gold,#d9b83f); padding-inline-start:12px; }
 }

@@ -388,6 +388,8 @@
                     ${paymentData.successful_payment ? `<br><small>المرجع: ${escapeHtml(paymentData.successful_payment.transaction_reference)} (${escapeHtml(paymentData.successful_payment.wallet)})</small>` : ''}
                 </div>
             `;
+        } else if (paymentData.has_fee && !paymentData.payment_number) {
+            feeSectionHtml = '<p>يتاح السداد بعد مراجعة الطلب وحجز موعد الاستلام وإصدار الفاتورة.</p>';
         } else if (paymentData.has_fee) {
             feeSectionHtml = `
                 <div class="payment-postal-box" style="margin-top:1rem;">
@@ -397,11 +399,12 @@
                     </div>
 
                     <p style="margin:0 0 0.4rem 0;font-size:0.85rem;color:#475569;">
-                        للسداد نقداً عبر مكاتب البريد، زود الموظف برقم السداد:
+                        ${paymentData.postal_invoice_number ? "رقم السداد في مكتب البريد التجريبي:" : "للسداد نقداً عبر مكاتب البريد، زود الموظف برقم السداد:"}
                     </p>
                     <div style="margin-bottom:0.75rem;">
                         <span class="payment-number-display" id="display-payment-num">${escapeHtml(paymentData.payment_number)}</span>
                         <button type="button" class="payment-copy-btn" id="btn-copy-num">نسخ الرقم</button>
+                        ${paymentData.postal_invoice_number ? `<button type="button" class="payment-copy-btn" data-ops-open="citizen-postal" data-ops-postal-invoice="${escapeHtml(paymentData.postal_invoice_number)}">فتح محاكاة مكتب البريد</button>` : ''}
                     </div>
 
                     <div style="border-top:1px dashed #cbd5e1;padding-top:.85rem;margin-top:.75rem;">
@@ -458,6 +461,7 @@
             });
         }
 
+        contentArea.querySelector('[data-ops-postal-invoice]')?.addEventListener('click', closeModal);
         const walletBtn = contentArea.querySelector('#btn-goto-wallet');
         if (walletBtn) {
             walletBtn.addEventListener('click', renderWalletSelectionView);

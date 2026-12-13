@@ -8,15 +8,26 @@
       <p>ابحث واستعلم عن الطلبات والمعاملات والوثائق والمواعيد والمركبات والمخالفات والتابعين والمدفوعات حسب القطاع.</p>
     </div>
 
-    <div class="ops-toolbar" style="margin-bottom:1.25rem;">
+    <div class="inquiries-sector-tabs" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:.6rem;margin-bottom:1.25rem;">
       @foreach($sectors as $key => $label)
         <a
           href="{{ $key === 'all' ? route('inquiries.index') : route('inquiries.sector', $key) }}"
           class="btn {{ $activeSector === $key ? 'btn-primary' : 'btn-outline' }}"
+          style="width:100%;justify-content:center;white-space:normal;text-align:center;line-height:1.45;min-height:46px;"
         >{{ $label }}</a>
       @endforeach
     </div>
 
+    @guest
+      <article class="card ops-card" style="padding:1.5rem;margin-bottom:1.5rem;">
+        <h2>تسجيل الدخول مطلوب لعرض سجلاتك الخاصة</h2>
+        <p class="ops-help">لحماية خصوصية البيانات، يرجى تسجيل الدخول للبحث في طلباتك ووثائقك ومواعيدك ومدفوعاتك، أو استخدام <a href="{{ route('public.verify') }}">بوابة التحقق الإلكتروني من الوثائق</a>.</p>
+        <div class="ops-toolbar" style="margin-top:1rem;">
+          <a href="{{ route('login') }}" class="btn btn-primary">تسجيل الدخول</a>
+          <a href="{{ route('public.verify') }}" class="btn btn-outline">التحقق الإلكتروني من الوثائق</a>
+        </div>
+      </article>
+    @else
     <article class="card ops-card" style="padding:1.5rem;margin-bottom:1.5rem;">
       <h2>البحث وتصفية الاستعلام</h2>
       <form method="GET" action="{{ $activeSector === 'all' ? route('inquiries.index') : route('inquiries.sector', $activeSector) }}" class="ops-form-grid">
@@ -67,13 +78,6 @@
       </form>
     </article>
 
-    @guest
-      <article class="card ops-card" style="padding:1.5rem;">
-        <h2>تسجيل الدخول مطلوب لعرض سجلاتك الخاصة</h2>
-        <p class="ops-help">لحماية خصوصية البيانات، يرجى تسجيل الدخول لعرض طلباتك ووثائقك ومواعيدك ومدفوعاتك، أو استخدام <a href="{{ route('public.verify') }}">بوابة التحقق الإلكتروني من الوثائق</a>.</p>
-        <a href="{{ route('login') }}" class="btn btn-primary">تسجيل الدخول</a>
-      </article>
-    @else
       <article class="card ops-card" style="padding:1.5rem;margin-bottom:1.5rem;">
         <h2>نتائج استعلام الطلبات والمعاملات</h2>
         <div class="ops-table-wrap">

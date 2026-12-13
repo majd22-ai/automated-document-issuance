@@ -131,6 +131,7 @@ Route::get('/platform/{page}', function (string $page) {
 
 Route::view('/help/technical-issue', 'public.contact', ['mode' => 'technical'])->name('help.technical-issue');
 
+Route::redirect('/services', '/e-services', 302)->name('services.index');
 Route::get('/e-services', [\App\Http\Controllers\EServicesHubController::class, 'index'])->name('e-services.index');
 Route::get('/inquiries', [\App\Http\Controllers\InquiryHubController::class, 'index'])->name('inquiries.index');
 Route::get('/inquiries/{sector}', [\App\Http\Controllers\InquiryHubController::class, 'index'])->whereIn('sector', ['all', 'identity', 'passports', 'traffic', 'appointments', 'documents', 'dependents', 'payments'])->name('inquiries.sector');

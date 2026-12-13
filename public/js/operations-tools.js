@@ -87,7 +87,9 @@
     showView(name, !fromLauncher);
     if (fromLauncher) heading.focus();
   }
-  document.querySelectorAll('[data-ops-open]').forEach(button => button.addEventListener('click', event => {
+  document.addEventListener('click', event => {
+    const button = event.target.closest('[data-ops-open]');
+    if (!button) return;
     if (button.dataset.opsOpen === 'citizen-postal' && postalForm) {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
@@ -107,7 +109,7 @@
       receptionUrl.searchParams.set('reference', button.dataset.opsFingerprintReference);
     }
     openPanel(button, button.dataset.opsOpen);
-  }));
+  });
 
   postalForm?.addEventListener('submit', async event => {
     event.preventDefault();

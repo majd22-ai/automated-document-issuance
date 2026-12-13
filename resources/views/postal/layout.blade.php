@@ -6,6 +6,7 @@
   <link rel="stylesheet" href="{{ asset('css/platform-colors.css') }}?v={{ filemtime(public_path('css/platform-colors.css')) }}">
   <link rel="stylesheet" href="{{ asset('css/postal-network.css') }}">
   <link rel="stylesheet" href="{{ asset('css/service-banner.css') }}?v={{ filemtime(public_path('css/service-banner.css')) }}">
+  <link rel="stylesheet" href="{{ asset('css/operations-workspace.css') }}?v={{ filemtime(public_path('css/operations-workspace.css')) }}">
 </head>
 <body class="postal-page">
 @php
@@ -21,4 +22,6 @@
   <header><h1>بوابة موظفي البريد — صنعاء</h1><p class="postal-demo">بيانات تجريبية — محاكاة تعليمية مستقلة؛ ليست خدمة رسمية للبريد اليمني ولا تأكيداً لمواقع فروعه.</p></header>
   @if($errors->any())<div role="alert"><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
   @yield('content')
-</main></body></html>
+</main>
+@stack('scripts')
+</body></html>

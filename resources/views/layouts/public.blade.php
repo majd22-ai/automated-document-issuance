@@ -65,6 +65,7 @@
   <a class="gov-skip-link" href="#main-content">تجاوز إلى المحتوى الرئيسي</a>
   @php
     $bannerRoute = request()->routeIs('register.*') ? 'register' : request()->route()?->getName();
+    $bannerCompact = $operationsWorkspace || request()->routeIs('login', 'register', 'register.*', 'password.*', 'citizen.*', 'passport.*', 'profile.*', 'inquiries.*', 'e-services.*');
     $preservePageBanner = request()->routeIs('home', 'services.identity.*', 'services.passports.*', 'services.driving-licenses.*', 'services.civil-registry.*', 'services.catalog.show');
     $serviceBanner = match ($bannerRoute) {
       'services.identity' => [

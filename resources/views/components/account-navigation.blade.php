@@ -4,17 +4,23 @@
   $adminAccount = $account->role === 'admin';
   $citizenAccount = $account->role === 'citizen';
   $accountNameParts = preg_split('/\s+/u', trim($account->name), -1, PREG_SPLIT_NO_EMPTY);
-  $accountLabel = implode(' ', array_slice($accountNameParts, 0, ($employeeAccount || $adminAccount) ? 1 : 2));
+  $accountLabel = implode(' ', array_slice($accountNameParts, 0, 2));
+  $rolePrefix = $adminAccount ? 'المدير' : ($employeeAccount ? 'الموظف' : 'المواطن');
+  $firstWord = $accountNameParts[0] ?? '';
+  $displayAccountTitle = in_array($firstWord, ['مدير', 'المدير', 'موظف', 'الموظف', 'الوكيل', 'مواطن', 'المواطن'], true)
+    ? ($accountLabel ?: $rolePrefix)
+    : trim($rolePrefix.' '.$accountLabel);
+  $unreadCount = $account->unreadNotifications()->count();
   $inboxRoute = $account->role.'.notifications.index';
 @endphp
 <div class="gov-nav-dropdown gov-account-dropdown" data-menu="account">
   <button type="button" class="gov-nav-link gov-dropdown-trigger" aria-expanded="false" aria-controls="gov-account-menu" title="{{ $account->name }}">
-    <x-icon name="user" /><span class="gov-account-label">{{ $adminAccount ? 'المدير' : ($employeeAccount ? 'الموظف' : 'المواطن') }} {{ $accountLabel }}</span>
+    <x-icon name="user" /><span class="gov-account-label">{{ $displayAccountTitle }}</span>
     <span class="gov-caret" aria-hidden="true"><x-icon name="chevron-down" /></span>
   </button>
   <div class="gov-dropdown-content gov-account-menu" id="gov-account-menu">
     <a href="{{ route('profile.edit') }}" @if(request()->routeIs('profile.edit')) aria-current="page" @endif>
-      <x-icon name="user" /> الملف الشخصي
+      <x-icon name="user" style="color: var(--primary-gold);" /> الملف الشخصي
     </a>
     @if($adminAccount)
       <a href="{{ route('admin.dashboard') }}" @if(request()->routeIs('admin.dashboard')) aria-current="page" @endif>الإدارة والرقابة</a>
@@ -30,4 +36,4 @@
     <form method="POST" action="{{ route('logout') }}" class="gov-account-logout">@csrf<button type="submit"><x-icon name="log-out" /> تسجيل الخروج</button></form>
   </div>
 </div>
-@if($inboxRoute)<a class="gov-nav-link" href="{{ route($inboxRoute) }}">الإشعارات <span class="gov-notification-count" aria-label="عدد الإشعارات غير المقروءة">{{ $account->unreadNotifications()->count() }}</span></a>@endif
+@if($inboxRoute)<a class="gov-nav-link" href="{{ route($inboxRoute) }}">الإشعارات <span class="gov-notification-count" data-count="{{ $unreadCount }}" aria-label="عدد الإشعارات غير المقروءة">{{ $unreadCount }}</span></a>@endif

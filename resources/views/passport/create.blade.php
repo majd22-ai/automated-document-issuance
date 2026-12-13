@@ -163,7 +163,7 @@
             @endif
             <div class="ops-grid">
                 @foreach (\App\Models\PassportApplication::DOCUMENT_LABELS as $key => $label)
-                    <div class="card" style="padding:.85rem;border:1px solid #e2e8f0;">
+                    <div class="card" @if(in_array($key, ['birth_certificate', 'guardianship_proof', 'guardian_id_front', 'guardian_id_back'], true)) data-minor-doc="1" @endif style="padding:.85rem;border:1px solid #e2e8f0;">
                         <label for="passport-file-{{ $key }}" style="display:block;font-weight:600;margin-bottom:.35rem;">{{ $label }}</label>
                         <input type="file" id="passport-file-{{ $key }}" name="files[{{ $key }}]" accept="image/jpeg,image/png{{ $key === 'personal_photo' ? '' : ',application/pdf' }}">
                         <div style="margin-top:.4rem;display:flex;gap:.5rem;align-items:center;">

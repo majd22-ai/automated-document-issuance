@@ -1,9 +1,21 @@
 @extends('layouts.public')
 @section('title', 'الإشعارات - منصة الإصدار الآلي')
 @section('content')
-<section class="section"><div class="container"><h1>إشعاراتي</h1>@include('operations.messages')<p>غير المقروءة: {{ $unread }}</p>
-<form method="GET"><label for="notification-read-filter">حالة القراءة</label><select class="form-control" id="notification-read-filter" name="read"><option value="">كل الإشعارات</option><option value="unread" @selected(request('read')==='unread')>غير مقروءة</option><option value="read" @selected(request('read')==='read')>مقروءة</option></select><button class="btn btn-outline">تصفية</button></form>
-<form method="POST" action="{{ route('citizen.notifications.read-all') }}">@csrf<button class="btn btn-outline">تعليم الكل كمقروء</button></form>
+<section class="section"><div class="gov-container"><h1>إشعاراتي</h1>@include('operations.messages')<p>غير المقروءة: {{ $unread }}</p>
+<div class="ops-toolbar" style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin-block:16px;">
+  <form method="GET" style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;">
+    <div>
+      <label for="notification-read-filter" style="display:block;font-size:13px;font-weight:600;margin-bottom:4px;">حالة القراءة</label>
+      <select class="form-control" id="notification-read-filter" name="read" style="min-width:180px;">
+        <option value="">كل الإشعارات</option>
+        <option value="unread" @selected(request('read')==='unread')>غير مقروءة</option>
+        <option value="read" @selected(request('read')==='read')>مقروءة</option>
+      </select>
+    </div>
+    <button class="btn btn-outline">تصفية</button>
+  </form>
+  <form method="POST" action="{{ route('citizen.notifications.read-all') }}">@csrf<button class="btn btn-outline">تعليم الكل كمقروء</button></form>
+</div>
 @forelse($notifications as $notification)<article class="card" style="padding:1.5rem;margin-block:1rem"><h2>{{ is_string($notification->data['title']??null)?$notification->data['title']:'إشعار في حسابك' }}</h2><p>{{ $notification->read_at?'مقروء':'جديد' }} — {{ $notification->created_at->format('Y-m-d H:i') }}</p><p>{{ is_string($notification->data['body']??null)?$notification->data['body']:'' }}</p>
 <div style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;">
 @if($notification->request_id && !$firstIssueRequestIds->has($notification->request_id) && !$notification->document_id && !isset($notification->data['passport_application_id']) && !in_array($notification->data['kind'] ?? null, ['renewal_paid','renewal_invoice'], true))

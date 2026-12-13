@@ -2,7 +2,10 @@
 @section('title','مساحة عمل الموظف')
 @section('content')
 <x-workspace-dashboard dashboard-role="employee">
-<x-workspace-heading title="مرحبًا، {{ explode(' ', trim(auth()->user()->name))[0] }}" role-label="مساحة الموظف" description="تعرض هذه المساحة المهام والخدمات التي فوضك بها مدير النظام فقط." />
+@php
+  $employeeShortName = implode(' ', array_slice(preg_split('/\s+/u', trim(auth()->user()->name), -1, PREG_SPLIT_NO_EMPTY), 0, 2));
+@endphp
+<x-workspace-heading title="مرحبًا، {{ $employeeShortName }}" role-label="مساحة الموظف" description="تعرض هذه المساحة المهام والخدمات التي فوضك بها مدير النظام فقط." />
 @include('operations.messages')
 @if(count($modules) > 1)
 <x-workspace-quick-links title="أقسام عملي المتاحة" :items="array_values(array_filter($modules, fn ($module) => !in_array($module['key'], ['dashboard', 'verification'], true)))" />
@@ -13,7 +16,7 @@
 @endif
 <div class="ops-grid" aria-label="ملخص العمل">
 <article class="ops-metric"><strong>{{ max(0,count($modules)-1) }}</strong><p>أقسام عمل متاحة حسب التفويض</p></article>
-<article class="ops-metric"><strong>{{ $grants->filter(fn($grant)=>collect(['can_review','can_approve','can_assign','can_issue','can_deliver','can_verify','can_activate'])->contains(fn($ability)=>(bool)$grant->{$ability}))->count() }}</strong><p>خدمات مفوضة</p></article>
+<article class="ops-metric"><strong>{{ $grants->filter(fn($grant)=>collect(['can_review','can_approve','can_assign','can_issue','can_deliver','can_verify','can_activate'])->contains(fn($ability)=>(bool)$grant->{$ability}))->count() + ($passportGrantCount ?? 0) }}</strong><p>خدمات مفوضة</p></article>
 </div>
 @if($grants->isNotEmpty())
 <article class="card ops-card" id="my-permissions"><h2>خدماتي وصلاحياتي</h2><p class="ops-help">هذه الصلاحيات للعرض فقط؛ تعديلها متاح لمدير النظام.</p><div class="ops-table-wrap"><table><thead><tr><th>الخدمة</th><th>المهام المسموحة</th></tr></thead><tbody>

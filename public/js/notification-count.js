@@ -68,7 +68,10 @@
       if (!response.ok || !response.headers.get('content-type')?.includes('application/json')) return;
       const result = await response.json();
       if (Number.isSafeInteger(result.unread) && result.unread >= 0) {
-        for (const badge of badges) badge.textContent = String(result.unread);
+        for (const badge of badges) {
+          badge.textContent = String(result.unread);
+          badge.dataset.count = String(result.unread);
+        }
       }
       if (Array.isArray(result.notifications)) {
         queue.push(...result.notifications);
