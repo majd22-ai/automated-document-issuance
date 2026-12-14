@@ -6,6 +6,7 @@
   $delivery = $document->delivery;
   $renewal = $document->application && \App\Services\DocumentRenewal::applies($document->application);
   $replacement = $document->holder_snapshot["replacement"] ?? false;
+  $isIdentityRenewal = $document->application?->service_code === 'identity-renewal';
   $identityDelivery = $document->application && \App\Services\Identity\IdentityJourney::applies($document->application);
   $identityDeliveryNext = match($delivery?->status) {
     'ready' => ['preparing'],
@@ -21,8 +22,11 @@
 @if($document->previousDocument)<p>{{ $replacement ? "بدل فاقد للبطاقة السابقة" : "تجديد للوثيقة السابقة" }}: {{ $document->previousDocument->document_number }}. تم حفظ سجلها التاريخي.</p>@endif
 @if($document->successor)<p>الوثيقة اللاحقة <bdi>{{ $document->successor->document_number }}</bdi></p>@endif
 @can('download',$document) @if(($document->issuance_rules['electronic_copy']??'none')!=='none' || ($document->document_type_code === 'birth_certificate'))<a class="btn btn-outline" href="{{ route($prefix.'.documents.download',$document->id) }}">{{ ($document->document_type_code === 'birth_certificate')?'تنزيل ملف PDF التجريبي':'تنزيل النسخة الإلكترونية الداخلية القابلة للطباعة' }}</a>@endif @endcan
+@if($isIdentityRenewal && $document->issued_by && $document->status === 'active')
+  <a class="btn btn-primary" href="{{ route($prefix.'.documents.electronic-card', $document->id) }}">{{ auth()->user()->role === 'employee' ? 'عرض وطباعة البطاقة الإلكترونية' : 'عرض البطاقة الإلكترونية' }}</a>
+@endif
 @if($replacement && auth()->user()->role === "citizen")<p><a class="btn btn-primary" href="{{ route('citizen.documents.identity-card.pdf', $document) }}">تنزيل بطاقة بدل الفاقد PDF</a></p>@endif
-@if($delivery)<h2>الاستلام والتسليم</h2><p>{{ $delivery->label() }}</p><p>الطريقة: {{ ['pickup'=>'استلام شخصي','address'=>'توصيل لعنوان'][$delivery->method]??'لم تحدد' }}</p>@if($delivery->center)<p>المركز: {{ $delivery->center }}</p>@endif
+@if($delivery && !$isIdentityRenewal)<h2>الاستلام والتسليم</h2><p>{{ $delivery->label() }}</p><p>الطريقة: {{ ['pickup'=>'استلام شخصي','address'=>'توصيل لعنوان'][$delivery->method]??'لم تحدد' }}</p>@if($delivery->center)<p>المركز: {{ $delivery->center }}</p>@endif
 @can('chooseDelivery',$document) @if($delivery->address)<p>عنوانك المسجل: {{ $delivery->address }}</p>@endif @endcan
 @if($delivery->delivered_at)<p>تاريخ التسليم: {{ $delivery->delivered_at->format('Y-m-d H:i') }}</p>@endif
 @can('chooseDelivery',$document) @if(!$replacement && !$renewal && in_array($delivery->status,['awaiting_choice','ready']) && $document->status==='active')

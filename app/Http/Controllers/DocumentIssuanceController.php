@@ -75,6 +75,38 @@ class DocumentIssuanceController extends Controller
         return response()->view('documents.show', compact('document'))->header('Cache-Control', 'no-store, private');
     }
 
+    public function electronicCard(Request $request, string $id)
+    {
+        $document = $this->document($request, $id);
+        abort_unless(
+            $document->issued_by !== null
+            && $document->status === 'active'
+            && $document->document_type_code === 'identity'
+            && $document->application?->service_code === 'identity-renewal',
+            404
+        );
+        $copy = $document->copies()->latest('id')->first();
+        abort_if(! $copy || $copy->contents() === null, 404, 'النسخة الإلكترونية للبطاقة غير متوفرة.');
+
+        $identityPhoto = null;
+        $snapshot = $document->holder_snapshot['identity_card_photo'] ?? null;
+        if ($snapshot && ! empty($snapshot['attachment_id'])) {
+            $photo = \App\Models\CitizenAttachment::find($snapshot['attachment_id']);
+            if ($photo && $photo->user_id === $document->user_id && $photo->citizen_service_request_id === $document->citizen_service_request_id
+                && in_array($photo->mime_type, ['image/png', 'image/jpeg'], true)
+                && hash_equals((string) ($snapshot['sha256'] ?? ''), (string) $photo->sha256)
+                && $photo->intact()) {
+                $identityPhoto = 'data:'.$photo->mime_type.';base64,'.base64_encode(\Illuminate\Support\Facades\Storage::disk('attachments')->get($photo->storage_path));
+            }
+        }
+
+        $document->load(['previousDocument', 'application']);
+        $isEmployee = $request->user()->role === 'employee';
+
+        return response()->view('documents.electronic-identity-card', compact('document', 'identityPhoto', 'isEmployee'))
+            ->header('Cache-Control', 'no-store, private');
+    }
+
     public function download(Request $request, string $id)
     {
         $document = $this->document($request, $id);

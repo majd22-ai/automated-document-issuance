@@ -401,6 +401,7 @@ Route::middleware(['auth', 'role:citizen'])
         Route::get('/documents', [CitizenDataController::class, 'documents'])->name('documents.index');
         Route::get('/documents/{id}', [DocumentIssuanceController::class, 'show'])->name('documents.show');
         Route::get('/documents/{id}/download', [DocumentIssuanceController::class, 'download'])->name('documents.download');
+        Route::get('/documents/{id}/electronic-card', [DocumentIssuanceController::class, 'electronicCard'])->name('documents.electronic-card');
         Route::get('/documents/{id}/identity-card.pdf', [DocumentIssuanceController::class, 'identityCardPdf'])->middleware('throttle:12,1')->name('documents.identity-card.pdf');
         Route::post('/documents/{id}/delivery', [DocumentIssuanceController::class, 'choose'])->name('documents.delivery.choose');
 
@@ -494,6 +495,7 @@ Route::middleware(['auth', 'role:employee'])
         Route::get('/deliveries', [DocumentIssuanceController::class, 'deliveries'])->name('deliveries.index');
         Route::get('/documents/{id}', [DocumentIssuanceController::class, 'show'])->name('documents.show');
         Route::get('/documents/{id}/download', [DocumentIssuanceController::class, 'download'])->name('documents.download');
+        Route::get('/documents/{id}/electronic-card', [DocumentIssuanceController::class, 'electronicCard'])->name('documents.electronic-card');
         Route::post('/documents/{id}/delivery', [DocumentIssuanceController::class, 'choose'])->name('documents.delivery.choose');
         Route::post('/documents/{id}/delivery-status', [DocumentIssuanceController::class, 'status'])->name('documents.delivery.status');
         Route::post('/documents/{id}/regenerate', [DocumentIssuanceController::class, 'regenerate'])->name('documents.regenerate');

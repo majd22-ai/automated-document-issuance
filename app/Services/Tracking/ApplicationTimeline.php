@@ -80,7 +80,7 @@ class ApplicationTimeline
         [$label, $tone] = match (true) {
             $status === 'rejected' => ['مرفوض', 'danger'],
             $status === 'cancelled' => ['ملغى', 'muted'],
-            $status === 'completed' => [$delivery?->status === 'delivered' ? 'مكتمل — تم التسليم' : 'جاهز ومكتمل', 'success'],
+            $status === 'completed' => [$delivery?->status === 'delivered' ? 'مكتمل — تم التسليم' : ($application->service_code === 'identity-renewal' ? 'مكتمل — البطاقة الإلكترونية متاحة' : 'جاهز ومكتمل'), 'success'],
             $status === 'requires_correction' && $needsAttachment => ['مطلوب إعادة رفع صورة / مرفق', 'warning'],
             $status === 'requires_correction' => ['مطلوب استكمال بيانات أو مرفقات', 'warning'],
             $renewalPaymentStatus === \App\Services\Payment\MockPaymentGateway::STATUS_PENDING => ['الدفع قيد المعالجة', 'info'],

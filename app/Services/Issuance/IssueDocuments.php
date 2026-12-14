@@ -51,8 +51,9 @@ class IssueDocuments
                     $holder['theory_attempt_id'] = $request->drivingTestAttempts()->where('test_type', 'theory')->where('result', 'passed')->latest('id')->value('id');
                     $holder['practical_attempt_id'] = $request->drivingTestAttempts()->where('test_type', 'practical')->where('result', 'passed')->latest('id')->value('id');
                 }
+                $isIdentityRenewal = $request->service_code === 'identity-renewal' && $request->identityCardForm?->isRenewal();
                 if (\App\Services\Identity\IdentityJourney::applies($request)) {
-                    $rules['completion_stage'] = 'delivery';
+                    $rules['completion_stage'] = $isIdentityRenewal ? 'issuance' : 'delivery';
                     $rules['electronic_copy'] = 'internal_html';
                     $photo = $request->identityCardForm->isRenewal()
                         ? $request->identityCardForm->photo
@@ -61,6 +62,22 @@ class IssueDocuments
                         throw ValidationException::withMessages(['photo' => 'يلزم توفر الصورة الشخصية المعتمدة قبل الإصدار.']);
                     }
                     $holder['identity_card_photo'] = ['attachment_id' => $photo->id, 'sha256' => $photo->sha256];
+                    if ($isIdentityRenewal) {
+                        $formData = $request->identityCardForm->data ?? [];
+                        $registry = $owner->mock_person_id && \App\Services\Registration\MockCivilSystems::enabled()
+                            ? \Illuminate\Support\Facades\DB::table('mock_civil_persons')->where('id', $owner->mock_person_id)->first()
+                            : null;
+                        $holder = array_replace($holder, array_filter([
+                            'name' => $registry?->name ?? ($formData['applicant_name'] ?? $owner->name),
+                            'national_id' => $registry?->national_id ?? ($formData['national_id'] ?? $owner->nationalIdentity()),
+                            'birth_date' => $registry?->birth_date ?? ($formData['birth_date'] ?? null),
+                            'birth_place' => $registry?->birth_place ?? ($formData['birth_place'] ?? null),
+                            'gender' => $registry?->gender ?? null,
+                            'nationality' => $registry?->nationality ?? $owner->nationality,
+                            'father_name' => $registry?->father_name ?? null,
+                            'mother_name' => $registry?->mother_name ?? null,
+                        ], fn ($value) => $value !== null && $value !== ''));
+                    }
                 }
                 $previous = null;
                 if ($replacement) {
@@ -185,15 +202,17 @@ class IssueDocuments
                     'issued_by' => $actor->id, 'issued_recorded_at' => now(), 'issuance_rules' => $rules, 'holder_snapshot' => $holder, 'workflow_version' => 0,
                 ]);
                 $document->save();
-                $center = $replacement ? \App\Services\LostCardWorkflow::CENTER : null;
-                if ($renewal || $request->identityCardForm?->isRenewal()) {
-                    $center = $request->appointments()->whereIn('status', ['booked', 'confirmed'])->with('slot')->first()?->slot?->center;
-                    if (! $center) {
-                        throw ValidationException::withMessages(['delivery' => 'يلزم موعد استلام مؤكد لإصدار الوثيقة.']);
+                if (! $isIdentityRenewal) {
+                    $center = $replacement ? \App\Services\LostCardWorkflow::CENTER : null;
+                    if ($renewal) {
+                        $center = $request->appointments()->whereIn('status', ['booked', 'confirmed'])->with('slot')->first()?->slot?->center;
+                        if (! $center) {
+                            throw ValidationException::withMessages(['delivery' => 'يلزم موعد استلام مؤكد لإصدار الوثيقة.']);
+                        }
                     }
+                    (new DocumentDelivery)->forceFill(['citizen_document_id' => $document->id, 'status' => $center ? 'ready' : 'awaiting_choice']
+                        + ($center ? ['method' => 'pickup', 'center' => $center] : []))->save();
                 }
-                (new DocumentDelivery)->forceFill(['citizen_document_id' => $document->id, 'status' => $center ? 'ready' : 'awaiting_choice']
-                    + ($center ? ['method' => 'pickup', 'center' => $center] : []))->save();
                 if ($rules['electronic_copy'] !== 'none') {
                     try {
                         $copy = $this->copies->generate($document, $actor);

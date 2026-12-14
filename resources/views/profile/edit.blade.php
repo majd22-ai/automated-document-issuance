@@ -3,6 +3,7 @@
 @section('content')
 @php
   $isCitizen = $user->role === 'citizen';
+  $isEmployee = $user->role === 'employee';
   $displayName = $civilRecord?->name ?? $user->name;
   $profileKind = match ($user->role) {
     'citizen' => 'الملف الشخصي للمواطن',
@@ -31,7 +32,7 @@
         <div class="alert alert-danger" role="alert"><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>
       @endif
 
-      <form method="POST" action="{{ route($isCitizen ? 'citizen.contact.update' : 'profile.update') }}">
+      <form method="POST" action="{{ route($isCitizen ? 'citizen.contact.update' : 'profile.update') }}" @if($isEmployee) data-field-errors @endif>
         @csrf
         @method('PATCH')
         <section class="citizen-profile-section" aria-labelledby="profile-basics">
@@ -41,7 +42,11 @@
               <dt>الاسم الكامل</dt><dd>{{ $displayName }}</dd>
             @else
               <dt><label for="profile-name">الاسم الكامل</label></dt>
-              <dd class="citizen-profile-input"><input class="form-control" id="profile-name" name="name" value="{{ old('name', $user->name) }}" maxlength="100" autocomplete="name" required></dd>
+              <dd class="citizen-profile-input"><input class="form-control" id="profile-name" name="name" value="{{ old('name', $user->name) }}" maxlength="100" autocomplete="name" required @if($isEmployee) @error('name') aria-invalid="true" aria-describedby="profile-name-error" @enderror @endif>
+              @if($isEmployee)
+              @error('name')<p id="profile-name-error" class="server-field-error" data-inline-error="name">{{ $message }}</p>@enderror
+            @endif
+              </dd>
               <dt>اسم المستخدم</dt><dd><bdi>{{ $user->username ?: 'غير مسجل' }}</bdi></dd>
             @endif
             <dt>الرقم الوطني</dt><dd><bdi>{{ ($civilRecord ? $civilRecord->national_id : $user->nationalIdentity()) ?: 'غير مسجل' }}</bdi></dd>
@@ -63,11 +68,17 @@
           <h2 id="profile-contact"><x-icon name="phone" /> {{ $isCitizen ? 'بيانات التواصل والعنوان' : 'بيانات التواصل' }}</h2>
           <div class="form-group">
             <label class="form-label" for="profile-email">البريد الإلكتروني</label>
-            <input class="form-control" type="email" id="profile-email" name="email" value="{{ old('email', $user->email) }}" maxlength="255" autocomplete="email" required>
+            <input class="form-control" type="email" id="profile-email" name="email" value="{{ old('email', $user->email) }}" maxlength="255" autocomplete="email" required @if($isEmployee) @error('email') aria-invalid="true" aria-describedby="profile-email-error" @enderror @endif>
+            @if($isEmployee)
+              @error('email')<p id="profile-email-error" class="server-field-error" data-inline-error="email">{{ $message }}</p>@enderror
+            @endif
           </div>
           <div class="form-group">
             <label class="form-label" for="profile-phone">رقم الهاتف</label>
-            <input class="form-control" type="tel" id="profile-phone" name="phone" value="{{ old('phone', $user->phone) }}" maxlength="30" autocomplete="tel" dir="ltr">
+            <input class="form-control" type="tel" id="profile-phone" name="phone" value="{{ old('phone', $user->phone) }}" maxlength="30" autocomplete="tel" dir="ltr" @if($isEmployee) @error('phone') aria-invalid="true" aria-describedby="profile-phone-error" @enderror @endif>
+            @if($isEmployee)
+              @error('phone')<p id="profile-phone-error" class="server-field-error" data-inline-error="phone">{{ $message }}</p>@enderror
+            @endif
           </div>
           @if($isCitizen)
             <div class="form-group">

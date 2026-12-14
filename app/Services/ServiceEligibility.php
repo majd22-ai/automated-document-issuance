@@ -115,7 +115,7 @@ class ServiceEligibility
         } elseif (($rules['restriction_source'] ?? 'manual') === 'external') {
             $report->add($this->evidence->restrictions($citizen, $service, $request));
         } elseif (($rules['restriction_source'] ?? 'manual') === 'manual') {
-            $report->add(new RequirementResult('restrictions', 'التحقق من الموانع', $current ? State::Met : State::Unverifiable, $current ? 'التقييم اليدوي الموثق لا يسجل مانعًا لهذه الخدمة.' : 'لا يوجد تقييم مستقل للموانع.', mandatory: ! $deferManualAssessment && ! $renewal));
+            $report->add(new RequirementResult('restrictions', 'التحقق من الموانع', $current ? State::Met : State::Unverifiable, $current ? 'التقييم اليدوي الموثق لا يسجل مانعًا لهذه الخدمة.' : 'لا يوجد تقييم مستقل للموانع.', mandatory: ! $deferManualAssessment && ! $renewal && ! $linkedIdentityRenewal));
         } else {
             $report->add(new RequirementResult('restrictions', 'التحقق من الموانع', State::Unverifiable, 'نوع مصدر الموانع غير معرّف بصورة صحيحة.'));
         }

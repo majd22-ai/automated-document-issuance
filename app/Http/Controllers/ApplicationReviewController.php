@@ -87,7 +87,7 @@ class ApplicationReviewController extends Controller
             $reviewers = User::where('role', 'employee')->where('is_active', true)->whereHas('reviewPermissions', fn ($q) => $q->where('government_service_id', $application->government_service_id)->where('can_review', true))->get(['id', 'name']);
             $registrySuggestedSection = $this->suggestedRegistrySection($application);
             $registryIdentity = $owner->mock_person_id && MockCivilSystems::enabled() && Gate::allows('viewAnyDemoCivilRegistry', User::class)
-                ? DB::table('mock_civil_persons')->where('id', $owner->mock_person_id)->first(['name', 'national_id'])
+                ? DB::table('mock_civil_persons')->where('id', $owner->mock_person_id)->first(['name', 'national_id', 'birth_date', 'birth_place', 'gender', 'nationality', 'father_name', 'mother_name'])
                 : null;
 
             return response(view('employee.reviews.show', compact('application', 'report', 'approvalReport', 'fingerprint', 'reviewers', 'registrySuggestedSection', 'registryIdentity'))->render())->header('Cache-Control', 'no-store, private');

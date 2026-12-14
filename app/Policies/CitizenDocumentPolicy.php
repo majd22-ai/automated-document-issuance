@@ -31,7 +31,8 @@ class CitizenDocumentPolicy
 
     public function chooseDelivery(User $user, CitizenDocument $document): bool
     {
-        if ($document->document_type_code === 'passport' && $document->application?->passportApplication) {
+        if (($document->document_type_code === 'passport' && $document->application?->passportApplication)
+            || $document->application?->service_code === 'identity-renewal') {
             return false;
         }
         return $this->view($user, $document) && ($user->role === 'citizen' || $user->canReviewService($document->government_service_id, 'can_deliver'));
@@ -39,7 +40,8 @@ class CitizenDocumentPolicy
 
     public function updateDelivery(User $user, CitizenDocument $document): bool
     {
-        if ($document->document_type_code === 'passport' && $document->application?->passportApplication) {
+        if (($document->document_type_code === 'passport' && $document->application?->passportApplication)
+            || $document->application?->service_code === 'identity-renewal') {
             return false;
         }
         return $this->view($user, $document) && $user->canReviewService($document->government_service_id,'can_deliver');

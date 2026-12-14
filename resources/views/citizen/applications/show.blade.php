@@ -11,6 +11,10 @@
   @if(\App\Services\DocumentRenewal::applies($application) && $application->issuedDocument)
     <a class="btn btn-outline" href="{{ route('citizen.documents.show', $application->issuedDocument) }}">عرض الوثيقة المجددة</a>
   @endif
+  @if($application->service_code === 'identity-renewal' && $application->issuedDocument && $application->issuedDocument->issued_by && $application->issuedDocument->status === 'active')
+    <a class="btn btn-primary" href="{{ route('citizen.documents.electronic-card', $application->issuedDocument) }}">عرض البطاقة الإلكترونية</a>
+    <a class="btn btn-outline" href="{{ route('citizen.documents.show', $application->issuedDocument) }}">تفاصيل الوثيقة</a>
+  @endif
   @if($application->service_code === 'license-first-issue' && $application->submitted_at)
     <p><a class="btn btn-outline" href="{{ route('citizen.applications.driving-license.pdf', $application->id) }}">تحميل استمارة رخصة القيادة PDF</a></p>
     @if($application->service_fee !== null && (float) $application->service_fee > 0)

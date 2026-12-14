@@ -20,6 +20,37 @@
     </tbody>
 </table>
 </div>
+<article class="card ops-card" style="padding:1.5rem;margin-block:1rem" aria-label="بيانات المواطن للتحقق من السجل المدني">
+    <h3>بيانات المواطن للتحقق من محاكاة السجل المدني</h3>
+    <dl class="review-photo-identity">
+        <dt>اسم المواطن</dt><dd>{{ $registryIdentity?->name ?? (data_get($identityForm->data, 'applicant_name') ?: $application->citizen->name) }}</dd>
+        <dt>الرقم الوطني</dt><dd><bdi>{{ $registryIdentity?->national_id ?: data_get($identityForm->data, 'national_id') ?: ($application->citizen->national_id ?: 'غير مسجل') }}</bdi></dd>
+        @if($birthDate = $registryIdentity?->birth_date ?? data_get($identityForm->data, 'birth_date'))
+            <dt>تاريخ الميلاد</dt><dd><bdi>{{ $birthDate }}</bdi></dd>
+        @endif
+        @if($birthPlace = $registryIdentity?->birth_place ?? data_get($identityForm->data, 'birth_place'))
+            <dt>مكان الميلاد</dt><dd>{{ $birthPlace }}</dd>
+        @endif
+        @if($registryIdentity?->father_name)
+            <dt>اسم الأب</dt><dd>{{ $registryIdentity->father_name }}</dd>
+        @endif
+        @if($registryIdentity?->mother_name)
+            <dt>اسم الأم</dt><dd>{{ $registryIdentity->mother_name }}</dd>
+        @endif
+        @if($registryIdentity?->gender)
+            <dt>الجنس</dt><dd>{{ $registryIdentity->gender }}</dd>
+        @endif
+        @if($registryIdentity?->nationality)
+            <dt>الجنسية</dt><dd>{{ $registryIdentity->nationality }}</dd>
+        @endif
+        @if($previousCardNumber = $renewal->previous($identityForm)?->document_number)
+            <dt>رقم البطاقة السابقة</dt><dd><bdi>{{ $previousCardNumber }}</bdi></dd>
+        @endif
+    </dl>
+    @can('viewAnyDemoCivilRegistry', \App\Models\User::class)
+        <p style="margin-block-start:1rem;margin-block-end:0"><button type="button" class="btn btn-outline" data-demo-registry-open data-ops-open="demo" aria-controls="operations-tools">فتح السجل المدني التجريبي</button></p>
+    @endcan
+</article>
 @else<p>ابدأ باستلام الطلب، ثم راجع الصورة الشخصية وبيانات الشاهدين. القبول المبدئي متاح بعد اكتمال المهام الثلاث.</p>@endif
 @if($application->status === 'submitted')
 @can('transition', [$application, \App\Enums\ServiceRequestStatus::UnderReview])

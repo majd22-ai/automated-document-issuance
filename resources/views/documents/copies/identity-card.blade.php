@@ -24,11 +24,20 @@
 <body>
     <main class="sheet">
         <article class="card">
-            <header><h1>{{ ($document->holder_snapshot['replacement'] ?? false) ? 'بطاقة شخصية بدل فاقد – تجريبية' : 'بطاقة شخصية تجريبية' }}</h1><span>منصة الإصدار الآلي للوثائق</span></header>
+            <header><h1>{{ ($document->holder_snapshot['replacement'] ?? false) ? 'بطاقة شخصية بدل فاقد – تجريبية' : ($document->application?->service_code === 'identity-renewal' ? 'بطاقة شخصية مجددة – تجريبية' : 'بطاقة شخصية تجريبية') }}</h1><span>منصة الإصدار الآلي للوثائق</span></header>
             <section>
                 <dl>
                     <dt>الاسم</dt><dd>{{ $document->holder_snapshot['name'] }}</dd>
                     <dt>رقم البطاقة</dt><dd><bdi>{{ $document->document_number }}</bdi></dd>
+                    @if(!empty($document->holder_snapshot['national_id']))
+                        <dt>الرقم الوطني</dt><dd><bdi>{{ $document->holder_snapshot['national_id'] }}</bdi></dd>
+                    @endif
+                    @if(!empty($document->holder_snapshot['birth_date']))
+                        <dt>تاريخ الميلاد</dt><dd><bdi>{{ $document->holder_snapshot['birth_date'] }}</bdi></dd>
+                    @endif
+                    @if(!empty($document->holder_snapshot['birth_place']))
+                        <dt>مكان الميلاد</dt><dd>{{ $document->holder_snapshot['birth_place'] }}</dd>
+                    @endif
                     <dt>تاريخ الإصدار</dt><dd><bdi>{{ $document->issued_at->format('Y-m-d') }}</bdi></dd>
                     @if($document->expires_at)
                         <dt>تاريخ الانتهاء</dt><dd><bdi>{{ $document->expires_at->format('Y-m-d') }}</bdi></dd>

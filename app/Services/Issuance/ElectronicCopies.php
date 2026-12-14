@@ -32,7 +32,7 @@ class ElectronicCopies
                 }
                 $identityPhoto = 'data:'.$photo->mime_type.';base64,'.base64_encode(Storage::disk('attachments')->get($photo->storage_path));
             }
-            $template = ($identityPhoto && $document->application?->service_code === 'identity-first-issue') || ($document->holder_snapshot['replacement'] ?? false)
+            $template = ($identityPhoto && in_array($document->application?->service_code, ['identity-first-issue', 'identity-renewal'], true)) || ($document->holder_snapshot['replacement'] ?? false)
                 ? 'identity-card' : $document->document_type_code;
             $viewName = view()->exists('documents.copies.'.$template) ? 'documents.copies.'.$template : 'documents.copies.generic';
             $html = view($viewName, compact('document', 'identityPhoto'))->render();

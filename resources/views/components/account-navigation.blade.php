@@ -26,7 +26,16 @@
       <a href="{{ route('admin.dashboard') }}" @if(request()->routeIs('admin.dashboard')) aria-current="page" @endif>الإدارة والرقابة</a>
     @elseif($employeeAccount)
       @unless(request()->routeIs('employee.*','profile.*','identity-workflow.*'))
-        @foreach(app(\App\Services\Workspace\EmployeeWorkspace::class)->modules($account) as $item)
+        @php
+          $residenceOnly = \App\Models\NeighborhoodOfficial::residenceOnly($account);
+          $modules = app(\App\Services\Workspace\EmployeeWorkspace::class)->modules($account);
+          $visibleModules = array_values(array_filter($modules, fn ($item) =>
+        (!$residenceOnly || in_array($item['route'], ['employee.dashboard', 'employee.notifications.index', 'employee.neighborhood-attestations.index'], true))
+        && ($item['key'] !== 'slots' || $account->can('manage', \App\Models\AppointmentSlot::class))
+        && ($item['key'] !== 'residence' || \App\Services\IdentityAttestations::enabled())
+    ));
+        @endphp
+        @foreach($visibleModules as $item)
         <a href="{{ route($item['route']) }}">{{ $item['label'] }}</a>
         @endforeach
       @endunless

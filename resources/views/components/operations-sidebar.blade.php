@@ -17,12 +17,15 @@
       ['سجل العمليات','admin.audit-logs.index','admin.audit-logs.*'],
     ];
   } else {
-    $navigation = array_map(fn($item)=>[$item['label'],$item['route'],$item['pattern']], array_filter(
-      app(\App\Services\Workspace\EmployeeWorkspace::class)->modules($operator),
-      fn ($item) => $item['key'] !== 'verification'
+    $residenceOnly = \App\Models\NeighborhoodOfficial::residenceOnly($operator);
+    $modules = app(\App\Services\Workspace\EmployeeWorkspace::class)->modules($operator);
+    $visibleModules = array_values(array_filter($modules, fn ($item) =>
+        (!$residenceOnly || in_array($item['route'], ['employee.dashboard', 'employee.notifications.index', 'employee.neighborhood-attestations.index'], true))
+        && ($item['key'] !== 'slots' || $operator->can('manage', \App\Models\AppointmentSlot::class))
+        && ($item['key'] !== 'residence' || \App\Services\IdentityAttestations::enabled())
     ));
+    $navigation = array_map(fn ($item) => [$item['label'], $item['route'], $item['pattern']], $visibleModules);
   }
-  if (\App\Models\NeighborhoodOfficial::residenceOnly($operator)) $navigation = array_values(array_filter($navigation, fn ($item) => in_array($item[1], ['employee.dashboard','employee.notifications.index','employee.neighborhood-attestations.index'], true)));
   if ($adminWorkspace && \App\Services\Registration\MockCivilSystems::enabled()) {
     $navigation[] = ['طلبات الجوازات', 'admin.passport.index', 'admin.passport.*'];
   }
