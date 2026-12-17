@@ -100,4 +100,14 @@ document.addEventListener('DOMContentLoaded', () => {
       if (event.key === 'Escape') bcModal.style.display = 'none';
     });
   }
+
+  document.querySelectorAll('[data-demo-form]').forEach(form => {
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      const result = form.querySelector('[data-demo-result]');
+      if (result) {
+        result.textContent = 'تمت معاينة إرسال النموذج بنجاح. هذه واجهة عرض تجريبية فقط ولا يتم إرسال البيانات إلى جهة فعلية.';
+      }
+    });
+  });
 });
