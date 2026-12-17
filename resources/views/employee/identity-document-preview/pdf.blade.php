@@ -9,7 +9,7 @@
             size: a4 portrait;
         }
         body {
-            font-family: 'DejaVu Sans', 'Arial', sans-serif;
+            font-family: xbriyaz, dejavusans, 'Arial', sans-serif;
             direction: rtl;
             text-align: right;
             color: #1e293b;
@@ -132,9 +132,8 @@
     <table class="header-table">
         <tr>
             <td style="text-align: right; vertical-align: middle;">
-                <div class="header-title">الجمهورية اليمنية</div>
-                <div class="header-sub">وزارة الداخلية - مصلحة الأحوال المدنية والسجل المدني</div>
-                <div class="header-sub">نظام الإصدار الآلي للوثائق الرسمية — تقرير المعاينة والتدقيق الإداري</div>
+                <div class="header-title">منصة الإصدار الآلي للوثائق (محاكاة تعليمية)</div>
+                <div class="header-sub">قطاع الأحوال المدنية التجريبي — تقرير المعاينة والتدقيق الإداري</div>
             </td>
             <td style="text-align: left; vertical-align: middle;">
                 <div style="font-size: 10pt; font-weight: bold;">مرجع الطلب: {{ $app->reference }}</div>
@@ -160,7 +159,9 @@
                 <table style="width: 100%; font-size: 8.5pt;">
                     <tr>
                         <td style="width: 30%; vertical-align: top; text-align: center; border: 1px solid #cbd5e1; height: 80px; background: #e2e8f0;">
-                            @if($cardData['has_photo'])
+                            @if(!empty($cardData['photo_data_uri']))
+                                <img src="{{ $cardData['photo_data_uri'] }}" style="width: 70px; height: 84px;" alt="صورة المواطن">
+                            @elseif($cardData['has_photo'])
                                 [صورة المواطن الشخصية معتمدة]
                             @else
                                 [الصورة الشخصية غير متوفرة]

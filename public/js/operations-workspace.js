@@ -28,8 +28,67 @@
     if (!input.id) input.id = `ops-field-${index}`;
     label.htmlFor = input.id;
   });
+  const issuanceKey = id => 'ops-issuance-pending:' + id;
+  workspace.querySelectorAll('[data-issuance-confirmed]').forEach(element => {
+    try { sessionStorage.removeItem(issuanceKey(element.dataset.issuanceConfirmed)); } catch {}
+  });
+
   workspace.querySelectorAll('form').forEach(form => {
     if ((form.getAttribute('method') || 'get').toLowerCase() !== 'post') return;
+    if (form.hasAttribute('data-ops-issuance')) {
+      const status = form.querySelector('[data-issuance-status]');
+      const check = form.querySelector('[data-issuance-check]');
+      const button = form.querySelector('button[type="submit"]');
+      const operation = form.querySelector('[name="operation_token"]');
+      const key = issuanceKey(form.dataset.opsIssuance);
+      let pendingToken = null;
+      try { pendingToken = sessionStorage.getItem(key); } catch {}
+
+      // An explicit validation response for this attempt permits corrections.
+      if (check.hidden && pendingToken && form.dataset.issuanceRejected === pendingToken) {
+        try { sessionStorage.removeItem(key); } catch {}
+        pendingToken = null;
+      }
+
+      let submitting = false;
+      function showUnknownResult() {
+        button.disabled = true;
+        if (status.textContent !== status.dataset.unknownMessage) {
+          status.textContent = status.dataset.unknownMessage;
+        }
+        check.hidden = false;
+      }
+
+      if (pendingToken || !check.hidden) {
+        submitting = true;
+        showUnknownResult();
+      }
+
+      form.addEventListener('submit', event => {
+        if (submitting) {
+          event.preventDefault();
+          return;
+        }
+        if (event.defaultPrevented) return;
+
+        submitting = true;
+        queueMicrotask(() => {
+          if (event.defaultPrevented) {
+            submitting = false;
+            return;
+          }
+          try { sessionStorage.setItem(key, operation.value); } catch {}
+          button.disabled = true;
+          status.textContent = 'جارٍ إصدار الوثيقة، يرجى الانتظار…';
+          setTimeout(showUnknownResult, 20000);
+        });
+      });
+
+      window.addEventListener('pageshow', event => {
+        if (event.persisted && submitting) showUnknownResult();
+      });
+      return;
+    }
     if (form.hasAttribute('data-ops-assignment')) {
       const status = form.querySelector('[data-assignment-status]');
       const check = form.querySelector('[data-assignment-check]');

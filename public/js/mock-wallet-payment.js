@@ -135,8 +135,8 @@
         }
 
         copyBtn.textContent = 'نسخ الكود';
-        copyBtn.onclick = () => {
-            navigator.clipboard.writeText(code);
+        copyBtn.onclick = async () => {
+            await copyTextToClipboard(code);
             copyBtn.textContent = 'تم النسخ ✓';
             setTimeout(() => { copyBtn.textContent = 'نسخ الكود'; }, 2000);
         };
@@ -344,7 +344,7 @@
             `;
         }
 
-        // تفاصيل الموعد والزيارة لمصلحة الأحوال المدنية إن وجد
+        // تفاصيل الموعد والزيارة لمصلحة الأحوال المدنية أو استلام الوثيقة إن وجد
         let appointmentHtml = '';
         if (paymentData.appointment) {
             const instructions = paymentData.appointment.instructions || [
@@ -353,28 +353,33 @@
                 'تسجيل بصمات أصابع اليد والتقاط الصورة الحيوية للوجه على أجهزة الأحوال المدنية.',
                 'استلام البطاقة الشخصية الخاصة بك بعد اعتمادها وطباعتها.'
             ];
+            const appointmentTitle = paymentData.appointment.title || 'موعد الحضور إلى مصلحة الأحوال المدنية';
             appointmentHtml = `
                 <div style="background:#f0fdf4;border:1px solid #86efac;border-radius:8px;padding:1rem;margin-block:1rem;">
                     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.65rem;">
-                        <h4 style="margin:0;font-size:.95rem;color:#166534;font-weight:700;">موعد الحضور إلى مصلحة الأحوال المدنية</h4>
+                        <h4 style="margin:0;font-size:.95rem;color:#166534;font-weight:700;">${escapeHtml(appointmentTitle)}</h4>
                         <span style="font-size:0.75rem;background:#dcfce7;color:#15803d;padding:0.2rem 0.55rem;border-radius:4px;font-weight:600;">موعد مؤكد</span>
                     </div>
                     <div style="display:grid;grid-template-columns:1fr 1fr;gap:.6rem;background:#ffffff;border:1px solid #bbf7d0;border-radius:6px;padding:.85rem;margin-bottom:.85rem;font-size:.85rem;">
                         <div>
-                            <span style="color:#64748b;display:block;font-size:.78rem;margin-bottom:0.2rem;">تاريخ ووقت الحضور</span>
-                            <strong style="color:#166534;font-size:0.95rem;">${escapeHtml(paymentData.appointment.date_time)}</strong>
+                            <span style="color:#64748b;display:block;font-size:.78rem;margin-bottom:0.2rem;">تاريخ ووقت الموعد</span>
+                            <strong style="color:#166534;font-size:0.95rem;"><bdi>${escapeHtml(paymentData.appointment.date_time)}</bdi></strong>
                         </div>
                         <div>
-                            <span style="color:#64748b;display:block;font-size:.78rem;margin-bottom:0.2rem;">المركز المعتمد للزيارة</span>
+                            <span style="color:#64748b;display:block;font-size:.78rem;margin-bottom:0.2rem;">المركز المعتمد</span>
                             <strong style="color:#166534;font-size:0.9rem;">${escapeHtml(paymentData.appointment.center)}</strong>
                         </div>
                     </div>
                     <div style="font-size:.84rem;color:#334155;">
-                        <strong style="display:block;margin-bottom:.4rem;color:#166534;">تعليمات وإجراءات الزيارة المطلوبة:</strong>
+                        <strong style="display:block;margin-bottom:.4rem;color:#166534;">خطوات وإجراءات الاستلام المطلوبة:</strong>
                         <ol style="margin:0;padding-inline-start:1.3rem;line-height:1.85;">
                             ${instructions.map(item => `<li>${escapeHtml(item)}</li>`).join('')}
                         </ol>
                     </div>
+                    ${paymentData.appointment.pickup_form_url ? `
+                    <div style="margin-top:.85rem;">
+                        <a class="btn btn-primary" href="${escapeHtml(paymentData.appointment.pickup_form_url)}" target="_blank" rel="noopener">استلام النموذج الإلكتروني</a>
+                    </div>` : ''}
                 </div>
             `;
         }
@@ -391,6 +396,16 @@
         } else if (paymentData.has_fee && !paymentData.payment_number) {
             feeSectionHtml = '<p>يتاح السداد بعد مراجعة الطلب وحجز موعد الاستلام وإصدار الفاتورة.</p>';
         } else if (paymentData.has_fee) {
+            const walletButtonHtml = paymentData.can_pay_wallet !== false ? `
+                <div style="border-top:1px dashed #cbd5e1;padding-top:.85rem;margin-top:.75rem;">
+                    <button type="button" class="btn btn-primary" id="btn-goto-wallet" style="width:100%;padding:0.65rem;font-weight:600;">
+                        دفع عبر المحافظ الإلكترونية
+                    </button>
+                    <small style="display:block;text-align:center;color:#64748b;margin-top:.35rem;">
+                        متاح عبر محفظة جيب (Jaib) أو محفظة جوالي (Jawali)
+                    </small>
+                </div>
+            ` : '';
             feeSectionHtml = `
                 <div class="payment-postal-box" style="margin-top:1rem;">
                     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.6rem;">
@@ -399,19 +414,19 @@
                     </div>
 
                     <p style="margin:0 0 0.4rem 0;font-size:0.85rem;color:#475569;">
-                        ${paymentData.postal_invoice_number ? "رقم السداد في مكتب البريد التجريبي:" : "للسداد نقداً عبر مكاتب البريد، زود الموظف برقم السداد:"}
+                        ${paymentData.postal_invoice_number ? "رقم السداد عبر مكتب البريد التجريبي:" : "للسداد نقداً عبر مكاتب البريد، زود الموظف برقم السداد:"}
                     </p>
                     <div style="margin-bottom:0.75rem;">
                         <span class="payment-number-display" id="display-payment-num">${escapeHtml(paymentData.payment_number)}</span>
                         <button type="button" class="payment-copy-btn" id="btn-copy-num">نسخ الرقم</button>
                         ${paymentData.postal_invoice_number ? `<button type="button" class="payment-copy-btn" data-ops-open="citizen-postal" data-ops-postal-invoice="${escapeHtml(paymentData.postal_invoice_number)}">فتح محاكاة مكتب البريد</button>` : ''}
                     </div>
+                    ${paymentData.postal_invoice_number ? `
+                    <p style="margin:0;font-size:0.8rem;color:#64748b;">
+                        انسخ الرقم ثم افتح «المحاكاة والأنظمة المتكاملة» &larr; «مكتب البريد التجريبي» وألصقه لإتمام السداد التجريبي.
+                    </p>` : ''}
 
-                    <div style="border-top:1px dashed #cbd5e1;padding-top:.85rem;margin-top:.75rem;">
-                        <button type="button" class="btn btn-primary" id="btn-goto-wallet" style="width:100%;padding:0.65rem;font-weight:600;">
-                            دفع إلكتروني عبر المحفظة (جيب / جوالي)
-                        </button>
-                    </div>
+                    ${walletButtonHtml}
                 </div>
             `;
         } else {
@@ -436,7 +451,15 @@
                 <div>
                     <span style="color:#64748b;display:block;font-size:.78rem;">مكتب الجوازات</span>
                     <strong>${escapeHtml(paymentData.passport_office_name || '—')}</strong>
-                </div>` : ''}
+                </div>` : `
+                <div>
+                    <span style="color:#64748b;display:block;font-size:.78rem;">اسم مقدم الطلب</span>
+                    <strong>${escapeHtml(paymentData.citizen_name || '—')}</strong>
+                </div>
+                <div>
+                    <span style="color:#64748b;display:block;font-size:.78rem;">حالة السداد</span>
+                    <strong>${escapeHtml(paymentData.status_label || 'بانتظار السداد')}</strong>
+                </div>`}
                 <div>
                     <span style="color:#64748b;display:block;font-size:.78rem;">المرحلة الحالية</span>
                     <span style="color:#0284c7;font-weight:600;">${escapeHtml(paymentData.request_status)}</span>
@@ -454,8 +477,8 @@
 
         const copyBtn = contentArea.querySelector('#btn-copy-num');
         if (copyBtn) {
-            copyBtn.addEventListener('click', () => {
-                navigator.clipboard.writeText(paymentData.payment_number);
+            copyBtn.addEventListener('click', async () => {
+                await copyTextToClipboard(paymentData.payment_number);
                 copyBtn.textContent = 'تم النسخ ✓';
                 setTimeout(() => { copyBtn.textContent = 'نسخ الرقم'; }, 2000);
             });
@@ -770,6 +793,27 @@
             closeModal();
             location.reload();
         });
+    }
+
+    async function copyTextToClipboard(text) {
+        if (!text) return;
+        try {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                await navigator.clipboard.writeText(text);
+                return;
+            }
+        } catch {
+            // Fall through to execCommand fallback.
+        }
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.setAttribute('readonly', '');
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        try { document.execCommand('copy'); } catch { /* Ignore clipboard restrictions. */ }
+        document.body.removeChild(textarea);
     }
 
     function getCsrfToken() {

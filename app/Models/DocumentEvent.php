@@ -27,7 +27,17 @@ class DocumentEvent extends Model
 
     public function label(): string
     {
-        return ['issued' => 'إصدار سجل الوثيقة', 'renewed' => 'تجديد الوثيقة السابقة', 'copy_regenerated' => 'إعادة إنشاء النسخة الإلكترونية', 'delivery_selected' => 'اختيار طريقة الاستلام', 'delivery_status' => 'تحديث التسليم', 'completed' => 'إكمال الطلب'][$this->action] ?? $this->action;
+        return [
+            'issued' => 'إصدار سجل الوثيقة',
+            'renewed' => 'تجديد الوثيقة السابقة',
+            'replaced' => 'استبدال وثيقة مفقودة',
+            'copy_regenerated' => 'إعادة إنشاء النسخة الإلكترونية',
+            'delivery_selected' => 'اختيار طريقة الاستلام',
+            'delivery_status' => 'تحديث التسليم',
+            'completed' => 'إكمال الطلب',
+            'verification_revoked' => 'إلغاء رمز التحقق للوثيقة',
+            'verification_rotated' => 'تجديد رمز التحقق للوثيقة',
+        ][$this->action] ?? $this->action;
     }
 
     protected static function booted(): void

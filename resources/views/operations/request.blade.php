@@ -9,19 +9,29 @@
 @include('components.identity-journey-summary')
 @include('components.requirements-result', ['requirementsResult'=>$report->toArray()])
 <section class="card ops-card mb-3" style="padding:1.5rem"><h2>المواعيد المتاحة</h2><p>الأوقات بتوقيت {{ config('operations.timezone') }}. التوفر يعاد التحقق منه عند تأكيد الحجز.</p>
+@php($showSlotForms = $prefix === 'employee' || $slots->isNotEmpty())
 @can('operate', $application)
-@if($identityScheduling)
+@if($identityScheduling && $showSlotForms)
 <form method="POST" action="{{ route($prefix.'.applications.appointments.store',$application->id) }}">@csrf
 <label for="request-slot" style="display:block;margin-block:1rem .4rem">اختر الفترة ومركز الخدمة</label><select class="form-control" id="request-slot" name="slot_id" required><option value="">اختر موعدًا</option>@foreach($slots as $slot)<option value="{{ $slot->id }}">{{ $slot->center }} — {{ $slot->starts_at->setTimezone(config('operations.timezone'))->format('Y-m-d H:i') }} — المتبقي {{ $slot->capacity-$slot->bookings_count }}</option>@endforeach</select><div style="margin-block-start:1rem"><button class="btn btn-primary" type="submit">حجز الموعد</button></div></form>
 @endif @endcan
-@if($slots->isEmpty())<p>لا توجد فترات متاحة حاليًا. راجع مركز الخدمة.</p>@endif {{ $slots->links() }}
+@if($slots->isEmpty())
+    @if($prefix === 'citizen' && $slots->total() > 0)
+        <p>لا توجد فترات في هذه الصفحة. <a href="{{ $slots->url(1) }}">عرض الصفحة الأولى للفترات المتاحة</a>.</p>
+    @else
+        <p>لا توجد فترات متاحة حاليًا. راجع مركز الخدمة.</p>
+    @endif
+@endif
+{{ $slots->links() }}
 <h3>سجل مواعيد الطلب</h3>
 @forelse($appointments as $appointment)
 <article class="card ops-card mb-3" style="padding:1rem"><p>{{ $appointment->slot->center }} — {{ $appointment->slot->starts_at->setTimezone(config('operations.timezone'))->format('Y-m-d H:i') }} — {{ $appointment->statusLabel() }}</p>
 @can('operate',$application)
 @if(in_array($appointment->status,['booked','confirmed']) && $identityScheduling)
 <form method="POST" action="{{ route($prefix.'.appointments.update',$appointment) }}">@csrf @method('PATCH')<input type="hidden" name="action" value="cancel"><div style="margin-block-start:1rem"><button class="btn btn-outline">إلغاء الموعد</button></div></form>
+@if($showSlotForms)
 <form method="POST" action="{{ route($prefix.'.appointments.update',$appointment) }}">@csrf @method('PATCH')<input type="hidden" name="action" value="reschedule"><label for="reschedule-{{ $appointment->id }}" style="display:block;margin-block:1rem .4rem">إعادة الجدولة</label><select class="form-control" name="slot_id" id="reschedule-{{ $appointment->id }}" required><option value="">اختر فترة بديلة</option>@foreach($slots as $slot)<option value="{{ $slot->id }}">{{ $slot->center }} — {{ $slot->starts_at->setTimezone(config('operations.timezone'))->format('Y-m-d H:i') }}</option>@endforeach</select><div style="margin-block-start:1rem"><button class="btn btn-outline">تأكيد إعادة الجدولة</button></div></form>
+@endif
 @if($prefix==='employee')<form method="POST" action="{{ route('employee.appointments.update',$appointment) }}">@csrf @method('PATCH')<label for="state-{{ $appointment->id }}" style="display:block;margin-block:1rem .4rem">تحديث حالة الحضور</label><select class="form-control" name="action" id="state-{{ $appointment->id }}"><option value="confirmed">مؤكد</option>@if(!$identityJourney)<option value="completed">مكتمل</option>@endif<option value="no_show">لم يحضر</option></select><div style="margin-block-start:1rem"><button class="btn btn-outline">حفظ حالة الموعد</button></div></form>@endif
 @endif @endcan</article>
 @empty<p>لم يُحجز موعد لهذا الطلب.</p>@endforelse

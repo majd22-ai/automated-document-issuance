@@ -121,8 +121,9 @@ class ManageDocuments
     public function regenerate(User $actor, CitizenDocument $document, array $data): void
     {
         $path = null;
+        $isPdf = false;
         try {
-            $this->locked($actor, $document, 'regenerate', function ($actor, $document, $request) use ($data, &$path) {
+            $this->locked($actor, $document, 'regenerate', function ($actor, $document, $request) use ($data, &$path, &$isPdf) {
                 if ($this->audit->replay($document, $actor, 'copy_regenerated', $data)) {
                     return;
                 }
@@ -130,17 +131,46 @@ class ManageDocuments
                 if (($document->issuance_rules['electronic_copy'] ?? 'none') === 'none') {
                     throw ValidationException::withMessages(['copy' => 'لا تتضمن سياسة هذه الوثيقة نسخة إلكترونية.']);
                 }
-                try {
-                    $copy = $this->copies->generate($document, $actor);
-                    $path = $copy->storage_path;
-                } catch (\Throwable) {
-                    throw ValidationException::withMessages(['copy' => 'تعذر إنشاء نسخة جديدة؛ بقي سجل النسخ السابق محفوظًا.']);
+                $templates = app(\App\Services\Pdf\DocumentTemplateManager::class);
+                if ($templates->supports((string) $document->document_type_code)) {
+                    $isPdf = true;
+                    if (! empty($data['rotate_token'])) {
+                        app(\App\Services\Pdf\VerificationService::class)->renew($document, $actor);
+                        $document->refresh();
+                    }
+                    try {
+                        $copy = app(\App\Services\Pdf\PdfGenerator::class)->generate($document, (string) $document->document_type_code, $actor);
+                        $path = $copy->storage_path;
+                        if ($cert = $document->birthCertificate()->first()) {
+                            $cert->forceFill([
+                                'pdf_path' => $copy->storage_path,
+                                'pdf_sha256' => $copy->sha256,
+                                'pdf_byte_size' => $copy->byte_size,
+                            ])->save();
+                        }
+                        if ($record = $document->passportRecord()->first()) {
+                            $record->forceFill(['pdf_path' => $copy->storage_path])->save();
+                        }
+                    } catch (\Throwable) {
+                        throw ValidationException::withMessages(['copy' => 'تعذر إنشاء نسخة PDF جديدة؛ بقي سجل النسخ السابق محفوظًا.']);
+                    }
+                } else {
+                    try {
+                        $copy = $this->copies->generate($document, $actor);
+                        $path = $copy->storage_path;
+                    } catch (\Throwable) {
+                        throw ValidationException::withMessages(['copy' => 'تعذر إنشاء نسخة جديدة؛ بقي سجل النسخ السابق محفوظًا.']);
+                    }
                 }
                 $document->forceFill(['workflow_version' => $document->workflow_version + 1])->save();
-                $this->audit->record($document,$actor,'copy_regenerated',$data,details: ['copy_id' => $copy->id]);
+                $this->audit->record($document, $actor, 'copy_regenerated', $data, details: ['copy_id' => $copy->id, 'format' => $copy->format ?? 'html']);
             });
         } catch (\Throwable $error) {
-            $this->copies->discard($path);
+            if ($isPdf) {
+                app(\App\Services\Pdf\DocumentStorageService::class)->discard($path);
+            } else {
+                $this->copies->discard($path);
+            }
             throw $error;
         }
     }

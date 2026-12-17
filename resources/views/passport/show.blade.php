@@ -4,6 +4,7 @@
 @php
     $prefix = auth()->user()->role . '.passport.';
     $status = $passport->statusEnum();
+    $isCitizenCorrection = $prefix === 'citizen.passport.' && $status->value === 'Needs Correction';
     $reviewing = in_array($status->value, ['Under Review', 'Resubmitted'], true);
     $canReview = auth()->user()->can('operate', [$passport, 'can_review']);
     $canApprove = auth()->user()->can('operate', [$passport, 'can_approve']);
@@ -30,7 +31,9 @@
     </div>
 
     @include('operations.messages')
-    @include('passport.errors')
+    @unless ($isCitizenCorrection)
+        @include('passport.errors')
+    @endunless
 
     <div class="ops-grid">
         @foreach (['صاحب الجواز (مسترجع من السجل المدني — للقراءة فقط)' => $passport->holder_civil_snapshot, 'ولي الأمر / مقدم الطلب (مسترجع من السجل المدني — للقراءة فقط)' => $passport->guardian_civil_snapshot] as $title => $snapshot)
@@ -161,19 +164,45 @@
         </section>
     @endif
 
-    @if ($prefix === 'citizen.passport.' && $status->value === 'Needs Correction')
-        <form class="card ops-card" style="padding:1.5rem;margin-top:1rem;border-inline-start:4px solid #b45309;" method="post" enctype="multipart/form-data" action="{{ route($prefix . 'correct', $passport) }}">
+    @if ($isCitizenCorrection)
+        @php
+            $correctionDocuments = array_unique($passport->correction_documents ?? []);
+        @endphp
+        <form class="card ops-card" style="padding:1.5rem;margin-top:1rem;border-inline-start:4px solid #b45309;" method="post" enctype="multipart/form-data" action="{{ route($prefix . 'correct', $passport) }}" data-field-errors>
             @csrf
             <h2>استكمال النواقص المطلوبة</h2>
             <p class="alert alert-danger" role="status"><strong>ملاحظة الموظف:</strong> {{ $passport->correction_note }}</p>
+            @if ($errors->any() && $correctionDocuments !== [])
+                <p class="ops-help">بعد تصحيح الأخطاء، أعد اختيار المرفقات المطلوبة قبل إعادة الإرسال.</p>
+            @endif
             <div class="ops-grid">
                 @foreach ($passport->correction_fields ?? [] as $key)
-                    @include('passport.field', ['label' => $fields[$key], 'value' => old($key, $passport->{$key}), 'required' => true, 'idPrefix' => 'correct-'])
+                    @php
+                        $previousValue = old($key);
+                    @endphp
+                    @include('passport.field', [
+                        'label' => $fields[$key],
+                        'value' => is_string($previousValue) ? $previousValue : $passport->{$key},
+                        'required' => true,
+                        'idPrefix' => 'correct-',
+                    ])
                 @endforeach
-                @foreach ($passport->correction_documents ?? [] as $key)
+                @foreach ($correctionDocuments as $key)
+                    @php
+                        $fieldId = 'correct-file-' . $key;
+                        $fileErrors = $errors->get('files.' . $key);
+                        $errorIds = array_map(fn ($index) => $fieldId . '-error-' . $index, array_keys($fileErrors));
+                    @endphp
                     <div>
-                        <label>{{ $documents[$key] }}</label>
-                        <input class="form-control" type="file" name="files[{{ $key }}]" required>
+                        <label for="{{ $fieldId }}">{{ $documents[$key] }}</label>
+                        <input class="form-control" type="file" id="{{ $fieldId }}" name="files[{{ $key }}]" required
+                            @if ($errorIds)
+                                aria-invalid="true" aria-describedby="{{ implode(' ', $errorIds) }}"
+                            @endif
+                        >
+                        @foreach ($fileErrors as $index => $message)
+                            <small id="{{ $errorIds[$index] }}" class="server-field-error">{{ $message }}</small>
+                        @endforeach
                     </div>
                 @endforeach
             </div>

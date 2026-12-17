@@ -254,8 +254,19 @@ class IdentityWorkflowController extends Controller
         Gate::authorize('simulateIdentityVisit', $form->application);
         $document = $form->application->issuedDocument()->firstOrFail();
         abort_unless($document->document_type_code === 'identity', 404);
-        $html = $document->copies()->latest('id')->first()?->contents();
-        abort_if($html === null, 409, 'نسخة البطاقة غير متوفرة أو تالفة.');
+        $htmlCopy = $document->copies()->where('format', 'html')->latest('id')->first();
+        if ($htmlCopy) {
+            $html = $htmlCopy->contents();
+            abort_if($html === null, 409, 'نسخة البطاقة غير متوفرة أو تالفة.');
+        } else {
+            $pdfCopy = $document->copies()->where('format', 'pdf')->latest('id')->first();
+            abort_if($pdfCopy?->contents() === null, 409, 'نسخة البطاقة غير متوفرة أو تالفة.');
+            $prepared = app(\App\Services\Pdf\DocumentDataPreparer::class)->prepare($document);
+            $html = view('documents.copies.identity-card', [
+                'document' => $document,
+                'identityPhoto' => $prepared['photo_data_uri'] ?? null,
+            ])->render();
+        }
 
         return response($html)->withHeaders([
             'Cache-Control' => 'no-store, private',

@@ -9,12 +9,12 @@ use App\Services\Attachments\ManageAttachments;
 use App\Services\Identity\IdentityJourney;
 use App\Services\Identity\IdentityRenewals;
 use App\Services\IdentityCardForms;
-use Endroid\QrCode\Builder\Builder;
-use Endroid\QrCode\Writer\SvgWriter;
+use App\Services\Pdf\Contracts\PdfRenderer;
+use App\Services\Pdf\DocumentDataPreparer;
+use App\Services\Pdf\Templates\IdentityCardPdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 
 class IdentityRenewalController extends Controller
@@ -41,8 +41,14 @@ class IdentityRenewalController extends Controller
         return response()->view('citizen.identity-card.renewal', compact('form', 'previous', 'copy', 'back', 'requiresBack', 'reviewToken'))->header('Cache-Control', 'no-store, private');
     }
 
-    public function pickupForm(Request $request, IdentityCardForm $form, IdentityJourney $journey)
-    {
+    public function pickupForm(
+        Request $request,
+        IdentityCardForm $form,
+        IdentityJourney $journey,
+        DocumentDataPreparer $preparer,
+        PdfRenderer $renderer,
+        IdentityCardPdf $template
+    ) {
         $this->owner($request, $form);
         abort_unless(! $request->query->has('signature') || $request->hasValidSignature(), 403);
         $application = $form->application;
@@ -55,13 +61,12 @@ class IdentityRenewalController extends Controller
             ->with('slot')->latest('id')->first()?->slot;
         abort_unless($visit && $visit->government_service_id === $application->government_service_id, 404);
 
-        $url = URL::signedRoute('citizen.identity-renewal.pickup-form', ['form' => $form]);
-        $qrCode = Builder::create()->writer(new SvgWriter)->data($url)->size(126)->margin(2)->build()->getDataUri();
-        $logo = 'data:image/png;base64,'.base64_encode(file_get_contents(public_path('assets/images/logos/unified-issuance-logo.png')));
-        $pdf = app('dompdf.wrapper')->loadView('citizen.identity-card.renewal-pickup-pdf', compact('form', 'application', 'visit', 'qrCode', 'logo'))
-            ->setPaper('a4', 'portrait')->setOptions(['isRemoteEnabled' => false]);
+        $data = $preparer->prepareIdentityPreviewFromRequest($application);
+        $data['qr_code'] = null;
+        $html = view($template->view(), $data)->render();
+        $bytes = $renderer->render($html, $template);
 
-        return response($pdf->output(), 200, [
+        return response($bytes, 200, [
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => 'inline; filename="renewal-pickup-'.$application->reference.'.pdf"',
             'Cache-Control' => 'no-store, private',

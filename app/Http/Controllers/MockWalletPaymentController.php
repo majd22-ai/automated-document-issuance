@@ -32,23 +32,35 @@ class MockWalletPaymentController extends Controller
 
         // رقم السداد المخصص للطلب
         $isIdentityRenewal = $application->service_code === 'identity-renewal';
+        $isDocumentRenewal = \App\Services\DocumentRenewal::applies($application);
+        $isIdentityJourney = \App\Services\Identity\IdentityJourney::applies($application);
         $postalInvoice = null;
         if ($isIdentityRenewal && $request->user()->id === $application->user_id
             && $request->user()->role === 'citizen' && $application->status === 'accepted'
             && $charge?->status === 'due' && $charge->invoice_number
             && app(\App\Services\Operations\AppointmentBookings::class)->existingForAcceptance($application)) {
             $postalInvoice = $charge->invoice_number;
+        } elseif ($isDocumentRenewal && $request->user()->id === $application->user_id
+            && $request->user()->role === 'citizen' && $application->status === 'approved'
+            && $charge?->status === 'due' && $charge->invoice_number
+            && app(\App\Services\Operations\AppointmentBookings::class)->existingForAcceptance($application)) {
+            $postalInvoice = $charge->invoice_number;
         }
-        $paymentNumber = $isIdentityRenewal
+        $paymentNumber = ($isIdentityRenewal || $isDocumentRenewal)
             ? $postalInvoice
             : ($charge?->invoice_number ?? ('PAY-' . str_pad((string) $application->id, 8, '0', STR_PAD_LEFT)));
 
+        $canPayWallet = ! $isDocumentRenewal
+            && ! ($application->service_code === 'identity-first-issue' && $isIdentityJourney);
+
         // رقم الهاتف المسجل لصاحب الطلب
-        $registeredPhone = $passport?->phone
-            ?? $application->request_data['phone']
-            ?? $application->identityCardForm?->data['phone']
-            ?? $application->citizen?->phone
-            ?? $request->user()->phone;
+        $registeredPhone = collect([
+            $passport?->phone,
+            $application->request_data['phone'] ?? null,
+            $application->identityCardForm?->data['phone'] ?? null,
+            $application->citizen?->phone,
+            $request->user()->phone,
+        ])->first(fn ($value) => filled($value));
 
         // جلب الخط الزمني والخطوة التالية
         $timelineService = app(\App\Services\Tracking\ApplicationTimeline::class);
@@ -62,29 +74,50 @@ class MockWalletPaymentController extends Controller
         });
 
         // اسم المشترك المربوط بالطلب والمحفظة
-        $subscriberName = $application->request_data['applicant_name']
-            ?? $application->identityCardForm?->data['applicant_name']
-            ?? $application->citizen?->name
-            ?? $request->user()->name;
+        $subscriberName = collect([
+            $application->request_data['applicant_name'] ?? null,
+            $application->identityCardForm?->data['applicant_name'] ?? null,
+            $application->citizen?->name,
+            $request->user()->name,
+        ])->first(fn ($value) => filled($value));
 
-        // موعد الحضور إن وجد مع تعليمات الزيارة
+        // موعد الحضور أو الاستلام إن وجد (يُعرض للمواطن بعد تأكيد السداد)
         $appointment = $application->appointments()->with('slot')->whereIn('status', ['booked', 'confirmed'])->latest('id')->first();
-        if (\App\Services\DocumentRenewal::applies($application) && $charge?->status !== 'paid' && $request->user()->role === 'citizen') {
+        if (($isDocumentRenewal || $isIdentityJourney) && $charge?->status !== 'paid' && $request->user()->role === 'citizen') {
             $appointment = null;
         }
-        $appointmentDetails = $appointment ? [
-            'date_time' => $appointment->slot?->starts_at->setTimezone(config('operations.timezone'))->format('Y-m-d H:i'),
-            'center' => $appointment->slot?->center,
-            'instructions' => [
+        $appointmentInstructions = match (true) {
+            $isIdentityRenewal => [
+                'حمّل النموذج الإلكتروني لاستلام البطاقة من الزر أدناه واحتفظ بنسخة منه.',
+                'تابع إشعار جاهزية البطاقة قبل التوجه إلى المركز.',
+                'احضر شخصيًا في التاريخ والوقت المحددين إلى مركز الاستلام الموضح أعلاه.',
+                'أحضر البطاقة الشخصية السابقة ومرجع الطلب والنموذج الإلكتروني لتسليمها واستلام البطاقة المجددة.',
+            ],
+            $isDocumentRenewal => [
+                'تابع إشعار جاهزية الوثيقة في حسابك.',
+                'احضر شخصيًا إلى مركز الاستلام في التاريخ والوقت المحددين أعلاه.',
+                'أحضر الوثيقة السابقة ومرجع الطلب وإشعار السداد لاستكمال التسليم.',
+            ],
+            default => [
                 'مراجعة مصلحة الأحوال المدنية في الموعد المحدد وإحضار أصول الوثائق والمستندات.',
                 'إجراء فحص فصيلة الدم داخل المصلحة وتسليم النتيجة للموظف المختص.',
                 'تسجيل بصمات أصابع اليد والتقاط الصورة الحيوية للوجه على أجهزة الأحوال المدنية.',
-                'استلام البطاقة الشخصية الخاصة بك بعد اعتمادها وطباعتها.'
-            ]
+                'استلام البطاقة الشخصية الخاصة بك بعد اعتمادها وطباعتها.',
+            ],
+        };
+        $appointmentDetails = $appointment ? [
+            'title' => ($isIdentityRenewal || $isDocumentRenewal) ? 'موعد استلام الوثيقة المجددة' : 'موعد الحضور إلى مصلحة الأحوال المدنية',
+            'date_time' => $appointment->slot?->starts_at->setTimezone(config('operations.timezone'))->format('Y-m-d H:i'),
+            'center' => $appointment->slot?->center,
+            'instructions' => $appointmentInstructions,
+            'pickup_form_url' => ($isIdentityRenewal && $application->identityCardForm && $charge?->status === 'paid')
+                ? route('citizen.identity-renewal.pickup-form', $application->identityCardForm)
+                : null,
         ] : null;
 
         if ($passport?->paid_at && $visit = $passport->activeAppointment) {
             $appointmentDetails = [
+                'title' => 'موعد الحضور لاستلام جواز السفر',
                 'date_time' => $visit->appointment_date->format('Y-m-d').' '.$visit->start_time,
                 'center' => $passport->office->name,
                 'instructions' => ['أحضر أصول الوثائق إلى مكتب الجوازات في الموعد المحدد.'],
@@ -110,6 +143,7 @@ class MockWalletPaymentController extends Controller
             'currency' => $charge?->currency ?? $application->service_currency ?? 'ريال يمني',
             'payment_number' => $paymentNumber,
             'postal_invoice_number' => $postalInvoice,
+            'can_pay_wallet' => $canPayWallet,
             'has_fee' => ($charge && $charge->amount > 0) || ($application->service_fee && $application->service_fee > 0),
             'is_paid' => $charge?->status === 'paid',
             'status_label' => $charge?->status === 'paid' ? 'مدفوع' : 'بانتظار السداد',

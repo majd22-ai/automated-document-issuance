@@ -49,7 +49,7 @@
                 @if($canReview)
                   <a class="btn btn-primary" href="{{ route('employee.applications.review', ['id' => $application->id, 'return_to' => 'dashboard']) }}" aria-label="فتح المراجعة للطلب {{ "\u{2068}".$application->reference."\u{2069}" }}">فتح المراجعة</a>
                 @else
-                  <a href="{{ route('employee.tracking.show', $application->id) }}" aria-label="متابعة الطلب {{ "\u{2068}".$application->reference."\u{2069}" }}">متابعة الطلب</a>
+                  <a href="{{ route('employee.tracking.show', ['id' => $application->id, 'return_to' => 'dashboard']) }}" aria-label="متابعة الطلب {{ "\u{2068}".$application->reference."\u{2069}" }}">متابعة الطلب</a>
                 @endif
               </td>
             </tr>

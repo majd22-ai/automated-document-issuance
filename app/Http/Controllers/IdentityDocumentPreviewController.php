@@ -140,7 +140,7 @@ class IdentityDocumentPreviewController extends Controller
             ->latest('id')
             ->first();
 
-        $pdf = app('dompdf.wrapper')->loadView('employee.identity-document-preview.pdf', [
+        $html = view('employee.identity-document-preview.pdf', [
             'app' => $app,
             'review' => $review,
             'cardData' => $cardData,
@@ -148,14 +148,29 @@ class IdentityDocumentPreviewController extends Controller
             'appointment' => $appointment,
             'generatedAt' => now()->setTimezone(config('operations.timezone', 'Asia/Aden')),
             'reviewer' => $request->user(),
-        ])->setPaper('a4', 'portrait')->setOptions([
-            'isRemoteEnabled' => true,
-            'defaultFont' => 'sans-serif',
-        ]);
+        ])->render();
+
+        $bytes = app(\App\Services\Pdf\Contracts\PdfRenderer::class)->render(
+            $html,
+            new class implements \App\Services\Pdf\Contracts\PdfTemplateInterface {
+                public function code(): string { return 'identity_preview_report'; }
+                public function view(): string { return 'employee.identity-document-preview.pdf'; }
+                public function paperSize(): array|string { return 'A4'; }
+                public function orientation(): string { return 'P'; }
+                public function marginsMm(): array { return ['top' => 12.0, 'right' => 12.0, 'bottom' => 12.0, 'left' => 12.0]; }
+                public function requiredFields(): array { return []; }
+                public function watermark(): string { return 'معاينة غير رسمية — للتدقيق الإداري فقط'; }
+            }
+        );
 
         $filename = 'document-preview-' . $app->reference . '.pdf';
 
-        return $pdf->download($filename);
+        return response($bytes, 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+            'Cache-Control' => 'no-store, private',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
     /**
@@ -212,13 +227,10 @@ class IdentityDocumentPreviewController extends Controller
         $formData = $form->data ?? [];
         $citizen = $app->citizen;
 
-        // Photo
-        $hasPhoto = false;
-        $photoUrl = null;
-        if ($form->photo && $form->photo->intact()) {
-            $hasPhoto = true;
-            $photoUrl = route('citizen.identity-card.photo', $form);
-        }
+        $unified = app(\App\Services\Pdf\DocumentDataPreparer::class)->prepareIdentityPreviewFromRequest($app);
+        $hasPhoto = filled($unified['photo_data_uri'] ?? null);
+        $photoUrl = $hasPhoto ? route('citizen.identity-card.photo', $form) : null;
+        $photoDataUri = $unified['photo_data_uri'] ?? null;
 
         // National ID (For first issue without prior national ID, user requested using application reference)
         $nationalId = $citizen?->national_id
@@ -329,6 +341,7 @@ class IdentityDocumentPreviewController extends Controller
         return [
             'has_photo' => $hasPhoto,
             'photo_url' => $photoUrl,
+            'photo_data_uri' => $photoDataUri,
             'national_id' => $nationalId,
             'is_first_issue' => $isFirstIssue,
             'is_temporary_id' => $isTemporaryId,

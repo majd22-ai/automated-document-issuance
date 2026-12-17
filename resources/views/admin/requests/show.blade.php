@@ -64,27 +64,34 @@
 
     <article class="card ops-card">
       <h2>تحديث حالة الطلب وإرسال إشعار</h2>
-      <form method="POST" action="{{ route('admin.requests.status', $application->id) }}">
+      @php
+        $previousAction = old('action');
+        $previousReason = old('reason');
+      @endphp
+      <form method="POST" action="{{ route('admin.requests.status', ['id' => $application->id] + $returnContext) }}">
         @csrf
         <div class="ops-form-grid">
           <div class="form-group">
             <label for="adm-action">الإجراء الإداري</label>
             <select id="adm-action" name="action" class="form-control" required>
-              <option value="start_review">تحويل إلى قيد المراجعة</option>
-              <option value="accept">قبول أولي</option>
-              <option value="approve">اعتماد / موافقة نهائية</option>
-              <option value="requires_correction">طلب استكمال مستندات / تصحيح</option>
-              <option value="reject">رفض الطلب</option>
-              <option value="complete">إكمال الطلب</option>
+              <option value="start_review" @selected($previousAction === 'start_review')>تحويل إلى قيد المراجعة</option>
+              <option value="accept" @selected($previousAction === 'accept')>قبول أولي</option>
+              <option value="approve" @selected($previousAction === 'approve')>اعتماد / موافقة نهائية</option>
+              <option value="requires_correction" @selected($previousAction === 'requires_correction')>طلب استكمال مستندات / تصحيح</option>
+              <option value="reject" @selected($previousAction === 'reject')>رفض الطلب</option>
+              <option value="complete" @selected($previousAction === 'complete')>إكمال الطلب</option>
             </select>
           </div>
           <div class="form-group">
             <label for="adm-reason">السبب / الملاحظة الإدارية (مطلوب عند الاستكمال أو الرفض)</label>
-            <input id="adm-reason" type="text" name="reason" class="form-control" value="{{ old('reason') }}">
+            <input id="adm-reason" type="text" name="reason" class="form-control" value="{{ is_string($previousReason) ? $previousReason : '' }}" @error('reason') aria-invalid="true" aria-describedby="adm-reason-error" @enderror>
+            @error('reason')
+              <p id="adm-reason-error" class="text-danger">{{ $message }}</p>
+            @enderror
           </div>
         </div>
         <button type="submit" class="btn btn-primary" style="margin-top:1rem;">حفظ وتحديث الحالة</button>
-        <a href="{{ route('admin.requests.index') }}" class="btn btn-outline" style="margin-top:1rem;">العودة لقائمة الطلبات</a>
+        <a href="{{ route('admin.requests.index', $returnFilters) }}" class="btn btn-outline" style="margin-top:1rem;">العودة لقائمة الطلبات</a>
       </form>
     </article>
 

@@ -11,6 +11,11 @@ class DocumentCopy extends Model
 
     protected $hidden = ['storage_path', 'sha256'];
 
+    protected function casts(): array
+    {
+        return ['version' => 'integer'];
+    }
+
     public function document()
     {
         return $this->belongsTo(CitizenDocument::class, 'citizen_document_id');
@@ -18,7 +23,7 @@ class DocumentCopy extends Model
 
     public function contents(): ?string
     {
-        if (! preg_match('~^copies/[a-f0-9-]{36}\.html$~D', $this->storage_path ?? '')) {
+        if (! preg_match('~^(copies/[a-f0-9-]{36}\.html|pdfs/[a-f0-9-]{36}\.pdf)$~D', $this->storage_path ?? '')) {
             return null;
         }
         try {

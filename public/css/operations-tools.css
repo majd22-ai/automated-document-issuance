@@ -58,3 +58,31 @@ body:has(.operations-tools-launcher) #main-content{padding-bottom:68px}
 .identity-visit-checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:.65rem;border:0;padding:0;margin:.8rem 0}
 .identity-visit-checks legend{font-weight:700;margin-bottom:.55rem}
 .identity-visit-checks label{display:flex;gap:.5rem;align-items:center;border:1px solid var(--border-light);border-radius:.5rem;padding:.7rem;cursor:pointer}
+.operations-tools .postal-form{display:grid;gap:14px}
+.operations-tools .postal-form-state{display:none;text-align:center;padding:18px 14px;border-radius:8px}
+.operations-tools .postal-form-state:not([hidden]){display:block}
+.operations-tools .postal-form-state--empty{color:var(--text-secondary);background:#f8fafc;border:1px dashed var(--border-light)}
+.operations-tools .postal-form-state--error{color:#991b1b;background:#fef2f2;border:1px solid #fecaca}
+.operations-tools .postal-form-state--loading{color:var(--primary-cyan-hover);background:#f0f9ff;border:1px solid #bae6fd}
+.operations-tools .postal-form-icon{display:block;font-size:32px;line-height:1;margin-bottom:8px}
+.operations-tools .postal-form-description,.operations-tools .postal-form-error-message{margin:0 0 6px;font-size:14px;font-weight:600}
+.operations-tools .postal-form-hint{margin:0;font-size:12px;color:var(--text-muted)}
+.operations-tools .postal-loading-spinner{display:inline-block;width:24px;height:24px;border:3px solid var(--primary-cyan-light);border-inline-start-color:var(--primary-cyan);border-radius:50%;animation:ops-postal-spin .8s linear infinite;margin-bottom:8px}
+@keyframes ops-postal-spin{to{transform:rotate(360deg)}}
+.operations-tools .postal-receipt-details{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;margin:14px 0;font-size:14px;text-align:start}
+.operations-tools .postal-receipt-details dt{color:var(--text-secondary)}
+.operations-tools .postal-receipt-details dd{margin:0;font-weight:600;color:var(--text-main)}
+.operations-tools .postal-state{text-align:center;padding:16px 12px}
+.operations-tools .postal-state-icon{display:block;font-size:38px;line-height:1;margin-bottom:8px}
+.operations-tools .postal-state-description{margin:0 0 12px;font-size:14px;color:var(--text-secondary)}
+.operations-tools .postal-state-actions{margin-top:14px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.operations-tools .postal-form-actions{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:4px}
+.operations-tools .postal-submit-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.operations-tools .postal-submit-btn .btn-loading{display:none;align-items:center;gap:8px}
+.operations-tools .postal-submit-btn[disabled] .btn-text{display:none}
+.operations-tools .postal-submit-btn[disabled] .btn-loading{display:inline-flex}
+.operations-tools .btn-spinner{display:inline-block;width:16px;height:16px;border:2px solid transparent;border-inline-start-color:currentColor;border-radius:50%;animation:ops-postal-spin .8s linear infinite}
+.operations-tools .form-hint{margin:4px 0 0;font-size:12px;color:var(--text-muted)}
+.operations-tools .form-error{margin:4px 0 0;font-size:12px;color:#b91c1c;display:none}
+.operations-tools .form-error:not([hidden]){display:block}
+.operations-tools .form-label{display:block;margin-bottom:6px;font-size:13px;font-weight:600;color:var(--text-main)}

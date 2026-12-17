@@ -41,6 +41,12 @@
               <a class="btn btn-primary" href="{{ route('citizen.documents.electronic-card', $doc->id) }}">عرض البطاقة الإلكترونية</a>
             @endif
             <a class="btn btn-primary" href="{{ route('citizen.documents.show', $doc->id) }}">عرض التفاصيل</a>
+            @if($doc->issued_by && auth()->user()->can('view', $doc))
+              <a class="btn btn-outline" href="{{ route('citizen.documents.preview', $doc->id) }}" target="_blank" rel="noopener">معاينة PDF</a>
+            @endif
+            @if($doc->issued_by && auth()->user()->can('download', $doc))
+              <a class="btn btn-outline" href="{{ route('citizen.documents.download', $doc->id) }}">تنزيل PDF</a>
+            @endif
             <a class="btn btn-outline" href="{{ route('public.verify', ['code' => $doc->document_number]) }}">التحقق الإلكتروني</a>
           </div>
         </div>

@@ -138,6 +138,7 @@ Route::get('/inquiries/{sector}', [\App\Http\Controllers\InquiryHubController::c
 Route::get('/verify', [\App\Http\Controllers\UnifiedVerificationController::class, 'index'])->name('public.verify');
 Route::post('/verify', [\App\Http\Controllers\UnifiedVerificationController::class, 'verify'])->middleware('throttle:30,1')->name('public.verify.submit');
 Route::get('/verify/birth-certificate/{token}', [BirthCertificateController::class, 'showPublic'])->where('token', '[a-f0-9]{64}')->middleware('throttle:30,1')->name('birth-certificates.verify');
+Route::get('/verify/{token}', [\App\Http\Controllers\UnifiedVerificationController::class, 'showToken'])->where('token', '[a-f0-9]{64}')->middleware('throttle:60,1')->name('documents.verify');
 Route::get('/services/catalog/{service:code}', [GovernmentServiceController::class, 'show'])->name('services.catalog.show');
 Route::get('/services/civil-registry/{guideKey}', function (string $guideKey) {
     $guide = config('civil_registry_guides.'.$guideKey);
@@ -400,6 +401,7 @@ Route::middleware(['auth', 'role:citizen'])
 
         Route::get('/documents', [CitizenDataController::class, 'documents'])->name('documents.index');
         Route::get('/documents/{id}', [DocumentIssuanceController::class, 'show'])->name('documents.show');
+        Route::get('/documents/{id}/preview', [DocumentIssuanceController::class, 'preview'])->name('documents.preview');
         Route::get('/documents/{id}/download', [DocumentIssuanceController::class, 'download'])->name('documents.download');
         Route::get('/documents/{id}/electronic-card', [DocumentIssuanceController::class, 'electronicCard'])->name('documents.electronic-card');
         Route::get('/documents/{id}/identity-card.pdf', [DocumentIssuanceController::class, 'identityCardPdf'])->middleware('throttle:12,1')->name('documents.identity-card.pdf');
@@ -494,6 +496,7 @@ Route::middleware(['auth', 'role:employee'])
         Route::post('/issuance/{id}', [DocumentIssuanceController::class, 'issue'])->middleware('throttle:20,1')->name('issuance.store');
         Route::get('/deliveries', [DocumentIssuanceController::class, 'deliveries'])->name('deliveries.index');
         Route::get('/documents/{id}', [DocumentIssuanceController::class, 'show'])->name('documents.show');
+        Route::get('/documents/{id}/preview', [DocumentIssuanceController::class, 'preview'])->name('documents.preview');
         Route::get('/documents/{id}/download', [DocumentIssuanceController::class, 'download'])->name('documents.download');
         Route::get('/documents/{id}/electronic-card', [DocumentIssuanceController::class, 'electronicCard'])->name('documents.electronic-card');
         Route::post('/documents/{id}/delivery', [DocumentIssuanceController::class, 'choose'])->name('documents.delivery.choose');

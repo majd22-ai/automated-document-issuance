@@ -47,8 +47,11 @@ class BirthCertificateController extends Controller
     public function showPublic(string $token)
     {
         abort_unless(preg_match('/^[a-f0-9]{64}$/D', $token), 404);
-        $certificate = BirthCertificate::where('verification_token_hash', hash('sha256', $token))->first();
+        $certificate = BirthCertificate::where('verification_token_hash', hash('sha256', $token))->with('document')->first();
         abort_unless($certificate && hash_equals($certificate->verification_token, $token), 404);
+        if ($certificate->document && app(\App\Services\Pdf\VerificationService::class)->stateFor($certificate->document) !== \App\Enums\DocumentVerificationState::Valid) {
+            abort(404);
+        }
 
         return response()->view('public.birth-certificates.verify', compact('certificate'))
             ->header('Cache-Control', 'no-store, private')

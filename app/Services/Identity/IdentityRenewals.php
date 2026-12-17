@@ -20,9 +20,13 @@ class IdentityRenewals
     public function notifyPaid(CitizenServiceRequest $request): void
     {
         $request->appointments()->where('status', 'booked')->update(['status' => 'confirmed']);
+        $visit = $request->appointments()->whereIn('status', ['booked', 'confirmed'])->with('slot')->latest('id')->first()?->slot;
+        $visitDetails = $visit
+            ? ' الموعد المحدد من الموظف: '.$visit->starts_at->setTimezone(config('operations.timezone'))->format('Y-m-d H:i').' في '.$visit->center.'.'
+            : '';
         app(IdentityJourney::class)->notify($request->citizen, $request, 'identity-renewal-paid:'.$request->id,
             'تم قبول طلبك بنجاح',
-            'تم سداد رسوم تجديد وثيقتك بنجاح. الموعد المحدد مخصص لاستلام البطاقة بعد تجهيزها. يمكنك الاطلاع على تفاصيل الموعد واستلام النموذج الإلكتروني من خلال تفاصيل الإشعار.',
+            'تم سداد رسوم طلب تجديد البطاقة الشخصية رقم '.$request->reference.' بنجاح.'.$visitDetails.' افتح التفاصيل للاطلاع على بيانات الطلب والموعد وخطوات استلام الوثيقة والنموذج الإلكتروني.',
             'renewal_paid');
     }
 

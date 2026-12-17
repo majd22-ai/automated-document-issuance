@@ -580,4 +580,120 @@ class IdentityRenewalTest extends TestCase
             'proof_reference' => $application->reference,
         ])->assertForbidden();
     }
+
+    public function test_renewal_invoice_notification_opens_payment_modal_and_postal_payment_sends_second_notification_with_steps(): void
+    {
+        [$owner, $service, , $form] = $this->fixture();
+        config(['postal_network.citizen_simulation' => true]);
+        $service->update(['fee' => '6500.00', 'currency' => 'YER']);
+        $request = $owner->serviceRequests()->create([
+            'government_service_id' => $service->id,
+            'service_code' => $service->code,
+            'status' => 'accepted',
+            'service_fee' => '6500.00',
+            'service_currency' => 'YER',
+            'reference' => 'RENEWAL-MODAL-001',
+            'submitted_at' => now(),
+        ]);
+        $form->forceFill(['citizen_service_request_id' => $request->id, 'submitted_at' => now()])->save();
+        $employee = User::factory()->create(['role' => 'employee']);
+        app(\App\Services\Operations\AppointmentBookings::class)->reserveForAcceptance($employee, $owner, $service, $request, [
+            'visit_starts_at' => now(config('operations.timezone'))->addDays(2)->format('Y-m-d\TH:i'),
+            'visit_center' => 'مركز استلام صنعاء',
+        ]);
+        $charge = app(\App\Services\Operations\RequestCharges::class)->ensure($request);
+        app(\App\Services\Identity\IdentityJourney::class)->notify(
+            $owner,
+            $request,
+            'invoice:'.$charge->id,
+            'تم قبول طلبك مبدئيًا',
+            'تم قبول طلب تجديد وثيقتك بعد مراجعة البيانات والصور. يرجى سداد الرسوم المطلوبة لاستكمال الخدمة.',
+            'renewal_invoice'
+        );
+
+        // 1. صفحة الإشعارات تعرض زر "استكمال الدفع" المرتبط بالمودال المنبثق
+        $this->actingAs($owner)->get(route('citizen.notifications.index'))
+            ->assertOk()
+            ->assertSee('data-open-payment-modal="'.$request->id.'"', false)
+            ->assertSee('استكمال الدفع');
+
+        // 2. تفاصيل المودال تعرض بيانات الطلب والرقم البريدي القابل للنسخ وتخفي الموعد قبل السداد
+        $this->actingAs($owner)->getJson(route('citizen.applications.payment-details', $request))
+            ->assertOk()
+            ->assertJson([
+                'reference' => 'RENEWAL-MODAL-001',
+                'payment_number' => $charge->invoice_number,
+                'postal_invoice_number' => $charge->invoice_number,
+                'can_pay_wallet' => true,
+                'is_paid' => false,
+                'appointment' => null,
+            ]);
+
+        // 3. السداد عبر مكتب البريد التجريبي يصدر الإشعار الثاني بالموعد وخطوات الاستلام
+        $this->actingAs($owner)->postJson(route('citizen.demo-postal.pay'), [
+            'invoice' => $charge->invoice_number,
+            'operation_token' => (string) \Illuminate\Support\Str::uuid(),
+        ])->assertOk()->assertJsonPath('status', 'paid');
+
+        $secondNotice = $owner->notifications()->where('data->kind', 'renewal_paid')->sole();
+        $this->assertStringContainsString('RENEWAL-MODAL-001', $secondNotice->data['body']);
+        $this->assertStringContainsString('مركز استلام صنعاء', $secondNotice->data['body']);
+
+        $visitUrl = route('citizen.notifications.index', ['visit' => $secondNotice->id]);
+        $this->post(route('citizen.notifications.open', $secondNotice->id))->assertRedirect($visitUrl);
+        $this->get($visitUrl)->assertOk()
+            ->assertSee('RENEWAL-MODAL-001')
+            ->assertSee('مركز استلام صنعاء')
+            ->assertSee('خطوات استلام الوثيقة')
+            ->assertSee('استلام النموذج الإلكتروني');
+    }
+
+    public function test_accepted_identity_renewal_can_be_paid_via_mock_wallets_and_sends_second_notification(): void
+    {
+        [$owner, $service, , $form] = $this->fixture();
+        $owner->forceFill(['phone' => '771234567'])->save();
+        $service->update(['fee' => '6500.00', 'currency' => 'YER']);
+        $request = $owner->serviceRequests()->create([
+            'government_service_id' => $service->id,
+            'service_code' => $service->code,
+            'status' => 'accepted',
+            'service_fee' => '6500.00',
+            'service_currency' => 'YER',
+            'reference' => 'RENEWAL-WALLET-001',
+            'submitted_at' => now(),
+        ]);
+        $form->forceFill([
+            'citizen_service_request_id' => $request->id,
+            'submitted_at' => now(),
+            'data' => array_replace($form->data ?? [], ['phone' => '771234567']),
+        ])->save();
+        $employee = User::factory()->create(['role' => 'employee']);
+        app(\App\Services\Operations\AppointmentBookings::class)->reserveForAcceptance($employee, $owner, $service, $request, [
+            'visit_starts_at' => now(config('operations.timezone'))->addDays(2)->format('Y-m-d\TH:i'),
+            'visit_center' => 'مركز المحفظة للتجديد',
+        ]);
+        $charge = app(\App\Services\Operations\RequestCharges::class)->ensure($request);
+        $this->assertNotNull($charge?->invoice_number);
+
+        $otp = $this->actingAs($owner)->postJson(route('citizen.applications.payment-otp', $request), [
+            'wallet_type' => 'jaib',
+            'phone' => '771234567',
+        ])->assertOk()->assertJsonPath('ok', true);
+
+        $this->actingAs($owner)->postJson(route('citizen.applications.payment-verify', $request), [
+            'wallet_type' => 'jaib',
+            'payment_code' => $otp->json('payment_code'),
+            'phone' => '771234567',
+        ])->assertOk()->assertJsonPath('status', 'SUCCESS');
+
+        $this->assertSame('paid', $charge->fresh()->status);
+        $this->assertSame('confirmed', $request->appointments()->sole()->status);
+        $secondNotice = $owner->notifications()->where('data->kind', 'renewal_paid')->sole();
+        $this->assertStringContainsString('مركز المحفظة للتجديد', $secondNotice->data['body']);
+
+        $this->actingAs($owner)->getJson(route('citizen.applications.payment-details', $request))
+            ->assertOk()
+            ->assertJsonPath('is_paid', true)
+            ->assertJsonPath('appointment.center', 'مركز المحفظة للتجديد');
+    }
 }

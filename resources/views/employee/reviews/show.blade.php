@@ -13,30 +13,11 @@
         : [];
     $returnText = fn ($value) => is_string($value) ? $value : '';
 
-    $returnSource = request()->query('return_to');
-    $returnFilters = [];
-    if ($returnSource === 'review_list') {
-        $filterRules = [
-            'search' => ['nullable', 'string', 'max:100'],
-            'service' => ['nullable', 'integer', 'min:1'],
-            'status' => ['nullable', \Illuminate\Validation\Rule::in(array_column(\App\Enums\ServiceRequestStatus::cases(), 'value'))],
-            'from' => ['nullable', 'date_format:Y-m-d'],
-            'to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:from'],
-            'assigned_to' => ['nullable', 'integer', 'min:1'],
-            'mine' => ['sometimes', 'boolean'],
-            'requirements' => ['nullable', 'in:ready,missing,unknown'],
-            'page' => ['sometimes', 'integer', 'min:1'],
-        ];
-        $candidateFilters = \Illuminate\Support\Arr::only(request()->query(), array_keys($filterRules));
-        $validation = validator($candidateFilters, $filterRules);
-        if (!array_filter($candidateFilters, 'is_array') && $validation->passes()) {
-            $returnFilters = array_filter($validation->validated(), fn ($value) => $value !== null);
-        }
-    }
-    $returnToDashboard = $returnSource === 'dashboard';
+    $reviewRouteParameters = ['id' => $application->id] + $returnContext;
+    $returnToDashboard = ($returnContext['return_to'] ?? null) === 'dashboard';
     $returnUrl = $returnToDashboard
         ? route('employee.dashboard')
-        : route('employee.applications.index', $returnFilters);
+        : route('employee.applications.index', \Illuminate\Support\Arr::except($returnContext, 'return_to'));
 @endphp
 @if($failedReturn)
 <div id="review-return-errors" class="alert alert-danger" role="alert" tabindex="-1">
@@ -69,9 +50,9 @@
 @if($initialIdentity)</details>@endif
 @can('assignReview',$application)
 @if(in_array($application->status,['submitted','under_review','requires_correction']))
-<form class="card ops-card" style="padding:1.5rem" method="POST" action="{{ route('employee.applications.assignment',$application->id) }}" data-ops-assignment>@csrf<input type="hidden" name="decision_token" value="{{ \Illuminate\Support\Str::uuid() }}"><input type="hidden" name="expected_version" value="{{ $application->review_version }}"><h2>إسناد الطلب</h2><label for="review-assignee" style="display:block;margin-block:1rem .4rem">الموظف المختص</label><select class="form-control" name="assigned_to" id="review-assignee" required>@foreach($reviewers as $reviewer)<option value="{{ $reviewer->id }}" @selected($application->assigned_to===$reviewer->id)>{{ $reviewer->name }}</option>@endforeach</select><label for="assignment-reason" style="display:block;margin-block:1rem .4rem">سبب الإسناد أو تغييره (داخلي)</label><input class="form-control" name="reason" id="assignment-reason" maxlength="1000" required><div style="margin-block-start:1rem"><button class="btn btn-outline">حفظ الإسناد</button></div>
+<form class="card ops-card" style="padding:1.5rem" method="POST" action="{{ route('employee.applications.assignment', $reviewRouteParameters) }}" data-ops-assignment>@csrf<input type="hidden" name="decision_token" value="{{ \Illuminate\Support\Str::uuid() }}"><input type="hidden" name="expected_version" value="{{ $application->review_version }}"><h2>إسناد الطلب</h2><label for="review-assignee" style="display:block;margin-block:1rem .4rem">الموظف المختص</label><select class="form-control" name="assigned_to" id="review-assignee" required>@foreach($reviewers as $reviewer)<option value="{{ $reviewer->id }}" @selected($application->assigned_to===$reviewer->id)>{{ $reviewer->name }}</option>@endforeach</select><label for="assignment-reason" style="display:block;margin-block:1rem .4rem">سبب الإسناد أو تغييره (داخلي)</label><input class="form-control" name="reason" id="assignment-reason" maxlength="1000" required><div style="margin-block-start:1rem"><button class="btn btn-outline">حفظ الإسناد</button></div>
 <p class="ops-submit-note" data-assignment-status role="status"></p>
-<a href="{{ route('employee.applications.review', $application->id) }}" data-assignment-check hidden>تحقّق من حالة الإسناد</a>
+<a href="{{ route('employee.applications.review', $reviewRouteParameters) }}" data-assignment-check hidden>تحقّق من حالة الإسناد</a>
 </form>
 @endif @endcan
 @foreach(['start'=>['submitted',\App\Enums\ServiceRequestStatus::UnderReview,'استلام الطلب وبدء المراجعة'],'accept'=>['under_review',\App\Enums\ServiceRequestStatus::Accepted,'قبول الطلب بعد المراجعة'],'return'=>['under_review',\App\Enums\ServiceRequestStatus::RequiresCorrection,'إعادة الطلب للاستكمال'],'reject'=>['under_review',\App\Enums\ServiceRequestStatus::Rejected,'رفض الطلب نهائيًا'],'approve'=>['accepted',\App\Enums\ServiceRequestStatus::Approved,'اعتماد تمهيدًا للإصدار']] as $action=>$definition)
@@ -86,7 +67,7 @@
 @endif
 @php($isFailedReturn = $action === 'return' && $failedReturn)
 @if($initialIdentity && in_array($action, ['return', 'reject']))<details @if($isFailedReturn) open @endif><summary>{{ $decisionTitle }}</summary>@endif
-<section class="card ops-card" @if($renewalIntake) id="renewal-pickup-booking" @endif style="padding:1.5rem;margin-block:1rem"><h2>{{ $renewalIntake ? 'حجز موعد استلام البطاقة' : $decisionTitle }}</h2><form method="POST" action="{{ route('employee.applications.decisions',$application->id) }}" @if($action === 'return') id="review-return-form" @endif>@csrf<input type="hidden" name="action" value="{{ $action }}">
+<section class="card ops-card" @if($renewalIntake) id="renewal-pickup-booking" @endif style="padding:1.5rem;margin-block:1rem"><h2>{{ $renewalIntake ? 'حجز موعد استلام البطاقة' : $decisionTitle }}</h2><form method="POST" action="{{ route('employee.applications.decisions', $reviewRouteParameters) }}" @if($action === 'return') id="review-return-form" @endif>@csrf<input type="hidden" name="action" value="{{ $action }}">
 @if($action === 'return')
     <input type="hidden" name="review_return_request" value="{{ $application->id }}">
     <input type="hidden" name="_error_bag" value="employeeReviewReturn">

@@ -24,7 +24,7 @@ class BirthCertificate extends Model
 
     public function pdfContents(): ?string
     {
-        if (! preg_match('~^birth-certificates/[a-f0-9-]{36}\.pdf$~D', $this->pdf_path ?? '')) {
+        if (! preg_match('~^(birth-certificates|pdfs)/[a-f0-9-]{36}\.pdf$~D', $this->pdf_path ?? '')) {
             return null;
         }
         try {

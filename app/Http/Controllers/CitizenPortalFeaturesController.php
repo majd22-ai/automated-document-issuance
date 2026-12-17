@@ -32,12 +32,14 @@ class CitizenPortalFeaturesController extends Controller
     public function digitalDocuments(Request $request): Response
     {
         $citizen = $request->user();
-        $documents = $citizen->documents()->latest('id')->get()->map(function ($doc) {
-            $verifyUrl = route('public.verify', ['code' => $doc->document_number]);
-            $qr = Builder::create()->writer(new SvgWriter)
+        $qrService = app(\App\Services\Pdf\QrCodeService::class);
+        $documents = $citizen->documents()->latest('id')->get()->map(function ($doc) use ($qrService) {
+            $verifyUrl = $doc->verification_token
+                ? route('documents.verify', ['token' => $doc->verification_token])
+                : route('public.verify', ['code' => $doc->document_number]);
+            $doc->qr_data_uri = Builder::create()->writer(new SvgWriter)
                 ->data($verifyUrl)
                 ->size(110)->margin(2)->build()->getDataUri();
-            $doc->qr_data_uri = $qr;
 
             return $doc;
         });
