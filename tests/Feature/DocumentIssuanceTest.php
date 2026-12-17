@@ -119,7 +119,8 @@ class DocumentIssuanceTest extends TestCase
         $this->assertSame('processing', $request->fresh()->status);
         $this->assertSame('awaiting_choice', $document->delivery->status);
         $this->assertSame(1, $document->copies()->count());
-        $this->actingAs($citizen)->get('/citizen/documents/'.$document->id.'/download')->assertOk()->assertSee('نموذج داخلي')->assertSee($document->document_number);
+        $download = $this->actingAs($citizen)->get('/citizen/documents/'.$document->id.'/download')->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        $this->assertStringStartsWith('%PDF-', $download->getContent());
         $this->assertSame(1, $document->events()->where('action', 'issued')->count());
         $this->issue($employee, $request)->assertSessionHasErrors();
         $this->assertSame(1, CitizenDocument::where('citizen_service_request_id', $request->id)->count());
@@ -161,14 +162,17 @@ class DocumentIssuanceTest extends TestCase
     public function test_copy_failure_rolls_back_document_request_and_audit_and_allows_retry(): void
     {
         [$citizen,$employee,$service,$request] = $this->fixtures();
-        $copies = \Mockery::mock(ElectronicCopies::class)->makePartial();
-        $copies->shouldReceive('generate')->once()->andThrow(new \RuntimeException('TEST unavailable storage'));
-        $this->app->instance(ElectronicCopies::class, $copies);
+        $this->app->bind(\App\Services\Pdf\Contracts\PdfRenderer::class, fn () => new class implements \App\Services\Pdf\Contracts\PdfRenderer {
+            public function render(string $html, \App\Services\Pdf\Contracts\PdfTemplateInterface $template): string
+            {
+                throw new \RuntimeException('TEST unavailable storage');
+            }
+        });
         $this->issue($employee, $request)->assertSessionHasErrors('copy');
         $this->assertSame('approved', $request->fresh()->status);
         $this->assertSame(0, CitizenDocument::count());
         $this->assertSame(0, DB::table('document_events')->count());
-        $this->app->forgetInstance(ElectronicCopies::class);
+        $this->app->bind(\App\Services\Pdf\Contracts\PdfRenderer::class, \App\Services\Pdf\Renderers\MpdfRenderer::class);
         $this->issue($employee, $request)->assertSessionHasNoErrors();
         $this->assertNotNull($request->fresh()->issuedDocument);
     }
@@ -221,9 +225,12 @@ class DocumentIssuanceTest extends TestCase
     public function test_failed_renewal_copy_leaves_old_document_unchanged(): void
     {
         [$citizen,$employee,$service,$request,$previous] = $this->renewal();
-        $copies = \Mockery::mock(ElectronicCopies::class)->makePartial();
-        $copies->shouldReceive('generate')->once()->andThrow(new \RuntimeException('TEST copy failure'));
-        $this->app->instance(ElectronicCopies::class, $copies);
+        $this->app->bind(\App\Services\Pdf\Contracts\PdfRenderer::class, fn () => new class implements \App\Services\Pdf\Contracts\PdfRenderer {
+            public function render(string $html, \App\Services\Pdf\Contracts\PdfTemplateInterface $template): string
+            {
+                throw new \RuntimeException('TEST copy failure');
+            }
+        });
         $this->issue($employee, $request, ['previous_document_id' => $previous->id])->assertSessionHasErrors('copy');
         $this->assertSame('active', $previous->fresh()->status);
         $this->assertNull($previous->fresh()->successor);
@@ -398,7 +405,10 @@ class DocumentIssuanceTest extends TestCase
         $document = $request->fresh()->issuedDocument;
         $citizen->forceFill(['name' => 'TEST changed holder name'])->save();
         $this->actingAs($employee)->post('/employee/documents/'.$document->id.'/regenerate', $this->command($document, ['reason' => 'TEST stable holder snapshot']))->assertSessionHasNoErrors();
-        $this->actingAs($citizen)->get('/citizen/documents/'.$document->id.'/download')->assertOk()->assertSee($name)->assertDontSee('TEST changed holder name');
+        $this->assertSame($name, $document->fresh()->holder_snapshot['name']);
+        $this->assertSame($name, app(\App\Services\Pdf\DocumentDataPreparer::class)->prepare($document->fresh())['holder_name']);
+        $download = $this->actingAs($citizen)->get('/citizen/documents/'.$document->id.'/download')->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        $this->assertStringStartsWith('%PDF-', $download->getContent());
     }
 
     public function test_renewal_authenticity_must_validate_the_exact_selected_prior_document(): void
@@ -456,7 +466,8 @@ class DocumentIssuanceTest extends TestCase
             $document = $request->fresh()->issuedDocument;
             $this->assertSame($service->document_type, $document->document_type_code);
             $this->assertNull($document->expires_at);
-            $this->actingAs($citizen)->get('/citizen/documents/'.$document->id.'/download')->assertOk()->assertSee($document->document_number);
+            $download = $this->actingAs($citizen)->get('/citizen/documents/'.$document->id.'/download')->assertOk()->assertHeader('Content-Type', 'application/pdf');
+            $this->assertStringStartsWith('%PDF-', $download->getContent());
         }
     }
 

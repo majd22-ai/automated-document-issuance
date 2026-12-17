@@ -9,9 +9,20 @@ class CitizenDocument extends Model
 {
     protected $fillable = ['document_type', 'document_type_code', 'document_number', 'status', 'issued_at', 'expires_at'];
 
+    protected $hidden = ['verification_token', 'verification_token_hash'];
+
     protected function casts(): array
     {
-        return ['issued_at' => 'date', 'expires_at' => 'date', 'issued_recorded_at' => 'immutable_datetime', 'issuance_rules' => 'array', 'holder_snapshot' => 'encrypted:array', 'workflow_version' => 'integer'];
+        return [
+            'issued_at' => 'date',
+            'expires_at' => 'date',
+            'issued_recorded_at' => 'immutable_datetime',
+            'issuance_rules' => 'array',
+            'holder_snapshot' => 'encrypted:array',
+            'verification_token' => 'encrypted',
+            'verification_revoked_at' => 'immutable_datetime',
+            'workflow_version' => 'integer',
+        ];
     }
 
     public function citizen(): BelongsTo
@@ -62,6 +73,11 @@ class CitizenDocument extends Model
     public function birthCertificate()
     {
         return $this->hasOne(BirthCertificate::class);
+    }
+
+    public function passportRecord()
+    {
+        return $this->hasOne(PassportDocumentRecord::class, 'citizen_document_id');
     }
 
     public function validityLabel(): string

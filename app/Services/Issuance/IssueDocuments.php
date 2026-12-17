@@ -9,10 +9,15 @@ use App\Models\CitizenServiceRequest;
 use App\Models\DocumentDelivery;
 use App\Models\DocumentEvent;
 use App\Models\GovernmentService;
+use App\Models\IdentityDocumentReview;
 use App\Models\User;
 use App\Services\Integrations\IntegrationManager;
 use App\Services\Integrations\IntegrationRules;
 use App\Services\Operations\LockedRequest;
+use App\Services\Pdf\DocumentStorageService;
+use App\Services\Pdf\DocumentTemplateManager;
+use App\Services\Pdf\PdfGenerator;
+use App\Services\Pdf\VerificationService;
 use App\Services\Requirements\EvidenceRequirements;
 use App\Services\Requirements\PriorDocumentRequirements;
 use App\Services\Review\ApprovalReadiness;
@@ -29,9 +34,10 @@ class IssueDocuments
     public function issue(User $actor, CitizenServiceRequest $request, array $data): CitizenDocument
     {
         $newPath = null;
+        $newPdfPath = null;
         $birthPdfPath = null;
         try {
-            return $this->locks->run($actor, $request, 'issueDocument', function ($actor, $owner, $service, $request) use ($data, &$newPath, &$birthPdfPath) {
+            return $this->locks->run($actor, $request, 'issueDocument', function ($actor, $owner, $service, $request) use ($data, &$newPath, &$newPdfPath, &$birthPdfPath) {
                 $existing = $request->issuedDocument()->first();
                 if ($existing && $this->audit->replay($existing, $actor, 'issued', $data)) {
                     return $existing;
@@ -40,6 +46,10 @@ class IssueDocuments
                     throw ValidationException::withMessages(['document' => 'صدرت وثيقة لهذا الطلب أو استُخدم رمز العملية مسبقًا. لا يسمح بإصدار مكرر.']);
                 }
                 app(ReviewActions::class)->assertCurrent($request, $data);
+                $docPreviewReview = $request->identityDocumentReview()->first();
+                if ($docPreviewReview && $docPreviewReview->status !== IdentityDocumentReview::STATUS_REVIEW_COMPLETED) {
+                    throw ValidationException::withMessages(['review' => 'بدأت معاينة وثيقة البطاقة ولم تُعتمد بعد؛ أكمل مراجعة الوثيقة قبل الإصدار.']);
+                }
                 app(ApprovalReadiness::class)->check($request);
                 $replacement = \App\Services\LostCardWorkflow::applies($request);
                 $renewal = \App\Services\DocumentRenewal::applies($request);
@@ -50,6 +60,20 @@ class IssueDocuments
                     $holder['medical_exam_id'] = $request->examinations()->where('result', 'passed')->latest('id')->value('id');
                     $holder['theory_attempt_id'] = $request->drivingTestAttempts()->where('test_type', 'theory')->where('result', 'passed')->latest('id')->value('id');
                     $holder['practical_attempt_id'] = $request->drivingTestAttempts()->where('test_type', 'practical')->where('result', 'passed')->latest('id')->value('id');
+                    $holder = array_replace($holder, array_filter([
+                        'national_id' => $owner->nationalIdentity(),
+                        'nationality' => $owner->nationality,
+                        'blood_group' => data_get($request->request_data, 'blood_group') ?? data_get($request->request_data, 'blood_type'),
+                    ], fn ($v) => $v !== null && $v !== ''));
+                    $licensePhoto = $request->attachments()
+                        ->where('review_status', 'approved')
+                        ->whereIn('mime_type', ['image/png', 'image/jpeg'])
+                        ->where(fn ($q) => $q->where('kind', 'photo')->orWhereIn('document_code', ['photo', 'personal_photo', 'card_photo']))
+                        ->latest('id')
+                        ->first();
+                    if ($licensePhoto && $licensePhoto->intact()) {
+                        $holder['identity_card_photo'] = ['attachment_id' => $licensePhoto->id, 'sha256' => $licensePhoto->sha256];
+                    }
                 }
                 $isIdentityRenewal = $request->service_code === 'identity-renewal' && $request->identityCardForm?->isRenewal();
                 if (\App\Services\Identity\IdentityJourney::applies($request)) {
@@ -62,22 +86,42 @@ class IssueDocuments
                         throw ValidationException::withMessages(['photo' => 'يلزم توفر الصورة الشخصية المعتمدة قبل الإصدار.']);
                     }
                     $holder['identity_card_photo'] = ['attachment_id' => $photo->id, 'sha256' => $photo->sha256];
-                    if ($isIdentityRenewal) {
-                        $formData = $request->identityCardForm->data ?? [];
-                        $registry = $owner->mock_person_id && \App\Services\Registration\MockCivilSystems::enabled()
-                            ? \Illuminate\Support\Facades\DB::table('mock_civil_persons')->where('id', $owner->mock_person_id)->first()
-                            : null;
-                        $holder = array_replace($holder, array_filter([
-                            'name' => $registry?->name ?? ($formData['applicant_name'] ?? $owner->name),
-                            'national_id' => $registry?->national_id ?? ($formData['national_id'] ?? $owner->nationalIdentity()),
-                            'birth_date' => $registry?->birth_date ?? ($formData['birth_date'] ?? null),
-                            'birth_place' => $registry?->birth_place ?? ($formData['birth_place'] ?? null),
-                            'gender' => $registry?->gender ?? null,
-                            'nationality' => $registry?->nationality ?? $owner->nationality,
-                            'father_name' => $registry?->father_name ?? null,
-                            'mother_name' => $registry?->mother_name ?? null,
-                        ], fn ($value) => $value !== null && $value !== ''));
+                    $form = $request->identityCardForm;
+                    $formData = is_array($form->data) ? $form->data : [];
+                    $registry = $owner->mock_person_id && \App\Services\Registration\MockCivilSystems::enabled()
+                        ? \Illuminate\Support\Facades\DB::table('mock_civil_persons')->where('id', $owner->mock_person_id)->first()
+                        : null;
+                    $fullNameFromParts = trim(implode(' ', array_filter([
+                        $formData['first_name'] ?? null,
+                        $formData['father_name'] ?? null,
+                        $formData['grandfather_name'] ?? null,
+                        $formData['surname'] ?? null,
+                    ])));
+                    $birthPlaceFromParts = implode(' - ', array_unique(array_filter([
+                        $formData['birth_governorate'] ?? null,
+                        $formData['birth_district'] ?? null,
+                        $formData['birth_place'] ?? null,
+                    ], fn ($value) => is_string($value) && trim($value) !== '')));
+                    $labBlood = null;
+                    $labEvidence = $form->visitEvidence()->where('kind', 'blood_result')->latest('id')->first();
+                    if ($labEvidence && filled($labEvidence->reason) && preg_match('/(AB\+|AB\-|A\+|A\-|B\+|B\-|O\+|O\-)/', $labEvidence->reason, $matches)) {
+                        $labBlood = $matches[1];
                     }
+                    $slotCenter = $request->appointments()->whereIn('status', ['booked', 'confirmed', 'completed'])->with('slot')->latest('id')->first()?->slot?->center;
+                    $holder = array_replace($holder, array_filter([
+                        'name' => $isIdentityRenewal
+                            ? ($registry?->name ?? ($formData['applicant_name'] ?? $owner->name))
+                            : ($fullNameFromParts ?: ($formData['applicant_name'] ?? $owner->name)),
+                        'national_id' => $registry?->national_id ?? ($formData['national_id'] ?? $owner->nationalIdentity()),
+                        'birth_date' => $registry?->birth_date ?? ($formData['birth_gregorian'] ?? $formData['birth_date'] ?? null),
+                        'birth_place' => $registry?->birth_place ?? ($birthPlaceFromParts ?: ($formData['birth_place'] ?? null)),
+                        'blood_group' => $labBlood ?? ($formData['blood_group'] ?? null),
+                        'gender' => $registry?->gender ?? (isset($formData['sex']) ? ($formData['sex'] === 'male' ? 'ذكر' : ($formData['sex'] === 'female' ? 'أنثى' : $formData['sex'])) : null),
+                        'nationality' => $registry?->nationality ?? ($formData['nationality'] ?? $owner->nationality),
+                        'father_name' => $registry?->father_name ?? ($formData['father_name'] ?? null),
+                        'mother_name' => $registry?->mother_name ?? null,
+                        'issuing_center' => $slotCenter,
+                    ], fn ($value) => $value !== null && $value !== ''));
                 }
                 $previous = null;
                 if ($replacement) {
@@ -118,6 +162,11 @@ class IssueDocuments
                     }
                     if ($renewal && $service->code === 'license-renewal') {
                         $holder['license_class'] = \App\Services\DocumentRenewal::licenseClass($previous);
+                        $holder = array_replace($holder, array_filter([
+                            'national_id' => $owner->nationalIdentity() ?? data_get($previous->holder_snapshot, 'national_id'),
+                            'nationality' => $owner->nationality ?? data_get($previous->holder_snapshot, 'nationality'),
+                            'blood_group' => data_get($previous->holder_snapshot, 'blood_group'),
+                        ], fn ($v) => $v !== null && $v !== ''));
                     }
                     if ($renewal && $service->code === 'passport-renewal') {
                         $photo = $request->attachments()->where('document_code', 'renewal_photo')->where('review_status', 'approved')->latest('id')->firstOrFail();
@@ -193,13 +242,15 @@ class IssueDocuments
                 } elseif ($service->operation !== 'issue' || isset($data['previous_document_id'])) {
                     throw ValidationException::withMessages(['issuance' => 'هذه العملية تدعم الإصدار الأول والتجديد والاستبدال المعتمد فقط.']);
                 }
+                $issuedToken = app(VerificationService::class)->issueToken();
                 $document = (new CitizenDocument)->forceFill([
                     'user_id' => $owner->id, 'citizen_service_request_id' => $request->id, 'government_service_id' => $service->id, 'previous_document_id' => $previous?->id,
                     'document_type' => GovernmentService::DOCUMENT_TYPES[$service->document_type], 'document_type_code' => $service->document_type,
                     'document_number' => app(DocumentNumbers::class)->next($rules), 'status' => 'active', 'issued_at' => today(),
                     'expires_at' => $renewal ? today()->addYearsNoOverflow($service->code === 'passport-renewal' ? 6 : 5)
                         : ($rules['expiry']['required'] ? today()->addDays($rules['expiry']['validity_days']) : null),
-                    'issued_by' => $actor->id, 'issued_recorded_at' => now(), 'issuance_rules' => $rules, 'holder_snapshot' => $holder, 'workflow_version' => 0,
+                    'issued_by' => $actor->id, 'issued_recorded_at' => now(), 'issuance_rules' => $rules, 'holder_snapshot' => $holder,
+                    'verification_token' => $issuedToken['token'], 'verification_token_hash' => $issuedToken['hash'], 'workflow_version' => 0,
                 ]);
                 $document->save();
                 if (! $isIdentityRenewal) {
@@ -213,20 +264,32 @@ class IssueDocuments
                     (new DocumentDelivery)->forceFill(['citizen_document_id' => $document->id, 'status' => $center ? 'ready' : 'awaiting_choice']
                         + ($center ? ['method' => 'pickup', 'center' => $center] : []))->save();
                 }
-                if ($rules['electronic_copy'] !== 'none') {
-                    try {
-                        $copy = $this->copies->generate($document, $actor);
-                        $newPath = $copy->storage_path;
-                    } catch (\Throwable) {
-                        throw ValidationException::withMessages(['copy' => 'تعذر إنشاء النسخة الإلكترونية. لم يُصدر السجل ولم تتغير الوثيقة السابقة. أعد المحاولة بعد معالجة التخزين.']);
-                    }
-                }
                 if ($service->code === 'birth-certificate-first-issue') {
                     try {
-                        $birthPdfPath = app(BirthCertificateIssuance::class)->issue($document, $request, $actor)->pdf_path;
+                        $birthPdfPath = app(BirthCertificateIssuance::class)->issue($document, $request, $actor, $issuedToken['token'])->pdf_path;
                     } catch (\Throwable $exception) {
                         Log::error('birth_certificate_generation_failed', ['exception_type' => get_class($exception)]);
                         throw ValidationException::withMessages(['copy' => 'تعذر إنشاء ملف نموذج شهادة الميلاد ورمز التحقق. لم يكتمل الإصدار؛ أعد المحاولة بعد معالجة التخزين أو إعداد PDF.']);
+                    }
+                } elseif ($rules['electronic_copy'] !== 'none') {
+                    $templates = app(DocumentTemplateManager::class);
+                    if ($templates->supports((string) $document->document_type_code)) {
+                        try {
+                            $pdfCopy = app(PdfGenerator::class)->generate($document, (string) $document->document_type_code, $actor);
+                            $newPdfPath = $pdfCopy->storage_path;
+                        } catch (ValidationException $validationError) {
+                            throw $validationError;
+                        } catch (\Throwable $exception) {
+                            Log::error('unified_pdf_generation_failed', ['exception_type' => get_class($exception), 'type' => $document->document_type_code]);
+                            throw ValidationException::withMessages(['copy' => 'تعذر إنشاء ملف PDF للوثيقة. لم يُصدر السجل ولم تتغير الوثيقة السابقة. أعد المحاولة بعد معالجة التخزين أو إعداد PDF.']);
+                        }
+                    } else {
+                        try {
+                            $copy = $this->copies->generate($document, $actor);
+                            $newPath = $copy->storage_path;
+                        } catch (\Throwable) {
+                            throw ValidationException::withMessages(['copy' => 'تعذر إنشاء النسخة الإلكترونية. لم يُصدر السجل ولم تتغير الوثيقة السابقة. أعد المحاولة بعد معالجة التخزين.']);
+                        }
                     }
                 }
                 $this->audit->record($document, $actor, 'issued', $data, from: null, to: 'active', details: ['request_id' => $request->id, 'rules_version' => $service->rules_version, 'previous_document_id' => $previous?->id]);
@@ -246,13 +309,12 @@ class IssueDocuments
             });
         } catch (\Throwable $error) {
             $this->copies->discard($newPath);
+            app(DocumentStorageService::class)->discard($newPdfPath);
             if ($error instanceof ValidationException && isset($error->errors()['copy']) && \App\Services\Identity\IdentityJourney::applies($request)
                 && $actor->fresh()?->can('issueDocument', $request)) {
                 app(\App\Services\Identity\IdentityJourney::class)->issuanceFailed($request, $actor, $data['operation_token'], implode(' ', $error->errors()['copy']));
             }
-            if ($birthPdfPath && preg_match('~^birth-certificates/[a-f0-9-]{36}\.pdf$~D', $birthPdfPath)) {
-                Storage::disk('documents')->delete($birthPdfPath);
-            }
+            app(DocumentStorageService::class)->discard($birthPdfPath);
             if ($error instanceof UniqueConstraintViolationException) {
                 throw ValidationException::withMessages(['document' => 'تعارض إصدار متزامن أو رقم داخلي مستخدم. حدّث الصفحة للتحقق ثم أعد المحاولة.']);
             }

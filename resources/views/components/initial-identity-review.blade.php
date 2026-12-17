@@ -54,7 +54,7 @@
 @else<p>ابدأ باستلام الطلب، ثم راجع الصورة الشخصية وبيانات الشاهدين. القبول المبدئي متاح بعد اكتمال المهام الثلاث.</p>@endif
 @if($application->status === 'submitted')
 @can('transition', [$application, \App\Enums\ServiceRequestStatus::UnderReview])
-<form method="POST" action="{{ route('employee.applications.decisions', $application) }}">@csrf
+<form method="POST" action="{{ route('employee.applications.decisions', $reviewRouteParameters) }}">@csrf
 <input type="hidden" name="action" value="start"><input type="hidden" name="decision_token" value="{{ \Illuminate\Support\Str::uuid() }}"><input type="hidden" name="expected_version" value="{{ $application->review_version }}"><input type="hidden" name="expected_rules_version" value="{{ $application->service->rules_version }}"><input type="hidden" name="expected_fingerprint" value="{{ $fingerprint }}">
 <button class="btn btn-primary">استلام الطلب وبدء المراجعة</button></form>
 @else<p>الطلب مسند إلى موظف آخر؛ القرارات متاحة للمختص بالطلب.</p>@endcan

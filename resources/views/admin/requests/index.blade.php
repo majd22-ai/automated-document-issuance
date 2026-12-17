@@ -65,7 +65,7 @@
                 <td>{{ $req->service_name }}</td>
                 <td>{{ $req->submitted_at?->format('Y-m-d') ?? $req->created_at?->format('Y-m-d') }}</td>
                 <td><span class="req-badge req-badge--{{ $detail['tone'] }}">{{ $detail['label'] }}</span></td>
-                <td><a class="btn btn-outline" href="{{ route('admin.requests.show', $req->id) }}">مراجعة التفاصيل</a></td>
+                <td><a class="btn btn-outline" href="{{ route('admin.requests.show', ['id' => $req->id] + $returnContext) }}">مراجعة التفاصيل</a></td>
               </tr>
             @empty
               <tr><td colspan="6" class="ops-empty">لا توجد طلبات مطابقة.</td></tr>

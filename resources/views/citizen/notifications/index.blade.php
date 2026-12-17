@@ -18,12 +18,11 @@
 </div>
 @forelse($notifications as $notification)<article class="card" style="padding:1.5rem;margin-block:1rem"><h2>{{ is_string($notification->data['title']??null)?$notification->data['title']:'إشعار في حسابك' }}</h2><p>{{ $notification->read_at?'مقروء':'جديد' }} — {{ $notification->created_at->format('Y-m-d H:i') }}</p><p>{{ is_string($notification->data['body']??null)?$notification->data['body']:'' }}</p>
 <div style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;">
-@if($notification->request_id && !$firstIssueRequestIds->has($notification->request_id) && !$notification->document_id && !isset($notification->data['passport_application_id']) && !in_array($notification->data['kind'] ?? null, ['renewal_paid','renewal_invoice'], true))
-    {{-- فتح التفاصيل يفتح مباشرة النافذة المنبثقة المدمجة الشاملة --}}
-    <button type="button" class="btn btn-primary" data-open-payment-modal="{{ $notification->request_id }}">فتح التفاصيل</button>
+@if($notification->request_id && !$firstIssueRequestIds->has($notification->request_id) && !$notification->document_id && !isset($notification->data['passport_application_id']) && ($notification->data['kind'] ?? null) !== 'renewal_paid')
+    {{-- فتح التفاصيل أو استكمال الدفع يفتح مباشرة النافذة المنبثقة المدمجة الشاملة --}}
+    <button type="button" class="btn btn-primary" data-open-payment-modal="{{ $notification->request_id }}">{{ ($notification->data['kind'] ?? null) === 'renewal_invoice' ? 'استكمال الدفع' : 'فتح التفاصيل' }}</button>
 @elseif($notification->request_id || $notification->document_id || isset($notification->data['identity_form_id']) || in_array($notification->data['kind']??'', ['account_status','employee_account','employee_permission','attachment_update'], true))
     <form method="POST" action="{{ route('citizen.notifications.open',$notification->id) }}" style="display:inline">@csrf<button class="btn btn-primary">{{ match ($notification->data['kind'] ?? null) {
-        'renewal_invoice' => 'استكمال الدفع',
         'renewal_paid' => 'تفاصيل',
         default => 'فتح التفاصيل',
     } }}</button></form>
@@ -51,27 +50,53 @@
 @endif
 @if($visitApplication)
     @php($identityRenewal = $visitApplication->service_code === 'identity-renewal')
+    @php($documentRenewal = \App\Services\DocumentRenewal::applies($visitApplication))
     <dialog id="identity-visit-details" aria-labelledby="identity-visit-title" data-open-on-load data-dialog-query="visit"
-            style="width:min(38rem,calc(100vw - 2rem));max-height:calc(100dvh - 2rem);padding:1.5rem;border:1px solid #b5cbd2;border-radius:.65rem">
-        <h2 id="identity-visit-title">{{ $identityRenewal || \App\Services\DocumentRenewal::applies($visitApplication) ? 'موعد استلام الوثيقة المجددة' : 'موعد الحضور لاستكمال إصدار البطاقة' }}</h2>
-        <p>مرجع الطلب <bdi>{{ $visitApplication->reference }}</bdi></p>
-        @if($identityRenewal)
-            <dl>
-                <dt>نوع الوثيقة</dt><dd>البطاقة الشخصية</dd>
-                <dt>حالة الطلب</dt><dd>{{ $visitApplication->statusLabel() }}</dd>
-                <dt>حالة الدفع</dt><dd>السداد مؤكد</dd>
+            style="width:min(38rem,calc(100vw - 2rem));max-height:calc(100dvh - 2rem);padding:1.5rem;border:1px solid #b5cbd2;border-radius:.75rem;margin:auto;">
+        <h2 id="identity-visit-title" style="margin-top:0;">{{ $identityRenewal || $documentRenewal ? 'موعد استلام الوثيقة المجددة' : 'موعد الحضور لاستكمال إصدار البطاقة' }}</h2>
+        <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:.85rem 1rem;margin-bottom:1rem;">
+            <dl style="display:grid;grid-template-columns:minmax(120px,auto) 1fr;gap:.4rem .85rem;margin:0;">
+                <dt><strong>مرجع الطلب</strong></dt><dd style="margin:0;"><bdi>{{ $visitApplication->reference }}</bdi></dd>
+                <dt><strong>نوع الخدمة</strong></dt><dd style="margin:0;">{{ $visitApplication->service?->name ?? ($identityRenewal ? 'تجديد البطاقة الشخصية' : 'وثيقة رسمية') }}</dd>
+                @if($identityRenewal || $documentRenewal)
+                    <dt><strong>اسم مقدم الطلب</strong></dt><dd style="margin:0;">{{ $visitApplication->identityCardForm?->data['applicant_name'] ?? $visitApplication->citizen?->name ?? auth()->user()->name }}</dd>
+                    <dt><strong>حالة الطلب</strong></dt><dd style="margin:0;">{{ $visitApplication->statusLabel() }}</dd>
+                    <dt><strong>حالة الدفع</strong></dt><dd style="margin:0;">السداد مؤكد</dd>
+                @endif
             </dl>
-        @endif
+        </div>
         @if($visit)
-            <dl>
-                <dt>{{ $identityRenewal ? 'تاريخ ووقت الاستلام' : 'تاريخ ووقت الحضور' }}</dt><dd><bdi>{{ $visit->starts_at->setTimezone(config('operations.timezone'))->format('Y-m-d H:i') }}</bdi></dd>
-                <dt>{{ $identityRenewal ? 'مركز الاستلام والموقع المسجل' : 'مركز الحضور' }}</dt><dd>{{ $visit->center }}</dd>
-            </dl>
+            <div style="background:#f0fdf4;border:1px solid #86efac;border-radius:8px;padding:.85rem 1rem;margin-bottom:1rem;">
+                <h3 style="margin:0 0 .5rem 0;font-size:.98rem;color:#166534;">الموعد المحدد من الموظف</h3>
+                <dl style="display:grid;grid-template-columns:minmax(130px,auto) 1fr;gap:.4rem .85rem;margin:0;">
+                    <dt><strong>{{ $identityRenewal || $documentRenewal ? 'تاريخ ووقت الاستلام' : 'تاريخ ووقت الحضور' }}</strong></dt><dd style="margin:0;"><bdi>{{ $visit->starts_at->setTimezone(config('operations.timezone'))->format('Y-m-d H:i') }}</bdi></dd>
+                    <dt><strong>{{ $identityRenewal || $documentRenewal ? 'مركز الاستلام والموقع المسجل' : 'مركز الحضور' }}</strong></dt><dd style="margin:0;">{{ $visit->center }}</dd>
+                </dl>
+            </div>
             @if($identityRenewal)
-            <p>خصّص هذا الموعد لاستلام البطاقة. تابع إشعار جاهزيتها وأحضر البطاقة السابقة ومرجع الطلب عند الاستلام.</p>
-            <a class="btn btn-primary" href="{{ route('citizen.identity-renewal.pickup-form', $visitApplication->identityCardForm) }}">استلام النموذج الإلكتروني</a>
-            @elseif(\App\Services\DocumentRenewal::applies($visitApplication))
-            <p>احضر شخصيًا في الموعد المحدد وأحضر الوثيقة السابقة ومرجع الطلب. تابع إشعار جاهزية الوثيقة.</p>
+            <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:.85rem 1rem;margin-bottom:1rem;">
+                <strong>خطوات استلام الوثيقة:</strong>
+                <ol style="margin:.5rem 0 0 0;padding-inline-start:1.3rem;line-height:1.85;">
+                    <li>حمّل النموذج الإلكتروني لاستلام البطاقة من الزر أدناه واحتفظ بنسخة منه.</li>
+                    <li>تابع إشعار جاهزية البطاقة قبل التوجه إلى المركز.</li>
+                    <li>احضر شخصيًا في التاريخ والوقت المحددين إلى مركز الاستلام الموضح أعلاه.</li>
+                    <li>أحضر البطاقة الشخصية السابقة ومرجع الطلب والنموذج الإلكتروني لتسليمها واستلام البطاقة المجددة.</li>
+                </ol>
+            </div>
+            <div style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;">
+                <a class="btn btn-primary" href="{{ route('citizen.identity-renewal.pickup-form', $visitApplication->identityCardForm) }}" target="_blank" rel="noopener">استلام النموذج الإلكتروني</a>
+                <a class="btn btn-outline" href="{{ route('citizen.notifications.index') }}" autofocus>إغلاق</a>
+            </div>
+            @elseif($documentRenewal)
+            <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:.85rem 1rem;margin-bottom:1rem;">
+                <strong>خطوات استلام الوثيقة:</strong>
+                <ol style="margin:.5rem 0 0 0;padding-inline-start:1.3rem;line-height:1.85;">
+                    <li>تابع إشعار جاهزية الوثيقة في حسابك.</li>
+                    <li>احضر شخصيًا إلى مركز الاستلام في التاريخ والوقت المحددين أعلاه.</li>
+                    <li>أحضر الوثيقة السابقة ومرجع الطلب وإشعار السداد لاستكمال التسليم.</li>
+                </ol>
+            </div>
+            <a class="btn btn-outline" href="{{ route('citizen.notifications.index') }}" autofocus>إغلاق</a>
             @else
             <ol>
                 <li>راجع مصلحة الأحوال المدنية في الموعد المحدد وأحضر أصول الوثائق.</li>
@@ -79,11 +104,12 @@
                 <li>سجّل بصمات الأصابع والوجه على أجهزة الأحوال المدنية.</li>
                 <li>استلم بطاقتك بعد اعتمادها وإصدارها، ثم غادر المركز.</li>
             </ol>
+            <a class="btn btn-outline" href="{{ route('citizen.notifications.index') }}" autofocus>إغلاق</a>
             @endif
         @else
             <p>بانتظار تحديد موعد الحضور. تابع إشعاراتك للحصول على الموعد.</p>
+            <a class="btn btn-outline" href="{{ route('citizen.notifications.index') }}" autofocus>إغلاق</a>
         @endif
-        <a class="btn btn-outline" href="{{ route('citizen.notifications.index') }}" autofocus>إغلاق</a>
     </dialog>
 @endif
 @if(!empty($passportVisit))

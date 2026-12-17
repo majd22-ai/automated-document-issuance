@@ -11,6 +11,9 @@ use App\Models\DocumentDelivery;
 use App\Services\Issuance\IssueDocuments;
 use App\Services\Issuance\ManageDocuments;
 use App\Services\Operations\LockedRequest;
+use App\Services\Pdf\DocumentTemplateManager;
+use App\Services\Pdf\DocumentVersionService;
+use App\Services\Pdf\PdfGenerator;
 use App\Services\Review\ReviewSnapshot;
 use App\Services\ServiceEligibility;
 use Illuminate\Http\Request;
@@ -70,9 +73,36 @@ class DocumentIssuanceController extends Controller
     public function show(Request $request, string $id)
     {
         $document = $this->document($request, $id);
-        $document->load(['delivery', 'previousDocument', 'successor', 'events', 'application', 'issuer']);
+        $document->load(['delivery', 'previousDocument', 'successor', 'events', 'application', 'issuer', 'birthCertificate']);
+        $latestPdf = app(DocumentVersionService::class)->latestPdf($document);
 
-        return response()->view('documents.show', compact('document'))->header('Cache-Control', 'no-store, private');
+        return response()->view('documents.show', compact('document', 'latestPdf'))->header('Cache-Control', 'no-store, private');
+    }
+
+    public function preview(Request $request, string $id)
+    {
+        $document = $this->document($request, $id);
+        $bytes = $this->resolvePdfBytes($document);
+        if ($bytes !== null) {
+            return response($bytes, 200, [
+                'Content-Type' => 'application/pdf',
+                'Content-Disposition' => 'inline; filename="document-'.$document->document_number.'.pdf"',
+                'Cache-Control' => 'no-store, private',
+                'X-Content-Type-Options' => 'nosniff',
+                'Referrer-Policy' => 'no-referrer',
+            ]);
+        }
+
+        $html = app(DocumentVersionService::class)->latestHtml($document)?->contents();
+        abort_if($html === null, 409, 'الوثيقة غير متوفرة للمعاينة أو تعذر التحقق من سلامتها.');
+
+        return response($html, 200, [
+            'Content-Type' => 'text/html; charset=UTF-8',
+            'Cache-Control' => 'no-store, private',
+            'X-Content-Type-Options' => 'nosniff',
+            'Content-Security-Policy' => "sandbox; default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'",
+            'Referrer-Policy' => 'no-referrer',
+        ]);
     }
 
     public function electronicCard(Request $request, string $id)
@@ -111,17 +141,27 @@ class DocumentIssuanceController extends Controller
     {
         $document = $this->document($request, $id);
         Gate::authorize('download', $document);
-        if ($document->application && \App\Services\DocumentRenewal::applies($document->application)) {
-            $html = $document->copies()->latest('id')->first()?->contents();
-            abort_if($html === null, 409, 'نسخة الوثيقة المجددة غير متوفرة أو تالفة.');
 
-            return app('dompdf.wrapper')->setOption(['isRemoteEnabled' => false, 'defaultFont' => 'DejaVu Sans'])
-                ->loadHTML($html)->download('renewed-document-'.$document->id.'.pdf')->header('Cache-Control', 'no-store, private');
+        if ($request->query('format') !== 'html') {
+            $pdfBytes = $this->resolvePdfBytes($document);
+            if ($pdfBytes !== null) {
+                return response($pdfBytes, 200, [
+                    'Content-Type' => 'application/pdf',
+                    'Content-Disposition' => 'attachment; filename="document-'.$document->document_number.'.pdf"',
+                    'Cache-Control' => 'no-store, private',
+                    'X-Content-Type-Options' => 'nosniff',
+                    'Content-Security-Policy' => "default-src 'none'; sandbox",
+                    'Referrer-Policy' => 'no-referrer',
+                ]);
+            }
         }
+
         if ($document->document_type_code === 'birth_certificate') {
             return app(BirthCertificateController::class)->download($request, $document->id);
         }
-        $bytes = $document->copies()->latest('id')->first()?->contents();
+
+        $bytes = app(DocumentVersionService::class)->latestHtml($document)?->contents()
+            ?? $document->copies()->latest('id')->first()?->contents();
         if ($bytes === null) {
             return response('النسخة الإلكترونية مفقودة أو غير سليمة؛ اطلب إعادة إنشائها من الموظف المختص.', 409, ['Content-Type' => 'text/plain; charset=UTF-8', 'Cache-Control' => 'no-store, private', 'X-Content-Type-Options' => 'nosniff']);
         }
@@ -136,17 +176,49 @@ class DocumentIssuanceController extends Controller
         abort_unless($document->document_type_code === 'identity' && $document->status === 'active'
             && (($document->application?->service_code === 'identity-first-issue' && isset($document->holder_snapshot['identity_card_photo']))
                 || ($document->application?->service_code === 'identity-lost' && ($document->holder_snapshot['replacement'] ?? false))), 404);
-        $html = $document->copies()->latest('id')->first()?->contents();
-        abort_if($html === null, 409, 'نسخة البطاقة غير متوفرة أو تالفة.');
-        $bytes = app('dompdf.wrapper')->setOption(['isRemoteEnabled' => false, 'defaultFont' => 'DejaVu Sans'])
-            ->loadHTML($html)->setPaper([0, 0, 280, 190])->output();
+
+        $bytes = $this->resolvePdfBytes($document);
+        if ($bytes === null && app(DocumentTemplateManager::class)->supports('identity')) {
+            $bytes = app(PdfGenerator::class)->generate($document, 'identity', $request->user())->contents();
+        }
+        abort_if($bytes === null, 409, 'نسخة البطاقة غير متوفرة أو تالفة.');
 
         return response($bytes, 200, [
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => 'attachment; filename="identity-card-'.$document->id.'.pdf"',
             'Cache-Control' => 'no-store, private',
             'X-Content-Type-Options' => 'nosniff',
+            'Content-Security-Policy' => "default-src 'none'; sandbox",
+            'Referrer-Policy' => 'no-referrer',
         ]);
+    }
+
+    private function resolvePdfBytes(CitizenDocument $document): ?string
+    {
+        $versions = app(DocumentVersionService::class);
+        $pdfCopy = $versions->latestPdf($document);
+        if ($pdfCopy) {
+            return $pdfCopy->contents();
+        }
+
+        if ($document->document_type_code === 'birth_certificate' && $document->birthCertificate) {
+            return $document->birthCertificate->pdfContents();
+        }
+
+        if ($document->application && \App\Services\DocumentRenewal::applies($document->application)
+            && app(DocumentTemplateManager::class)->supports((string) $document->document_type_code)
+            && $versions->latestHtml($document)?->contents() !== null) {
+            // Render legacy renewal record cleanly with mPDF without mutating immutable copies.
+            $data = app(\App\Services\Pdf\DocumentDataPreparer::class)->prepare($document);
+            if (filled($data['verification_url'] ?? null)) {
+                $data['qr_code'] = app(\App\Services\Pdf\QrCodeService::class)->dataUri($data['verification_url']);
+            }
+            $template = app(DocumentTemplateManager::class)->resolve((string) $document->document_type_code);
+
+            return app(\App\Services\Pdf\Contracts\PdfRenderer::class)->render(view($template->view(), $data)->render(), $template);
+        }
+
+        return null;
     }
 
     public function deliveries(Request $request)

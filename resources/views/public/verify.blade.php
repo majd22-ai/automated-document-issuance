@@ -36,23 +36,20 @@
 
       @if($result !== null)
         <div style="margin-top:1.5rem;padding-top:1.25rem;border-top:1px solid var(--border-light);">
-          @if($result['found'])
-            <div class="alert {{ $result['is_valid'] ? 'alert-success' : 'alert-danger' }}" role="status" style="margin-bottom:1rem;">
-              {{ $result['is_valid'] ? 'الوثيقة موثقة وسارية المفعول في السجل الوطني.' : 'تم العثور على الوثيقة ولكن حالتها غير سارية حاليًا (' . $result['status_label'] . ').' }}
-            </div>
-            <dl>
+          <div class="alert {{ $result['is_valid'] ? 'alert-success' : 'alert-danger' }}" role="status" style="margin-bottom:1rem;">
+            {{ $result['message'] ?? ($result['is_valid'] ? 'الوثيقة موثقة وسارية المفعول في السجل الوطني.' : 'تم العثور على الوثيقة ولكن حالتها غير سارية حاليًا.') }}
+          </div>
+          <dl>
+            <dt>حالة التحقق</dt><dd>{{ $result['status_label'] ?? 'غير موجودة' }}</dd>
+            @if($result['found'])
               <dt>نوع الوثيقة</dt><dd>{{ $result['document_type'] }}</dd>
               <dt>رقم الوثيقة</dt><dd dir="ltr">{{ $result['document_number'] }}</dd>
-              <dt>اسم صاحب الوثيقة</dt><dd>{{ $result['holder_name'] }}</dd>
-              <dt>حالة الوثيقة</dt><dd>{{ $result['status_label'] }}</dd>
+              <dt>الجهة المصدرة</dt><dd>{{ $result['issued_by'] ?? 'منصة الإصدار الآلي' }}</dd>
               <dt>تاريخ الإصدار</dt><dd>{{ $result['issued_at'] }}</dd>
               <dt>تاريخ الانتهاء</dt><dd>{{ $result['expires_at'] }}</dd>
-            </dl>
-          @else
-            <div class="alert alert-danger" role="alert">
-              لم يتم العثور على أي وثيقة مطابقة للرقم أو الرمز المدخل. تأكد من صحة البيانات وحاول مجددًا.
-            </div>
-          @endif
+            @endif
+            <dt>وقت التحقق</dt><dd dir="ltr">{{ $result['checked_at'] ?? now()->format('Y-m-d H:i') }}</dd>
+          </dl>
         </div>
       @endif
     </article>

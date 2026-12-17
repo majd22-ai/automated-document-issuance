@@ -39,7 +39,17 @@ class ElectronicCopies
             if (! Storage::disk('documents')->put($path, $html)) {
                 throw new \RuntimeException('Document storage unavailable');
             }
-            $copy = (new DocumentCopy)->forceFill(['citizen_document_id' => $document->id, 'storage_path' => $path, 'sha256' => hash('sha256', $html), 'byte_size' => strlen($html), 'template' => 'internal-'.$document->document_type_code.'-v1', 'created_by' => $actor->id]);
+            $version = (int) $document->copies()->where('format', 'html')->max('version') + 1;
+            $copy = (new DocumentCopy)->forceFill([
+                'citizen_document_id' => $document->id,
+                'storage_path' => $path,
+                'sha256' => hash('sha256', $html),
+                'byte_size' => strlen($html),
+                'template' => 'internal-'.$document->document_type_code.'-v1',
+                'format' => 'html',
+                'version' => $version,
+                'created_by' => $actor->id,
+            ]);
             $copy->save();
             if ($copy->contents() === null) {
                 throw new \RuntimeException('Document copy integrity failed');

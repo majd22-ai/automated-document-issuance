@@ -370,7 +370,9 @@ class IdentityJourneyTest extends TestCase
         $this->assertSame('processing', $request->fresh()->status);
         $this->assertSame('delivery', $document->issuance_rules['completion_stage']);
         $this->assertStringStartsWith('INT-', $document->document_number);
-        $this->assertStringContainsString('data:image/png;base64,', $document->copies()->first()->contents());
+        $copy = $document->copies()->firstOrFail();
+        $this->assertSame('pdf', $copy->format);
+        $this->assertStringStartsWith('%PDF-', $copy->contents());
         $manager = app(ManageDocuments::class);
         $manager->choose($staff, $document->fresh(), ['operation_token' => (string) Str::uuid(), 'expected_version' => $document->fresh()->workflow_version, 'method' => 'pickup', 'center' => 'مركز اصطناعي']);
         try {
@@ -624,8 +626,7 @@ class IdentityJourneyTest extends TestCase
         $workflow = app(FingerprintService::class);
         $workflow->capture($staff, $form->fresh(), ['version' => $form->fresh()->version, 'operation_token' => (string) Str::uuid()]);
         $workflow->administer($staff, $form->fresh(), ['version' => $form->fresh()->version, 'decision_token' => (string) Str::uuid(), 'action' => 'approved']);
-        $this->mock(ElectronicCopies::class)->shouldReceive('generate')->andThrow(new \RuntimeException('synthetic storage failure'));
-        $this->app->make(ElectronicCopies::class)->shouldReceive('discard')->andReturnNull();
+        $this->mock(\App\Services\Pdf\Contracts\PdfRenderer::class)->shouldReceive('render')->andThrow(new \RuntimeException('synthetic storage failure'));
         try {
             app(IssueDocuments::class)->issue($staff, $request->fresh(), ['operation_token' => (string) Str::uuid()]);
             $this->fail('Failed generation must not issue');

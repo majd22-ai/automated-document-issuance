@@ -2,20 +2,20 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\BirthCertificate;
-use App\Models\CitizenDocument;
+use App\Services\Pdf\VerificationService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 class UnifiedVerificationController extends Controller
 {
+    public function __construct(private VerificationService $verification) {}
+
     public function index(Request $request): Response
     {
         $query = trim((string) $request->query('code', ''));
-        $result = $query !== '' ? $this->lookup($query) : null;
+        $result = $query !== '' ? $this->verification->verify($query)->toArray() : null;
 
-        return response()->view('public.verify', compact('query', 'result'))
-            ->header('Cache-Control', 'no-store, private');
+        return $this->render($query, $result);
     }
 
     public function verify(Request $request): Response
@@ -25,55 +25,25 @@ class UnifiedVerificationController extends Controller
         ]);
 
         $query = trim($validated['code']);
-        $result = $this->lookup($query);
+        $result = $this->verification->verify($query)->toArray();
 
-        return response()->view('public.verify', compact('query', 'result'))
-            ->header('Cache-Control', 'no-store, private');
+        return $this->render($query, $result);
     }
 
-    private function lookup(string $code): ?array
+    public function showToken(string $token): Response
     {
-        if (preg_match('/^[a-f0-9]{64}$/i', $code)) {
-            $token = strtolower($code);
-            $models = [
-                ['class' => BirthCertificate::class, 'type' => 'شهادة ميلاد', 'number_col' => 'certificate_number'],
-            ];
-            foreach ($models as $entry) {
-                $record = $entry['class']::where('verification_token', $token)->with('document.citizen')->first();
-                if ($record && $record->document) {
-                    $doc = $record->document;
+        $result = $this->verification->verify($token)->toArray();
 
-                    return [
-                        'found' => true,
-                        'document_type' => $doc->document_type ?: $entry['type'],
-                        'document_number' => $record->{$entry['number_col']} ?? $doc->document_number,
-                        'holder_name' => $doc->holder_snapshot['name'] ?? $doc->citizen?->name ?? 'غير مسجل',
-                        'status_label' => $doc->validityLabel(),
-                        'is_valid' => $doc->status === 'active' && ! $doc->expires_at?->lt(today()),
-                        'issued_at' => $doc->issued_at?->format('Y-m-d') ?? 'غير مسجل',
-                        'expires_at' => $doc->expires_at?->format('Y-m-d') ?? 'بدون تاريخ انتهاء',
-                    ];
-                }
-            }
-        }
+        return $this->render('', $result);
+    }
 
-        $doc = CitizenDocument::where('document_number', $code)
-            ->where(fn ($query) => $query->whereNull('document_type_code')
-                ->orWhereNotIn('document_type_code', \App\Models\GovernmentService::RETIRED_PUBLIC_DOCUMENT_TYPES))
-            ->with('citizen')->first();
-        if (! $doc) {
-            return ['found' => false];
-        }
-
-        return [
-            'found' => true,
-            'document_type' => $doc->document_type,
-            'document_number' => $doc->document_number,
-            'holder_name' => $doc->holder_snapshot['name'] ?? $doc->citizen?->name ?? 'غير مسجل',
-            'status_label' => $doc->validityLabel(),
-            'is_valid' => $doc->status === 'active' && ! $doc->expires_at?->lt(today()),
-            'issued_at' => $doc->issued_at?->format('Y-m-d') ?? 'غير مسجل',
-            'expires_at' => $doc->expires_at?->format('Y-m-d') ?? 'بدون تاريخ انتهاء',
-        ];
+    private function render(string $query, ?array $result): Response
+    {
+        return response()
+            ->view('public.verify', compact('query', 'result'))
+            ->header('Cache-Control', 'no-store, private')
+            ->header('Referrer-Policy', 'no-referrer')
+            ->header('X-Robots-Tag', 'noindex, nofollow')
+            ->header('X-Content-Type-Options', 'nosniff');
     }
 }

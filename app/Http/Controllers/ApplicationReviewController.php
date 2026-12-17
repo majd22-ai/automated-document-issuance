@@ -73,11 +73,11 @@ class ApplicationReviewController extends Controller
         return response()->view('employee.applications.index', compact('applications', 'services'))->header('Cache-Control', 'no-store, private');
     }
 
-    public function show(string $id, ServiceEligibility $eligibility)
+    public function show(Request $request, string $id, ServiceEligibility $eligibility)
     {
         $initial = CitizenServiceRequest::findOrFail($id);
 
-        return app(LockedRequest::class)->run(auth()->user(), $initial, 'viewReview', function ($actor, $owner, $service, $application) use ($eligibility) {
+        return app(LockedRequest::class)->run(auth()->user(), $initial, 'viewReview', function ($actor, $owner, $service, $application) use ($eligibility, $request) {
             auth()->setUser($actor);
             $application->load(['citizen', 'assignee', 'deficiencies', 'reviewDecisions.actor']);
             abort_unless($application->service, 422);
@@ -90,8 +90,47 @@ class ApplicationReviewController extends Controller
                 ? DB::table('mock_civil_persons')->where('id', $owner->mock_person_id)->first(['name', 'national_id', 'birth_date', 'birth_place', 'gender', 'nationality', 'father_name', 'mother_name'])
                 : null;
 
-            return response(view('employee.reviews.show', compact('application', 'report', 'approvalReport', 'fingerprint', 'reviewers', 'registrySuggestedSection', 'registryIdentity'))->render())->header('Cache-Control', 'no-store, private');
+            return response(view('employee.reviews.show', compact('application', 'report', 'approvalReport', 'fingerprint', 'reviewers', 'registrySuggestedSection', 'registryIdentity') + ['returnContext' => $this->reviewReturnContext($request)])->render())->header('Cache-Control', 'no-store, private');
         });
+    }
+
+    private function reviewReturnContext(Request $request): array
+    {
+        $source = $request->query('return_to');
+        if ($source === 'dashboard') {
+            return ['return_to' => 'dashboard'];
+        }
+        if ($source !== 'review_list') {
+            return [];
+        }
+
+        $rules = [
+            'search' => ['nullable', 'string', 'max:100'],
+            'service' => ['nullable', 'integer', 'min:1'],
+            'status' => ['nullable', \Illuminate\Validation\Rule::in(array_column(ServiceRequestStatus::cases(), 'value'))],
+            'from' => ['nullable', 'date_format:Y-m-d'],
+            'to' => ['nullable', 'date_format:Y-m-d'],
+            'assigned_to' => ['nullable', 'integer', 'min:1'],
+            'mine' => ['sometimes', 'boolean'],
+            'requirements' => ['nullable', 'in:ready,missing,unknown'],
+            'page' => ['sometimes', 'integer', 'min:1'],
+        ];
+        $filters = \Illuminate\Support\Arr::only($request->query(), array_keys($rules));
+        if (array_filter($filters, 'is_array')) {
+            return [];
+        }
+
+        $validation = validator($filters, $rules);
+        if ($validation->fails()) {
+            return [];
+        }
+
+        $filters = array_filter($validation->validated(), fn ($value) => $value !== null);
+        if (isset($filters['from'], $filters['to']) && strcmp($filters['to'], $filters['from']) < 0) {
+            return [];
+        }
+
+        return ['return_to' => 'review_list'] + $filters;
     }
 
     private function suggestedRegistrySection(CitizenServiceRequest $application): ?string
@@ -155,14 +194,14 @@ class ApplicationReviewController extends Controller
         }
         $application->transitionTo($next, $request->user(), $request->validated('public_reason'), $request->validated());
 
-        return redirect()->route('employee.applications.review', $id)->with('status', 'تم تسجيل القرار وتحديث الطلب دون إصدار وثيقة.');
+        return redirect()->route('employee.applications.review', ['id' => $id] + $this->reviewReturnContext($request))->with('status', 'تم تسجيل القرار وتحديث الطلب دون إصدار وثيقة.');
     }
 
     public function assign(AssignReviewRequest $request, string $id, ReviewAdministration $reviews)
     {
         $reviews->assign($request->user(), CitizenServiceRequest::findOrFail($id), $request->validated());
 
-        return redirect()->route('employee.applications.review', $id)->with('status', 'تم تسجيل إسناد الطلب.');
+        return redirect()->route('employee.applications.review', ['id' => $id] + $this->reviewReturnContext($request))->with('status', 'تم تسجيل إسناد الطلب.');
     }
 
     public function resolve(ResolveReviewDeficiencyRequest $request, string $id, string $deficiency, ReviewAdministration $reviews)

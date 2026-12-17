@@ -11,19 +11,24 @@ use App\Services\Tracking\ApplicationTimeline;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class AdminRequestController extends Controller
 {
+    private const LIST_FILTER_RULES = [
+        'reference' => ['nullable', 'string', 'max:100'],
+        'sector' => ['nullable', 'string', 'max:50'],
+        'status' => ['nullable', 'string', 'max:50'],
+    ];
+
     public function index(Request $request): Response
     {
-        $filters = $request->validate([
-            'reference' => ['nullable', 'string', 'max:100'],
+        $filters = $request->validate(self::LIST_FILTER_RULES + [
             'citizen' => ['nullable', 'string', 'max:100'],
-            'sector' => ['nullable', 'string', 'max:50'],
-            'status' => ['nullable', 'string', 'max:50'],
         ]);
 
         $sectorCodes = match ($filters['sector'] ?? '') {
@@ -58,30 +63,43 @@ class AdminRequestController extends Controller
 
         $requests = $query->paginate(15)->withQueryString();
 
-        return response()->view('admin.requests.index', compact('requests', 'filters', 'stats'))
+        $returnContext = $this->returnContext(['return_to' => 'admin_list'] + $request->query());
+
+        return response()->view('admin.requests.index', compact('requests', 'filters', 'stats', 'returnContext'))
             ->header('Cache-Control', 'no-store, private');
     }
 
-    public function show(string $id, ApplicationTimeline $timelineService): Response
+    public function show(Request $request, string $id, ApplicationTimeline $timelineService): Response
     {
         $application = CitizenServiceRequest::with(['citizen', 'service', 'attachments', 'reviewDecisions.actor', 'issuedDocument.delivery', 'charge', 'deficiencies'])->findOrFail($id);
         $timeline = $timelineService->rows($application, staffView: true);
         $nextAction = $timelineService->nextAction($application);
 
-        return response()->view('admin.requests.show', compact('application', 'timeline', 'nextAction'))
+        $returnContext = $this->returnContext($request->query());
+        $returnFilters = Arr::except($returnContext, ['return_to']);
+
+        return response()->view('admin.requests.show', compact('application', 'timeline', 'nextAction', 'returnContext', 'returnFilters'))
             ->header('Cache-Control', 'no-store, private');
     }
 
     public function updateStatus(Request $request, string $id, CitizenUpdates $updates): RedirectResponse
     {
         $admin = $request->user();
-        $data = $request->validate([
-            'action' => ['required', Rule::in(['start_review', 'accept', 'approve', 'requires_correction', 'reject', 'complete'])],
-            'reason' => ['nullable', 'string', 'max:1000'],
-        ]);
+        $detailsParameters = ['id' => $id] + $this->returnContext($request->query());
+
+        try {
+            $data = $request->validate([
+                'action' => ['required', Rule::in(['start_review', 'accept', 'approve', 'requires_correction', 'reject', 'complete'])],
+                'reason' => ['nullable', 'string', 'max:1000'],
+            ]);
+        } catch (ValidationException $exception) {
+            throw $exception->redirectTo(route('admin.requests.show', $detailsParameters));
+        }
 
         if (in_array($data['action'], ['requires_correction', 'reject'], true) && blank($data['reason'] ?? null)) {
-            return back()->withErrors(['reason' => 'يجب كتابة السبب أو الملاحظة الإدارية عند طلب الاستكمال أو الرفض.']);
+            return redirect()->route('admin.requests.show', $detailsParameters)
+                ->withErrors(['reason' => 'يجب كتابة السبب أو الملاحظة الإدارية عند طلب الاستكمال أو الرفض.'])
+                ->withInput(Arr::only($data, ['action', 'reason']));
         }
 
         $targetStatus = match ($data['action']) {
@@ -138,6 +156,26 @@ class AdminRequestController extends Controller
             $application->id
         );
 
-        return redirect()->route('admin.requests.show', $application->id)->with('status', 'تم تحديث حالة الطلب وإرسال إشعار للمواطن وتسجيل الحدث.');
+        return redirect()->route('admin.requests.show', $detailsParameters)->with('status', 'تم تحديث حالة الطلب وإرسال إشعار للمواطن وتسجيل الحدث.');
+    }
+
+    private function returnContext(array $query): array
+    {
+        if (($query['return_to'] ?? null) !== 'admin_list') {
+            return [];
+        }
+
+        $rules = self::LIST_FILTER_RULES + ['page' => ['sometimes', 'integer', 'min:1']];
+        $filters = Arr::only($query, array_keys($rules));
+        if (array_filter($filters, 'is_array') !== []) {
+            return [];
+        }
+
+        $validator = validator($filters, $rules);
+        if ($validator->fails()) {
+            return [];
+        }
+
+        return ['return_to' => 'admin_list'] + Arr::whereNotNull($validator->validated());
     }
 }

@@ -59,6 +59,9 @@ html { scroll-padding-top:120px; }
 .gov-banner-inner h1 { font-size:clamp(22px,2.4vw,32px); margin-bottom:0; }
 .gov-banner-compact { min-height:auto!important; background:#f8f6ef; border-bottom:1px solid #e6dfca; }
 .gov-banner-compact .gov-header-identity { padding:10px 16px; }
+.gov-banner-compact .gov-header-logos { margin-bottom:6px; gap:12px; }
+.gov-banner-compact .gov-header-logos img { width:44px; height:44px; }
+.gov-banner-compact .gov-header-logos .gov-platform-logo { width:64px; height:64px; }
 .gov-banner-compact .gov-banner-title-text { font-size:clamp(16px,1.7vw,20px); font-weight:800; line-height:1.5; color:#223746; margin:0; }
 .gov-inner-page #main-content .page-hero h1 { display:none; }
 .gov-inner-page #main-content .page-hero { padding:16px 0; border-bottom:1px solid #eee; background:#fff; }

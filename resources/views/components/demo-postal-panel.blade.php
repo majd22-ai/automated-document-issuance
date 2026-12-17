@@ -18,6 +18,7 @@
                 <dt>وقت السداد</dt><dd><bdi data-postal-field="paid_at">{{ $receipt['paid_at'] ?? '' }}</bdi></dd>
             </dl>
             <div class="postal-state-actions">
+                <a class="btn btn-primary" href="{{ route('citizen.notifications.index') }}">عرض الإشعارات</a>
                 <a class="btn btn-outline" href="{{ route('citizen.applications.index') }}">طلباتي</a>
             </div>
         </div>
@@ -36,7 +37,7 @@
             {{-- Error State --}}
             <div class="postal-form-state postal-form-state--error" @if(!$errors->has('invoice')) hidden @endif role="alert">
                 <div class="postal-form-icon" aria-hidden="true">⚠️</div>
-                <p class="postal-form-error-message">{{ $errors->first('invoice') }}</p>
+                <p class="postal-form-error-message" data-postal-status>{{ $errors->first('invoice') }}</p>
                 <p class="postal-form-hint">تأكد من رقم الدفع وحاول مجددًا.</p>
             </div>
 
@@ -47,7 +48,6 @@
             </div>
 
             {{-- Input --}}
-            <input type="hidden" name="operation_token" value="{{ \Illuminate\Support\Str::uuid() }}">
             <div class="form-group">
                 <label for="demo-invoice" class="form-label">رقم الدفع</label>
                 <input class="form-control" id="demo-invoice" name="invoice" value="{{ old('invoice', is_string($requestedInvoice) ? mb_substr($requestedInvoice, 0, 50) : '') }}" dir="ltr" maxlength="50" required autocomplete="off" aria-describedby="invoice-hint invoice-error">
@@ -68,65 +68,3 @@
         </form>
     </div>
 </section>
-
-@push('scripts')
-<script>
-(() => {
-    const form = document.querySelector('[data-postal-form]');
-    const submitBtn = form?.querySelector('.postal-submit-btn');
-    const btnText = submitBtn?.querySelector('.btn-text');
-    const btnLoading = submitBtn?.querySelector('.btn-loading');
-    const btnSpinner = submitBtn?.querySelector('.btn-spinner');
-    const states = {
-        empty: form?.querySelector('.postal-form-state--empty'),
-        error: form?.querySelector('.postal-form-state--error'),
-        loading: form?.querySelector('.postal-form-state--loading'),
-    };
-    const input = document.getElementById('demo-invoice');
-    const errorEl = document.getElementById('invoice-error');
-
-    if (!form) return;
-
-    function showState(state) {
-        Object.values(states).forEach(el => el?.hidden = true);
-        states[state]?.hidden = false;
-    }
-
-    function setSubmitting(isSubmitting) {
-        if (submitBtn) {
-            submitBtn.disabled = isSubmitting;
-            btnText?.hidden = isSubmitting;
-            btnLoading?.hidden = !isSubmitting;
-        }
-        showState(isSubmitting ? 'loading' : 'empty');
-    }
-
-    // Show error state if there's a server-side error
-    if (errorEl && errorEl.textContent.trim()) {
-        showState('error');
-        input?.focus();
-    }
-
-    form.addEventListener('submit', async (e) => {
-        // Don't prevent default - let the form submit normally
-        // But show loading state immediately
-        setSubmitting(true);
-    });
-
-    // Reset to empty state when user starts typing
-    input?.addEventListener('input', () => {
-        if (errorEl) errorEl.hidden = true;
-        if (states.error && !states.error.hidden) {
-            showState('empty');
-        }
-    });
-
-    // Handle page restore (back/forward cache)
-    window.addEventListener('pageshow', (e) => {
-        if (e.persisted) {
-            setSubmitting(false);
-        }
-    });
-})();
-</script>
-@endpush

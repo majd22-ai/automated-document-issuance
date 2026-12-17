@@ -13,13 +13,11 @@
   </div>
   @endunless
   <div class="gov-header-identity">
-    @unless($compactBanner)
     <div class="gov-header-logos">
       <x-responsive-image class="gov-national-emblem" src="assets/images/banner/yemen-eagle.webp" sizes="(max-width:640px) 58px, 96px" alt="شعار الجمهورية اليمنية" />
       <x-responsive-image class="gov-platform-logo" src="assets/images/logos/unified-issuance-logo.webp" sizes="(max-width:640px) 84px, 120px" alt="شعار مركز الإصدار الآلي الموحد" />
       <x-responsive-image class="gov-ministry-logo" src="assets/images/banner/moi-logo.webp" sizes="(max-width:640px) 58px, 96px" alt="شعار وزارة الداخلية" />
     </div>
-    @endunless
     @if($compactBanner)
       <p class="gov-banner-title-text" id="gov-banner-title" data-banner-title>{{ $pageHeading }}</p>
     @else

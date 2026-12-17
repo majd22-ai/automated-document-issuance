@@ -21,7 +21,17 @@
 @if($document->document_type_code === 'birth_certificate' && $document->birthCertificate)<p>رقم نموذج شهادة الميلاد التجريبي: <span dir="ltr">{{ $document->birthCertificate->certificate_number }}</span></p>@endif
 @if($document->previousDocument)<p>{{ $replacement ? "بدل فاقد للبطاقة السابقة" : "تجديد للوثيقة السابقة" }}: {{ $document->previousDocument->document_number }}. تم حفظ سجلها التاريخي.</p>@endif
 @if($document->successor)<p>الوثيقة اللاحقة <bdi>{{ $document->successor->document_number }}</bdi></p>@endif
-@can('download',$document) @if(($document->issuance_rules['electronic_copy']??'none')!=='none' || ($document->document_type_code === 'birth_certificate'))<a class="btn btn-outline" href="{{ route($prefix.'.documents.download',$document->id) }}">{{ ($document->document_type_code === 'birth_certificate')?'تنزيل ملف PDF التجريبي':'تنزيل النسخة الإلكترونية الداخلية القابلة للطباعة' }}</a>@endif @endcan
+<div style="display:flex;flex-wrap:wrap;gap:.5rem;margin-block:1rem;">
+@if(isset($latestPdf) && $latestPdf || ($document->document_type_code === 'birth_certificate' && $document->birthCertificate) || ($document->issuance_rules['electronic_copy'] ?? 'none') !== 'none')
+  <a class="btn btn-primary" href="{{ route($prefix.'.documents.preview', $document->id) }}" target="_blank" rel="noopener">معاينة الوثيقة (PDF)</a>
+@endif
+@can('download',$document) @if((isset($latestPdf) && $latestPdf) || ($document->issuance_rules['electronic_copy']??'none')!=='none' || ($document->document_type_code === 'birth_certificate'))<a class="btn btn-outline" href="{{ route($prefix.'.documents.download',$document->id) }}">{{ ($document->document_type_code === 'birth_certificate' || (isset($latestPdf) && $latestPdf) || $renewal) ? 'تنزيل ملف PDF التجريبي' : 'تنزيل النسخة الإلكترونية الداخلية القابلة للطباعة' }}</a>@endif @endcan
+</div>
+@if($document->verification_token_hash)
+  <p class="ops-help">تحتوي هذه الوثيقة على رمز تحقق إلكتروني موحد داخل ملف PDF، وحالة التحقق الحالية مرتبطة بسجل الوثيقة في المنصة.</p>
+@elseif($document->verification_revoked_at)
+  <p class="ops-help">تم إلغاء صلاحية رمز التحقق الإلكتروني لهذه الوثيقة بتاريخ <bdi>{{ $document->verification_revoked_at->format('Y-m-d H:i') }}</bdi>.</p>
+@endif
 @if($isIdentityRenewal && $document->issued_by && $document->status === 'active')
   <a class="btn btn-primary" href="{{ route($prefix.'.documents.electronic-card', $document->id) }}">{{ auth()->user()->role === 'employee' ? 'عرض وطباعة البطاقة الإلكترونية' : 'عرض البطاقة الإلكترونية' }}</a>
 @endif

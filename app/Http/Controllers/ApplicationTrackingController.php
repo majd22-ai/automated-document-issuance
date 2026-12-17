@@ -6,10 +6,22 @@ use App\Models\CitizenServiceRequest;
 use App\Models\GovernmentService;
 use App\Services\Tracking\ApplicationTimeline;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Gate;
 
 class ApplicationTrackingController extends Controller
 {
+    private const FILTER_RULES = [
+        'search' => ['nullable', 'string', 'max:100'],
+        'status' => ['nullable', 'in:submitted,under_review,requires_correction,accepted,approved,processing,completed,rejected,cancelled'],
+        'service' => ['nullable', 'integer', 'min:1'],
+        'submitted_from' => ['nullable', 'date_format:Y-m-d'],
+        'submitted_to' => ['nullable', 'date_format:Y-m-d'],
+        'updated_from' => ['nullable', 'date_format:Y-m-d'],
+        'updated_to' => ['nullable', 'date_format:Y-m-d'],
+        'page' => ['sometimes', 'integer', 'min:1'],
+    ];
+
     public function inquiry(Request $request)
     {
         $user = $request->user();
@@ -48,9 +60,10 @@ class ApplicationTrackingController extends Controller
 
     public function index(Request $request)
     {
-        $filters = $request->validate(['search' => ['nullable', 'string', 'max:100'], 'status' => ['nullable', 'in:submitted,under_review,requires_correction,accepted,approved,processing,completed,rejected,cancelled'],
-            'service' => ['nullable', 'integer', 'min:1'], 'submitted_from' => ['nullable', 'date_format:Y-m-d'], 'submitted_to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:submitted_from'],
-            'updated_from' => ['nullable', 'date_format:Y-m-d'], 'updated_to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:updated_from'], 'page' => ['sometimes', 'integer', 'min:1']]);
+        $rules = self::FILTER_RULES;
+        $rules['submitted_to'][] = 'after_or_equal:submitted_from';
+        $rules['updated_to'][] = 'after_or_equal:updated_from';
+        $filters = $request->validate($rules);
         $employee = $request->user()->role === 'employee';
         $ids = $employee ? $request->user()->reviewPermissions()->where(fn ($q) => $q->where('can_review', true)->orWhere('can_approve', true)->orWhere('can_assign', true)->orWhere('can_issue', true)->orWhere('can_deliver', true))->pluck('government_service_id') : null;
         $services = GovernmentService::when($employee, fn ($q) => $q->whereIn('id', $ids))->get(['id', 'name']);
@@ -74,7 +87,9 @@ class ApplicationTrackingController extends Controller
         }
         $applications = $query->latest('id')->paginate(15)->withQueryString();
 
-        return response()->view('tracking.index', compact('applications', 'services', 'employee'))->header('Cache-Control', 'no-store, private');
+        $trackingContext = ['return_to' => 'tracking_list'] + Arr::whereNotNull($filters);
+
+        return response()->view('tracking.index', compact('applications', 'services', 'employee', 'trackingContext'))->header('Cache-Control', 'no-store, private');
     }
 
     public function show(Request $request, string $id)
@@ -98,6 +113,41 @@ class ApplicationTrackingController extends Controller
         $nextAction = app(ApplicationTimeline::class)->nextAction($application);
         $lastDecision = $application->reviewDecisions()->whereIn('action', ['start', 'return', 'resubmit', 'accept', 'reject', 'approve', 'completed'])->latest('id')->first(['action', 'public_reason', 'decided_at']);
 
-        return response()->view('tracking.show', compact('application', 'timeline', 'nextAction', 'lastDecision'))->header('Cache-Control', 'no-store, private');
+        [$returnRoute, $returnFilters] = $this->trackingReturnContext($request);
+
+        return response()->view('tracking.show', compact('application', 'timeline', 'nextAction', 'lastDecision', 'returnRoute', 'returnFilters'))->header('Cache-Control', 'no-store, private');
+    }
+    private function trackingReturnContext(Request $request): array
+    {
+        $employee = $request->user()->role === 'employee';
+        $listRoute = $employee ? 'employee.tracking.index' : 'citizen.applications.index';
+        $source = $request->query('return_to');
+        if ($employee && $source === 'dashboard') {
+            return ['employee.dashboard', []];
+        }
+        if ($source !== 'tracking_list') {
+            return [$listRoute, []];
+        }
+
+        $filters = Arr::only($request->query(), array_keys(self::FILTER_RULES));
+        if (array_filter($filters, 'is_array')) {
+            return [$listRoute, []];
+        }
+
+        $validation = validator($filters, self::FILTER_RULES);
+        if ($validation->fails()) {
+            return [$listRoute, []];
+        }
+
+        $filters = Arr::whereNotNull($validation->validated());
+        foreach (['submitted', 'updated'] as $range) {
+            $from = $filters[$range.'_from'] ?? null;
+            $to = $filters[$range.'_to'] ?? null;
+            if ($from !== null && $to !== null && strcmp($to, $from) < 0) {
+                return [$listRoute, []];
+            }
+        }
+
+        return [$listRoute, $filters];
     }
 }

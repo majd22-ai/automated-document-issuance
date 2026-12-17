@@ -100,11 +100,13 @@ class MockPaymentGateway
         $transactionReference = $prefix . '-' . date('Ymd') . '-' . strtoupper(Str::random(8));
 
         // رقم الهاتف المسجل لصاحب الطلب
-        $registeredPhone = ($request->service_code === 'passport-first-issue' ? $request->passportApplication?->phone : null)
-            ?? $request->request_data['phone']
-            ?? $request->identityCardForm?->data['phone']
-            ?? $request->citizen?->phone
-            ?? $user->phone;
+        $registeredPhone = collect([
+            $request->service_code === 'passport-first-issue' ? $request->passportApplication?->phone : null,
+            $request->request_data['phone'] ?? null,
+            $request->identityCardForm?->data['phone'] ?? null,
+            $request->citizen?->phone,
+            $user->phone,
+        ])->first(fn ($value) => filled($value));
 
         // المبلغ المُعتمد داخل كود الشراء (افتراضياً كامل رسوم الخدمة، أو المبلغ الذي حدده المواطن)
         $codeAmount = ($amount && is_numeric($amount) && (float) $amount > 0)
@@ -180,11 +182,13 @@ class MockPaymentGateway
         }
 
         // 1. التحقق من مطابقة رقم الهاتف لرقم هاتف صاحب الطلب المسجل
-        $registeredPhone = ($request->service_code === 'passport-first-issue' ? $request->passportApplication?->phone : null)
-            ?? $request->request_data['phone']
-            ?? $request->identityCardForm?->data['phone']
-            ?? $request->citizen?->phone
-            ?? $request->user?->phone;
+        $registeredPhone = collect([
+            $request->service_code === 'passport-first-issue' ? $request->passportApplication?->phone : null,
+            $request->request_data['phone'] ?? null,
+            $request->identityCardForm?->data['phone'] ?? null,
+            $request->citizen?->phone,
+            $request->user?->phone,
+        ])->first(fn ($value) => filled($value));
 
         if ($registeredPhone) {
             $cleanInput = self::normalizePhone($phone);

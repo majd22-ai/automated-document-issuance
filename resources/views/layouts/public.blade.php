@@ -118,10 +118,16 @@
       ],
     };
   @endphp
-  @if($serviceBanner)
-    @include('components.service-banner')
-  @else
-    @include('components.page-banner')
+  @php
+    // إخفاء البانر/الهيرو بالكامل في صفحة التسجيل فقط
+    $showBanner = !request()->routeIs('register');
+  @endphp
+  @if($showBanner)
+    @if($serviceBanner)
+      @include('components.service-banner')
+    @else
+      @include('components.page-banner')
+    @endif
   @endif
   @include('components.public-header')
 

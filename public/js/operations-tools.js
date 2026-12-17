@@ -87,6 +87,33 @@
     showView(name, !fromLauncher);
     if (fromLauncher) heading.focus();
   }
+  const postalEmptyState = postalForm?.querySelector('.postal-form-state--empty');
+  const postalErrorState = postalForm?.querySelector('.postal-form-state--error');
+  const postalLoadingState = postalForm?.querySelector('.postal-form-state--loading');
+  const postalErrorMessage = postalForm?.querySelector('[data-postal-status]');
+  const postalInlineError = postalForm?.querySelector('#invoice-error');
+
+  function setPostalState(state, message = '') {
+    if (postalEmptyState) postalEmptyState.hidden = state !== 'empty';
+    if (postalErrorState) postalErrorState.hidden = state !== 'error';
+    if (postalLoadingState) postalLoadingState.hidden = state !== 'loading';
+    if (postalErrorMessage) postalErrorMessage.textContent = state === 'error' ? message : '';
+    if (postalInlineError) {
+      postalInlineError.textContent = state === 'error' ? message : '';
+      postalInlineError.hidden = state !== 'error' || !message;
+    }
+  }
+
+  function setPostalSubmitting(isSubmitting) {
+    const submit = postalForm?.querySelector('button[type="submit"]');
+    if (!submit) return;
+    submit.disabled = isSubmitting;
+    const btnText = submit.querySelector('.btn-text');
+    const btnLoading = submit.querySelector('.btn-loading');
+    if (btnText) btnText.hidden = isSubmitting;
+    if (btnLoading) btnLoading.hidden = !isSubmitting;
+  }
+
   document.addEventListener('click', event => {
     const button = event.target.closest('[data-ops-open]');
     if (!button) return;
@@ -94,12 +121,12 @@
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
       const invoice = button.dataset.opsPostalInvoice;
-      const paidInvoice = postalReceipt.querySelector('[data-postal-field="invoice_number"]').textContent.trim();
+      const paidInvoice = postalReceipt?.querySelector('[data-postal-field="invoice_number"]')?.textContent.trim();
       if (invoice && invoice !== paidInvoice && !postalForm.querySelector('button[type="submit"]').disabled) {
         postalForm.elements.invoice.value = invoice;
-        postalForm.querySelector('[data-postal-status]').textContent = '';
+        setPostalState('empty');
         postalForm.hidden = false;
-        postalReceipt.hidden = true;
+        if (postalReceipt) postalReceipt.hidden = true;
       }
     }
     if (button.dataset.opsFingerprintReference && fingerprint) {
@@ -111,20 +138,29 @@
     openPanel(button, button.dataset.opsOpen);
   });
 
+  postalForm?.elements.invoice?.addEventListener('input', () => {
+    if (postalErrorState && !postalErrorState.hidden) {
+      setPostalState('empty');
+    } else if (postalInlineError && !postalInlineError.hidden) {
+      postalInlineError.hidden = true;
+      postalInlineError.textContent = '';
+    }
+  });
+
   postalForm?.addEventListener('submit', async event => {
     event.preventDefault();
     const submit = postalForm.querySelector('button[type="submit"]');
     if (submit.disabled) return;
-    const feedback = postalForm.querySelector('[data-postal-status]');
-    submit.disabled = true;
-    feedback.textContent = 'جارٍ تسجيل الدفع التجريبي…';
+    setPostalSubmitting(true);
+    setPostalState('loading');
     try {
       const response = await fetch(postalForm.action, {
         method: 'POST', body: new FormData(postalForm), headers: { Accept: 'application/json' },
       });
       const data = await response.json();
       if (!response.ok || data.status !== 'paid') {
-        feedback.textContent = data.errors ? Object.values(data.errors).flat().join(' ') : 'تعذّر تسجيل الدفع. حاول مرة أخرى.';
+        const errMsg = data.errors ? Object.values(data.errors).flat().join(' ') : 'تعذّر تسجيل الدفع. حاول مرة أخرى.';
+        setPostalState('error', errMsg);
         return;
       }
       for (const field of postalReceipt.querySelectorAll('[data-postal-field]')) {
@@ -133,13 +169,16 @@
       }
       postalForm.hidden = true;
       postalReceipt.hidden = false;
-      feedback.textContent = '';
-      postalForm.elements.operation_token.value = response.headers.get('X-Postal-Operation-Token');
+      setPostalState('empty');
+      const nextToken = response.headers.get('X-Postal-Operation-Token');
+      if (nextToken && postalForm.elements.operation_token) {
+        postalForm.elements.operation_token.value = nextToken;
+      }
       if (!panel.hidden && !postal.hidden) postalReceipt.querySelector('[data-postal-receipt-title]').focus();
     } catch {
-      feedback.textContent = 'تعذّر الاتصال. أعد المحاولة للتحقق من السداد.';
+      setPostalState('error', 'تعذّر الاتصال. أعد المحاولة للتحقق من السداد.');
     } finally {
-      submit.disabled = false;
+      setPostalSubmitting(false);
     }
   });
 

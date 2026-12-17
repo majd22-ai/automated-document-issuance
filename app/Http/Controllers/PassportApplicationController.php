@@ -244,6 +244,16 @@ class PassportApplicationController extends Controller
                     case 'issue':
                         abort_unless($status === Status::AppointmentConfirmed && $passport->serviceRequest->charge?->status === 'paid'
                             && $passport->payment_status === 'paid', 409);
+                        $issuedToken = app(\App\Services\Pdf\VerificationService::class)->issueToken();
+                        $holderSnapshot = is_array($passport->holder_civil_snapshot) ? $passport->holder_civil_snapshot : [];
+                        $photoAttachment = $passport->currentAttachments()->where('document_kind', 'personal_photo')->with('attachment')->first()?->attachment;
+                        if ($photoAttachment && $photoAttachment->intact()) {
+                            $holderSnapshot['identity_card_photo'] = [
+                                'attachment_id' => $photoAttachment->id,
+                                'sha256' => $photoAttachment->sha256,
+                            ];
+                        }
+                        $holderSnapshot['office_name'] = $passport->office?->name;
                         $document = (new CitizenDocument)->forceFill([
                             'user_id' => $passport->applicant_user_id, 'citizen_service_request_id' => $passport->citizen_service_request_id,
                             'government_service_id' => $passport->serviceRequest->government_service_id, 'document_type' => 'جواز سفر تجريبي',
@@ -251,13 +261,18 @@ class PassportApplicationController extends Controller
                             'status' => 'active', 'issued_by' => $actor->id, 'issued_at' => today(), 'issued_recorded_at' => now(),
                             'expires_at' => today()->addDays((int) data_get($passport->serviceRequest->service?->issuance_rules, 'expiry.validity_days', 2190)),
                             'issuance_rules' => $passport->serviceRequest->service?->issuance_rules ?? [],
-                            'holder_snapshot' => $passport->holder_civil_snapshot, 'workflow_version' => 0,
+                            'holder_snapshot' => $holderSnapshot,
+                            'verification_token' => $issuedToken['token'],
+                            'verification_token_hash' => $issuedToken['hash'],
+                            'workflow_version' => 0,
                         ]);
                         $document->save();
-                        $newCopy = $copies->generate($document, $actor)->storage_path;
+                        $pdfCopy = app(\App\Services\Pdf\PdfGenerator::class)->generate($document, 'passport', $actor);
+                        $newCopy = $pdfCopy->storage_path;
                         $passport->documentRecord()->create(['citizen_document_id' => $document->id, 'passport_number' => $document->document_number,
-                            'verification_code' => bin2hex(random_bytes(32)), 'holder_name' => $passport->holderName(),
+                            'verification_code' => $issuedToken['token'], 'holder_name' => $passport->holderName(),
                             'holder_snapshot' => $passport->holder_civil_snapshot, 'office_id' => $passport->office_id,
+                            'pdf_path' => $pdfCopy->storage_path,
                             'issued_by' => $actor->id, 'issued_at' => now()]);
                         $passport->issued_at = now();
                         $next = Status::Issued;
@@ -293,6 +308,7 @@ class PassportApplicationController extends Controller
                     'stage-'.$passport->statusHistory()->count(), $next->label(), $note ?: ('طلب الجواز '.$passport->application_number));
             });
         } catch (\Throwable $error) {
+            app(\App\Services\Pdf\DocumentStorageService::class)->discard($newCopy);
             $copies->discard($newCopy);
             throw $error;
         }
@@ -309,12 +325,62 @@ class PassportApplicationController extends Controller
             abort_unless($passport->documentRecord, 404);
         }
         $token = $passport->documentRecord?->verification_code ?? hash_hmac('sha256', $passport->application_number, config('app.key'));
-        $url = route($request->user()->role.'.passport.verify', [$passport, $token]);
-        $qr = \Endroid\QrCode\Builder\Builder::create()->data($url)->size(180)->build()->getDataUri();
+        $url = $passport->documentRecord?->citizenDocument?->verification_token
+            ? route('documents.verify', ['token' => $passport->documentRecord->citizenDocument->verification_token])
+            : route($request->user()->role.'.passport.verify', [$passport, $token]);
+        $qr = app(\App\Services\Pdf\QrCodeService::class)->dataUri($url, 180, 4);
         $view = ['passport' => $passport, 'qr' => $qr];
         if ($request->boolean('pdf')) {
-            return app('dompdf.wrapper')->loadView('passport.preview', $view)->download($passport->application_number.'.pdf')
-                ->header('Cache-Control', 'no-store, private');
+            $citizenDocument = $passport->documentRecord?->citizenDocument;
+            if ($citizenDocument && ($storedPdf = app(\App\Services\Pdf\DocumentVersionService::class)->latestPdf($citizenDocument)?->contents())) {
+                return response($storedPdf, 200, [
+                    'Content-Type' => 'application/pdf',
+                    'Content-Disposition' => 'attachment; filename="'.$passport->application_number.'.pdf"',
+                    'Cache-Control' => 'no-store, private',
+                    'X-Content-Type-Options' => 'nosniff',
+                ]);
+            }
+
+            $snapshot = is_array($passport->holder_civil_snapshot) ? $passport->holder_civil_snapshot : [];
+            $photoAttachment = $passport->currentAttachments()->where('document_kind', 'personal_photo')->with('attachment')->first()?->attachment;
+            $photoDataUri = ($photoAttachment && $photoAttachment->intact())
+                ? 'data:'.$photoAttachment->mime_type.';base64,'.base64_encode(\Illuminate\Support\Facades\Storage::disk('attachments')->get($photoAttachment->storage_path))
+                : null;
+            $template = app(\App\Services\Pdf\DocumentTemplateManager::class)->resolve('passport');
+            $docNum = $passport->documentRecord?->passport_number ?? $passport->application_number;
+            $barcodeCode = preg_replace('/[^A-Za-z0-9\-]/', '', (string) $docNum);
+            $draftData = [
+                'document_type' => 'جواز سفر تجريبي',
+                'document_type_code' => 'passport',
+                'document_number' => $docNum,
+                'issued_at' => $passport->documentRecord?->issued_at?->format('Y/m/d') ?? now()->format('Y/m/d'),
+                'expires_at' => $citizenDocument?->expires_at?->format('Y/m/d') ?? now()->addYears(6)->format('Y/m/d'),
+                'notice' => 'مسودة معاينة تجريبية — غير صالحة للسفر أو الاستخدام الرسمي',
+                'copy_code' => 'SIM-PREVIEW',
+                'barcode_code' => $barcodeCode !== '' ? $barcodeCode : ('PASS-'.$passport->id),
+                'holder_name' => $passport->holderName(),
+                'national_id' => $snapshot['national_id'] ?? null,
+                'birth_date' => $snapshot['birth_date'] ?? null,
+                'birth_place' => $snapshot['birth_place'] ?? null,
+                'gender' => $snapshot['gender'] ?? null,
+                'nationality' => $snapshot['nationality'] ?? 'يمني',
+                'office_name' => $passport->office?->name ?? 'مكتب الجوازات التجريبي',
+                'application_number' => $passport->application_number,
+                'issuing_authority' => 'منصة الإصدار الآلي الموحد — قطاع الجوازات (تجريبي)',
+                'photo_data_uri' => $photoDataUri,
+                'qr_code' => $qr,
+            ];
+            $pdfBytes = app(\App\Services\Pdf\Contracts\PdfRenderer::class)->render(
+                view($template->view(), $draftData)->render(),
+                $template,
+            );
+
+            return response($pdfBytes, 200, [
+                'Content-Type' => 'application/pdf',
+                'Content-Disposition' => 'attachment; filename="'.$passport->application_number.'.pdf"',
+                'Cache-Control' => 'no-store, private',
+                'X-Content-Type-Options' => 'nosniff',
+            ]);
         }
 
         return response()->view('passport.preview', $view)->header('Cache-Control', 'no-store, private');
@@ -323,9 +389,13 @@ class PassportApplicationController extends Controller
     public function verifyDocument(Request $request, PassportApplication $passport, string $token)
     {
         Gate::authorize('view', $passport);
-        $issuedCode = $passport->documentRecord?->verification_code;
+        $record = $passport->documentRecord()->with('citizenDocument')->first();
+        $issuedCode = $record?->verification_code;
         abort_unless(($issuedCode || $request->user()->role !== 'citizen')
             && hash_equals($issuedCode ?? hash_hmac('sha256', $passport->application_number, config('app.key')), $token), 404);
+        if ($record?->citizenDocument && app(\App\Services\Pdf\VerificationService::class)->stateFor($record->citizenDocument) !== \App\Enums\DocumentVerificationState::Valid) {
+            abort(404);
+        }
 
         return redirect()->route($request->user()->role.'.passport.show', $passport);
     }

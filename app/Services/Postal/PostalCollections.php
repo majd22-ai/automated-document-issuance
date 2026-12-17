@@ -78,9 +78,13 @@ class PostalCollections
                 $charge->forceFill(['status' => 'paid'])->save();
                 if ($renewal) {
                     $request->appointments()->where('status', 'booked')->update(['status' => 'confirmed']);
+                    $visit = $request->appointments()->whereIn('status', ['booked', 'confirmed'])->with('slot')->latest('id')->first()?->slot;
+                    $visitDetails = $visit
+                        ? ' الموعد المحدد من الموظف: '.$visit->starts_at->setTimezone(config('operations.timezone'))->format('Y-m-d H:i').' في '.$visit->center.'.'
+                        : '';
                     $documentLabel = $request->service_code === 'passport-renewal' ? 'جواز السفر المجدد' : 'رخصة القيادة المجددة';
                     app(IdentityJourney::class)->notify($owner, $request, 'renewal-paid:'.$receipt->id,
-                        'تم قبول طلب إصدار '.$documentLabel, 'تم سداد الرسوم وتأكيد موعد الاستلام. افتح التفاصيل لعرض الموعد.', 'renewal_paid');
+                        'تم قبول طلب إصدار '.$documentLabel, 'تم سداد رسوم الطلب رقم '.$request->reference.' بنجاح.'.$visitDetails.' افتح التفاصيل لعرض بيانات الطلب والموعد وخطوات استلام الوثيقة.', 'renewal_paid');
                 }
                 app(AuditTrail::class)->record('postal_collection_confirmed', PostalCollection::class, $receipt->id, $payer,
                     changes: ['status' => 'paid', 'action' => $payer ? 'citizen_simulated_payment' : 'local_cash_collection']);
