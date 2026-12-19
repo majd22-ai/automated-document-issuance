@@ -14,9 +14,13 @@
         <p>مرجع المتابعة <bdi>{{ $lostCardCase->reference }}</bdi></p>
         <dl>
             <dt>مقدم الطلب</dt><dd>{{ $lostCardCase->holder_name }}</dd>
-            <dt>الرقم الوطني</dt><dd><bdi>{{ $lostCardCase->national_id }}</bdi></dd>
-            <dt>البطاقة المفقودة</dt><dd><bdi>{{ $lostCardCase->card_number }}</bdi></dd>
+            <dt>الرقم الوطني</dt><dd><bdi>{{ $lostCardCase->national_id ?: 'غير مسجل' }}</bdi></dd>
+            <dt>البطاقة المفقودة</dt><dd><bdi>{{ $lostCardCase->card_number ?: 'غير محددة' }}</bdi></dd>
             <dt>تاريخ ومكان الفقد</dt><dd><bdi>{{ $lostCardCase->lost_on }}</bdi> · {{ $lostCardCase->loss_place }}</dd>
+            @if(filled($lostCardCase->loss_circumstances))
+                <dt>ظروف الفقدان</dt><dd>{{ $lostCardCase->loss_circumstances }}</dd>
+            @endif
+            <dt>تأكيد المواطن والنشر</dt><dd>{{ $lostCardCase->citizen_confirmed_at ? 'مؤكد من المواطن بتاريخ '.$lostCardCase->citizen_confirmed_at->format('Y-m-d H:i') : 'بانتظار التأكيد' }}</dd>
             <dt>بلاغ الشرطة</dt><dd>{{ $lostCardCase->police?->reference ?? 'بانتظار تسجيل البلاغ' }}</dd>
             <dt>إعلان الصحيفة</dt><dd>{{ $lostCardCase->notice?->status === 'published' ? 'منشور' : ($lostCardCase->notice ? 'قيد التجهيز' : 'لم يُطلب النشر') }}</dd>
         </dl>

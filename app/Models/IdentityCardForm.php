@@ -35,6 +35,16 @@ class IdentityCardForm extends Model
         return $this->service?->code === 'identity-renewal';
     }
 
+    public function isLostReplacement(): bool
+    {
+        return $this->service?->code === 'identity-lost';
+    }
+
+    public function lostCardCase()
+    {
+        return $this->hasOne(LostCardCase::class, 'replacement_form_id');
+    }
+
     public function citizen()
     {
         return $this->belongsTo(User::class, 'user_id');

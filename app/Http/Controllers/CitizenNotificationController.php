@@ -52,14 +52,32 @@ class CitizenNotificationController extends Controller
         if (isset($filters['visit'])) {
             $notice = $request->user()->notifications()->findOrFail($filters['visit']);
             abort_unless($notice->request_id && $this->isVisitNotice($notice), 404);
-            $visitApplication = $request->user()->serviceRequests()->whereIn('service_code', ['identity-first-issue', 'identity-renewal', ...\App\Services\DocumentRenewal::CODES])->findOrFail($notice->request_id);
+            $visitApplication = $request->user()->serviceRequests()->whereIn('service_code', ['identity-first-issue', 'identity-renewal', 'identity-lost', ...\App\Services\DocumentRenewal::CODES])->findOrFail($notice->request_id);
             abort_unless(in_array($visitApplication->status, ['accepted', 'approved', 'processing', 'completed'], true)
                 && $this->paidForVisit($visitApplication), 404);
             $visit = $visitApplication->appointments()->whereIn('status', ['booked', 'confirmed', 'completed'])
                 ->with('slot')->latest('id')->first()?->slot;
         }
 
-        return response()->view('citizen.notifications.index', compact('notifications', 'unread', 'visit', 'visitApplication', 'firstIssueRequestIds', 'passportRequestIds', 'issuedCard', 'passportVisit'))->header('Cache-Control', 'no-store, private');
+        $citizen = $request->user();
+        $activationRequest = $citizen->role === 'citizen' ? $citizen->activationRequest : null;
+        $isLocalMockActivation = $citizen->role === 'citizen'
+            && \App\Services\Registration\MockCivilSystems::enabled()
+            && str_ends_with((string) $citizen->activation_source, '_local_mock');
+
+        return response()->view('citizen.notifications.index', compact(
+            'notifications',
+            'unread',
+            'visit',
+            'visitApplication',
+            'firstIssueRequestIds',
+            'passportRequestIds',
+            'issuedCard',
+            'passportVisit',
+            'citizen',
+            'activationRequest',
+            'isLocalMockActivation'
+        ))->header('Cache-Control', 'no-store, private');
     }
 
     public function read(Request $request, string $id)
@@ -133,13 +151,14 @@ class CitizenNotificationController extends Controller
         $document = $notification->document_id ? $request->user()->documents()->findOrFail($notification->document_id) : null;
         if ($application) {
             Gate::authorize('track', $application);
-            if ($application->service_code === 'identity-renewal' && $this->isVisitNotice($notification)
-                && $this->paidForVisit($application)) {
+            if ((in_array($application->service_code, ['identity-renewal', 'identity-lost'], true) && \App\Services\Identity\IdentityJourney::applies($application))
+                && $this->isVisitNotice($notification) && $this->paidForVisit($application)) {
                 $notification->markAsRead();
 
                 return redirect()->route('citizen.notifications.index', ['visit' => $notification->id]);
             }
-            if ($application->service_code === 'identity-renewal' && ($notification->data['kind'] ?? null) === 'renewal_invoice'
+            if ((in_array($application->service_code, ['identity-renewal', 'identity-lost'], true) && \App\Services\Identity\IdentityJourney::applies($application))
+                && ($notification->data['kind'] ?? null) === 'renewal_invoice'
                 && $application->charge?->status === 'due' && \App\Services\Postal\PostalCollections::citizenSimulationEnabled()) {
                 $notification->markAsRead();
 

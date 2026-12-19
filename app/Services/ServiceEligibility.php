@@ -30,7 +30,7 @@ class ServiceEligibility
         return $this->evaluate($citizen, $service)->reasons();
     }
 
-    public function evaluate(User $citizen, GovernmentService $service, ?CitizenServiceRequest $request = null, ?ServiceRequestStatus $target = null, bool $firstIssueIntake = false, bool $identityRenewalIntake = false): EligibilityResult
+    public function evaluate(User $citizen, GovernmentService $service, ?CitizenServiceRequest $request = null, ?ServiceRequestStatus $target = null, bool $firstIssueIntake = false, bool $identityRenewalIntake = false, bool $identityLostIntake = false): EligibilityResult
     {
         $renewal = DocumentRenewal::applies($service);
         $linkedIdentityRenewal = $service->code === 'identity-renewal'
@@ -38,7 +38,12 @@ class ServiceEligibility
             && app()->environment(['local', 'testing'])
             && \App\Services\Registration\MockCivilSystems::enabled()
             && DocumentRenewal::matchesRegistry($citizen);
-        $deferManualAssessment = $firstIssueIntake || ($identityRenewalIntake && $service->code === 'identity-renewal'
+        $linkedLostReplacement = $service->code === LostCardWorkflow::SERVICE
+            && ($identityLostIntake || $request?->identityCardForm?->isLostReplacement())
+            && app()->environment(['local', 'testing'])
+            && \App\Services\Registration\MockCivilSystems::enabled()
+            && app(LostCardWorkflow::class)->civilPersonFor($citizen) !== null;
+        $deferManualAssessment = $firstIssueIntake || $linkedLostReplacement || ($identityRenewalIntake && $service->code === 'identity-renewal'
             && $request === null && $target === null && $citizen->mock_person_id
             && app()->environment(['local', 'testing']) && \App\Services\Registration\MockCivilSystems::enabled()
             && DocumentRenewal::matchesRegistry($citizen)) || ($target === ServiceRequestStatus::Accepted
@@ -91,8 +96,8 @@ class ServiceEligibility
         $current = $assessment && $assessment->rules_version === $service->rules_version
             && filled($assessment->verification_reference) && $assessment->reviewed_by && $assessment->reviewed_at && $assessment->reviewed_at->lte(now());
         foreach (['identity' => ['identity_verified', 'توثيق ارتباط الهوية بالحساب'], 'conditions' => ['conditions_met', 'استيفاء الشروط المسجلة']] as $code => [$field, $label]) {
-            $met = $linkedIdentityRenewal || ($renewal ? DocumentRenewal::matchesRegistry($citizen) : $current && $assessment->{$field});
-            $message = $linkedIdentityRenewal ? $label.' مستوفى وفق القيد المرتبط وقواعد الطلب.'
+            $met = $linkedIdentityRenewal || $linkedLostReplacement || ($renewal ? DocumentRenewal::matchesRegistry($citizen) : $current && $assessment->{$field});
+            $message = ($linkedIdentityRenewal || $linkedLostReplacement) ? $label.' مستوفى وفق القيد المرتبط وقواعد الطلب.'
                 : ($met ? $label.' موثق وفق التقييم المسجل.' : 'يلزم تقييم موثّق أو تحديث تقييم '.$label.' لدى الجهة المختصة.');
             $report->add(new RequirementResult($code, $label, $met ? State::Met : State::NeedsReview, $message, mandatory: ! $deferManualAssessment));
         }
@@ -115,7 +120,7 @@ class ServiceEligibility
         } elseif (($rules['restriction_source'] ?? 'manual') === 'external') {
             $report->add($this->evidence->restrictions($citizen, $service, $request));
         } elseif (($rules['restriction_source'] ?? 'manual') === 'manual') {
-            $report->add(new RequirementResult('restrictions', 'التحقق من الموانع', $current ? State::Met : State::Unverifiable, $current ? 'التقييم اليدوي الموثق لا يسجل مانعًا لهذه الخدمة.' : 'لا يوجد تقييم مستقل للموانع.', mandatory: ! $deferManualAssessment && ! $renewal && ! $linkedIdentityRenewal));
+            $report->add(new RequirementResult('restrictions', 'التحقق من الموانع', $current ? State::Met : State::Unverifiable, $current ? 'التقييم اليدوي الموثق لا يسجل مانعًا لهذه الخدمة.' : 'لا يوجد تقييم مستقل للموانع.', mandatory: ! $deferManualAssessment && ! $renewal && ! $linkedIdentityRenewal && ! $linkedLostReplacement));
         } else {
             $report->add(new RequirementResult('restrictions', 'التحقق من الموانع', State::Unverifiable, 'نوع مصدر الموانع غير معرّف بصورة صحيحة.'));
         }
@@ -217,17 +222,27 @@ class ServiceEligibility
                 $loss = \App\Models\LostCardCase::where('application_id', $request->id)->first();
                 if ($loss) {
                     $data = $request->request_data ?? [];
-                    $matches = $loss->ready()
-                        && LostCardWorkflow::holderName($data) === \Illuminate\Support\Str::squish($loss->holder_name)
-                        && ($data['national_id'] ?? null) === $loss->national_id
-                        && ($data['lost_card_number'] ?? null) === $loss->card_number
-                        && ($data['police_reference'] ?? null) === $loss->police->reference
-                        && ($data['notice_reference'] ?? null) === $loss->notice->reference
-                        && (! $loss->previous_issued_on || ($data['previous_issued_on'] ?? null) === $loss->previous_issued_on)
-                        && ! empty($data['previous_issued_on']) && $data['previous_issued_on'] <= $loss->lost_on;
-                    $report->add(new RequirementResult('lost_card_evidence', 'بلاغ الفقد وإعلان النشر',
-                        $matches ? State::Met : State::Unmet,
-                        $matches ? 'بلاغ الشرطة وإعلان النشر ساريان ومتطابقان مع بيانات الطلب.' : 'أدلة الفقد أو بيانات البطاقة لا تطابق الطلب.'));
+                    if ($request->identityCardForm?->isLostReplacement()) {
+                        $matches = $loss->confirmedForReplacement()
+                            && $loss->otp_verified_at !== null
+                            && ($data['loss_reference'] ?? null) === $loss->reference
+                            && LostCardWorkflow::normalizeName($data['applicant_name'] ?? '') === LostCardWorkflow::normalizeName($citizen->name);
+                        $report->add(new RequirementResult('lost_card_evidence', 'بلاغ الفقد وتأكيد النشر',
+                            $matches ? State::Met : State::Unmet,
+                            $matches ? 'بلاغ الفقدان مؤكد ومصادق عليه عبر الجوال ومرتبط بهذا الطلب.' : 'بيانات بلاغ الفقد أو التحقق غير مكتملة أو لا تطابق الطلب.'));
+                    } else {
+                        $matches = $loss->ready()
+                            && LostCardWorkflow::holderName($data) === \Illuminate\Support\Str::squish($loss->holder_name)
+                            && ($data['national_id'] ?? null) === $loss->national_id
+                            && ($data['lost_card_number'] ?? null) === $loss->card_number
+                            && ($data['police_reference'] ?? null) === $loss->police->reference
+                            && ($data['notice_reference'] ?? null) === $loss->notice->reference
+                            && (! $loss->previous_issued_on || ($data['previous_issued_on'] ?? null) === $loss->previous_issued_on)
+                            && ! empty($data['previous_issued_on']) && $data['previous_issued_on'] <= $loss->lost_on;
+                        $report->add(new RequirementResult('lost_card_evidence', 'بلاغ الفقد وإعلان النشر',
+                            $matches ? State::Met : State::Unmet,
+                            $matches ? 'بلاغ الشرطة وإعلان النشر ساريان ومتطابقان مع بيانات الطلب.' : 'أدلة الفقد أو بيانات البطاقة لا تطابق الطلب.'));
+                    }
                 }
             }
             foreach (app(\App\Services\Identity\InitialIdentityReview::class)->requirements($request, $target) as $check) {

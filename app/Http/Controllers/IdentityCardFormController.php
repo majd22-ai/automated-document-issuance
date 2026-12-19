@@ -51,6 +51,9 @@ class IdentityCardFormController extends Controller
         if ($form->isRenewal()) {
             return redirect()->route('citizen.identity-renewal.show', $form);
         }
+        if ($form->isLostReplacement() && $form->lostCardCase) {
+            return redirect()->route('citizen.lost-cards.form', $form->lostCardCase);
+        }
         $request->validate(['step' => ['nullable', 'integer', 'between:1,7']]);
         $step = $form->submitted_at && ! $form->correctionIsOpen() ? 7 : min((int) $request->input('step', $form->current_step), $form->current_step);
         if ($step === 7 && (! $form->submitted_at || $form->correctionIsOpen())

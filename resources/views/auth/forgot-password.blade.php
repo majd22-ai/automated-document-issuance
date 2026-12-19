@@ -14,7 +14,7 @@
 <div class="auth-wrapper"><div class="auth-card">
   <div class="auth-logo">
     <img class="auth-platform-logo" src="{{ asset('assets/images/logos/unified-issuance-logo.webp') }}" alt="شعار مركز الإصدار الآلي الموحد">
-    <h2>{{ $stage === 3 ? 'إنشاء كلمة مرور جديدة' : 'استعادة كلمة المرور' }}</h2>
+    <h1 style="font-size:22px;font-weight:800;color:#20313e;margin-bottom:6px;">{{ $stage === 3 ? 'إنشاء كلمة مرور جديدة' : 'استعادة كلمة المرور' }}</h1>
     @if($localRecovery)
       <p>{{ $stage === 1 ? 'أدخل البريد الإلكتروني المسجّل في حسابك.' : ($stage === 2 ? 'أدخل رمز الاستعادة بعد نسخه من النافذة المحلية.' : 'اختر كلمة مرور جديدة وأكدها لإكمال الاستعادة.') }}</p>
     @endif
@@ -37,6 +37,7 @@
   </form>
   @else
   <form data-field-errors method="POST" action="{{ route('password.local.complete') }}" class="auth-form">@csrf
+    <input type="text" name="username" value="{{ $recoveryEmail }}" autocomplete="username" hidden aria-hidden="true" tabindex="-1">
     <div class="form-group"><label class="form-label" for="new-password">كلمة المرور الجديدة</label><input type="password" id="new-password" name="password" class="form-control" autocomplete="new-password" minlength="8" maxlength="255" required></div>
     <div class="form-group"><label class="form-label" for="new-password-confirmation">تأكيد كلمة المرور الجديدة</label><input type="password" id="new-password-confirmation" name="password_confirmation" class="form-control" autocomplete="new-password" minlength="8" maxlength="255" required></div>
     <p>ثماني خانات على الأقل، تتضمن حروفًا وأرقامًا ورمزًا.</p>

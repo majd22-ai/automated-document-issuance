@@ -45,6 +45,10 @@ class RequestCharge extends Model
 
     public function statusLabel(): string
     {
+        if ($this->status === 'paid' && ($wallet = $this->mockWalletPayments()->where('status', 'SUCCESS')->latest('id')->first())) {
+            $walletLabel = ['jaib' => 'محفظة جيب (Jaib)', 'jawali' => 'محفظة جوالي (Jawali)'][$wallet->wallet_type] ?? 'محفظة إلكترونية تجريبية';
+            return 'مدفوعة — '.$walletLabel;
+        }
         if ($this->invoice_number && $this->status === 'paid') { return 'مدفوعة — تحصيل بريدي تجريبي'; }
         return ['due' => 'مستحقة', 'paid' => 'مدفوعة — تسجيل يدوي موثق', 'not_required' => 'رسوم صفرية مسجلة'][$this->status] ?? 'غير معروف';
     }

@@ -74,6 +74,27 @@ class LinkedRegistrationTest extends TestCase
         $this->post('/register', $this->data(['name' => 'اسم مخالف غير مطابق']))->assertSessionHasErrors('national_id');
     }
 
+    public function test_registration_accepts_expired_and_lost_identity_cards_in_mock_registry(): void
+    {
+        $expiredPerson = DB::table('mock_civil_persons')->where('fixture_key', 'review')->first();
+        DB::table('mock_identity_cards')->where('person_id', $expiredPerson->id)->update(['status' => 'expired']);
+        $this->post('/register', $this->data([
+            'name' => $expiredPerson->name,
+            'national_id' => $expiredPerson->national_id,
+            'email' => 'expired@example.test',
+            'phone' => '777123457',
+        ]))->assertRedirect(route('register.verify'));
+
+        $lostPerson = DB::table('mock_civil_persons')->where('fixture_key', 'match')->first();
+        DB::table('mock_identity_cards')->where('person_id', $lostPerson->id)->update(['status' => 'lost']);
+        $this->post('/register', $this->data([
+            'name' => $lostPerson->name,
+            'national_id' => $lostPerson->national_id,
+            'email' => 'lost@example.test',
+            'phone' => '777123458',
+        ]))->assertRedirect(route('register.verify'));
+    }
+
     public function test_registration_requires_quadruple_name(): void
     {
         $this->post('/register', $this->data(['name' => 'مواطن ثنائي']))->assertSessionHasErrors('name');
@@ -379,5 +400,30 @@ class LinkedRegistrationTest extends TestCase
         $this->postJson($url, ['name' => 'سالم'])->assertOk()->assertJsonPath('records.0.matches_request', true);
         $this->post($approval, $decision)->assertRedirect();
         $this->assertSame('initial_account', $citizen->fresh()->registration_status);
+    }
+
+    public function test_account_status_notification_opens_centered_activation_modal_on_notifications_page(): void
+    {
+        $u = $this->citizen();
+        $u->notifications()->create([
+            'id' => (string) Str::uuid(),
+            'type' => 'account_status',
+            'data' => [
+                'kind' => 'account_status',
+                'title' => 'طلب تفعيل قيد المراجعة',
+                'body' => 'عزيزي المواطن، تم استلام طلب تفعيل حسابك الإلكتروني.',
+            ],
+        ]);
+
+        $this->actingAs($u)->get(route('citizen.notifications.index'))
+            ->assertOk()
+            ->assertSee('data-open-dialog="account-activation-modal"', false)
+            ->assertSee('<dialog id="account-activation-modal"', false)
+            ->assertSee('استكمال تفعيل حسابي')
+            ->assertSee('name="return_to" value="notifications"', false);
+
+        $this->capture($u, ['return_to' => 'notifications'])
+            ->assertRedirect(route('citizen.notifications.index'))
+            ->assertSessionHas('open_activation_modal', true);
     }
 }

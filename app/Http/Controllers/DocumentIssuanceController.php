@@ -112,7 +112,7 @@ class DocumentIssuanceController extends Controller
             $document->issued_by !== null
             && $document->status === 'active'
             && $document->document_type_code === 'identity'
-            && $document->application?->service_code === 'identity-renewal',
+            && in_array($document->application?->service_code, ['identity-renewal', 'identity-lost'], true),
             404
         );
         $copy = $document->copies()->latest('id')->first();

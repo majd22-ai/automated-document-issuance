@@ -37,14 +37,14 @@ class ApplicationReviewController extends Controller
         $review->record($request->user(), $application, $input);
         $response = redirect()->route('employee.applications.review', $id)
             ->with('status', 'حُفظت نتيجة مراجعة العنصر وأدلتها.');
-        if ($application->identityCardForm?->isRenewal() && $input['outcome'] === 'approved') {
+        if (($application->identityCardForm?->isRenewal() || $application->identityCardForm?->isLostReplacement()) && $input['outcome'] === 'approved') {
             $remaining = collect($review->tasks($application->identityCardForm))->reject(fn ($task) => $task['approved']);
             if ($remaining->isNotEmpty()) {
                 return $response->withFragment('identity-task-'.$remaining->keys()->first());
             }
             if ($request->user()->can('transition', [$application->fresh(), ServiceRequestStatus::Accepted])) {
                 return $response->withFragment('renewal-pickup-booking')
-                    ->with('status', 'اكتملت مراجعة الصور. اختر الآن موعد استلام البطاقة.');
+                    ->with('status', 'اكتملت مراجعة الصورة. اختر الآن موعد استلام البطاقة.');
             }
         }
 

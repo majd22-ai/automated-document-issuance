@@ -12,13 +12,20 @@ use Illuminate\Validation\ValidationException;
 
 class RemoteActivationController extends Controller
 {
+    private function statusRedirect(Request $request)
+    {
+        return $request->input('return_to') === 'notifications'
+            ? redirect()->route('citizen.notifications.index')->with('open_activation_modal', true)
+            : redirect()->route('citizen.account.status');
+    }
+
     public function send(Request $request, RemoteActivation $flow)
     {
         $request->merge(['phone' => preg_match('/^7[0-9]{8}$/D', (string) $request->phone) ? '+967'.$request->phone : $request->phone]);
         $data = $request->validate(['national_id' => ['required', 'string', 'regex:/^[0-9]{5,20}$/D'], 'phone' => ['required', 'string', 'regex:/^\+9677[0-9]{8}$/D'], 'phone_change_confirmed' => ['accepted']], ['*.required' => 'هذا الحقل مطلوب.', 'phone.regex' => 'أدخل رقم جوال يمني صحيحًا.', 'national_id.regex' => 'أدخل الرقم الوطني من 5 إلى 20 رقمًا.', 'phone_change_confirmed.accepted' => 'أكد استخدام هذا الرقم وتحديث رقم حسابك عند اعتماد التفعيل.']);
         $code = $flow->send($request->user(), $data);
 
-        return redirect()->route('citizen.account.status')->with('local_activation_code', $code)->with('status', $code ? 'محاكاة محلية: لم يُرسل الرمز إلى شبكة الهاتف.' : 'أُرسل رمز التحقق عبر مزود الرسائل.');
+        return $this->statusRedirect($request)->with('local_activation_code', $code)->with('status', $code ? 'محاكاة محلية: لم يُرسل الرمز إلى شبكة الهاتف.' : 'أُرسل رمز التحقق عبر مزود الرسائل.');
     }
 
     public function verify(Request $request, RemoteActivation $flow)
@@ -26,7 +33,7 @@ class RemoteActivationController extends Controller
         $data = $request->validate(['otp' => ['required', 'string', 'regex:/^[0-9]{6}$/D']], ['otp.regex' => 'أدخل ستة أرقام.', 'otp.required' => 'أدخل رمز التحقق.']);
         $flow->verify($request->user(), $data['otp']);
 
-        return redirect()->route('citizen.account.status')->with('status', 'نجح التحقق من الهاتف. ارفع وثائق الهوية والسيلفي الآن.');
+        return $this->statusRedirect($request)->with('status', 'نجح التحقق من الهاتف. ارفع وثائق الهوية والسيلفي الآن.');
     }
 
     public function submit(Request $request, RemoteActivation $flow)
@@ -51,7 +58,7 @@ class RemoteActivationController extends Controller
         }
         $flow->submit($request->user(), $data);
 
-        return redirect()->route('citizen.account.status')->with('status', 'أُرسل طلب التفعيل الإلكتروني إلى الموظف للمراجعة دون اشتراط الحضور.');
+        return $this->statusRedirect($request)->with('status', 'أُرسل طلب التفعيل الإلكتروني إلى الموظف للمراجعة دون اشتراط الحضور.');
     }
 
     public function image(Request $request, User $citizen, string $field)

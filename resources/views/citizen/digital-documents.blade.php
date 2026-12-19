@@ -37,7 +37,7 @@
         <div style="display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding-top:.75rem;border-top:1px solid var(--border-light);">
           <img src="{{ $doc->qr_data_uri }}" alt="رمز QR للوثيقة {{ $doc->document_number }}" width="86" height="86">
           <div style="display:flex;flex-direction:column;gap:.4rem;">
-            @if($doc->application?->service_code === 'identity-renewal' && $doc->issued_by && $doc->status === 'active')
+            @if(in_array($doc->application?->service_code, ['identity-renewal', 'identity-lost'], true) && $doc->issued_by && $doc->status === 'active')
               <a class="btn btn-primary" href="{{ route('citizen.documents.electronic-card', $doc->id) }}">عرض البطاقة الإلكترونية</a>
             @endif
             <a class="btn btn-primary" href="{{ route('citizen.documents.show', $doc->id) }}">عرض التفاصيل</a>

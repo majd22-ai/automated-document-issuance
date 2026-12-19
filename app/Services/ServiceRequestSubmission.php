@@ -31,10 +31,10 @@ class ServiceRequestSubmission
         return hash('sha256', json_encode($data, JSON_THROW_ON_ERROR));
     }
 
-    public function preview(User $citizen, GovernmentService $service, array $payload, bool $firstIssueIntake = false, bool $identityRenewalIntake = false): array
+    public function preview(User $citizen, GovernmentService $service, array $payload, bool $firstIssueIntake = false, bool $identityRenewalIntake = false, bool $identityLostIntake = false): array
     {
         Gate::forUser($citizen)->authorize('create', CitizenServiceRequest::class);
-        $this->assertEligible($citizen, $service, $firstIssueIntake, $identityRenewalIntake);
+        $this->assertEligible($citizen, $service, $firstIssueIntake, $identityRenewalIntake, $identityLostIntake);
         $payload = Validator::make($payload, PreviewServiceRequest::payloadRules($service))->validate();
         if (DocumentRenewal::applies($service)) {
             app(DocumentRenewal::class)->selected($citizen, $service, data_get($payload, 'data.previous_document_id'));
@@ -49,10 +49,10 @@ class ServiceRequestSubmission
         ];
     }
 
-    public function assertEligible(User $citizen, GovernmentService $service, bool $firstIssueIntake = false, bool $identityRenewalIntake = false): EligibilityResult
+    public function assertEligible(User $citizen, GovernmentService $service, bool $firstIssueIntake = false, bool $identityRenewalIntake = false, bool $identityLostIntake = false): EligibilityResult
     {
         $report = $this->eligibility->evaluate($citizen, $service, firstIssueIntake: $firstIssueIntake && $service->code === 'identity-first-issue',
-            identityRenewalIntake: $identityRenewalIntake);
+            identityRenewalIntake: $identityRenewalIntake, identityLostIntake: $identityLostIntake);
         $this->eligibility->audit($report, $citizen, $service);
         if (! $report->eligible()) {
             throw ValidationException::withMessages(['service' => $report->reasons()]);
@@ -94,13 +94,13 @@ class ServiceRequestSubmission
                 }
                 if ($service->code === LostCardWorkflow::SERVICE && LostCardWorkflow::enabled()) {
                     $case = \App\Models\LostCardCase::where('user_id', $citizen->id)->where('submission_token', $token)->first();
-                    if (! $case?->ready()) {
-                        throw ValidationException::withMessages(['service' => 'يلزم استكمال بلاغ الشرطة والنشر عبر خدمة «فقدت بطاقتي».']);
+                    if (! $case || ! ($identityForm?->isLostReplacement() ? $case->confirmedForReplacement() : $case->ready())) {
+                        throw ValidationException::withMessages(['service' => 'يلزم استكمال بلاغ الفقدان وتأكيد النشر عبر خدمة «فقدت بطاقتي».']);
                     }
                 }
                 $this->assertCurrentPreview($citizen, $service, $preview);
                 $firstIssueIntake = $identityForm && $service->code === 'identity-first-issue';
-                $report = $this->assertEligible($citizen, $service, $firstIssueIntake, $identityForm?->isRenewal() ?? false);
+                $report = $this->assertEligible($citizen, $service, $firstIssueIntake, $identityForm?->isRenewal() ?? false, $identityForm?->isLostReplacement() ?? false);
                 $payload = Validator::make($preview['payload'], PreviewServiceRequest::payloadRules($service))->validate();
                 if (DocumentRenewal::applies($service)) {
                     app(DocumentRenewal::class)->selected($citizen, $service, data_get($payload, 'data.previous_document_id'));
@@ -117,7 +117,7 @@ class ServiceRequestSubmission
                     abort_unless($identityForm->user_id === $citizen->id && $identityForm->government_service_id === $service->id && ! $identityForm->citizen_service_request_id, 409);
                     $identityForm->forceFill(['citizen_service_request_id' => $request->id])->save();
                 }
-                if ($firstIssueIntake) {
+                if ($firstIssueIntake || ($identityForm?->isLostReplacement() ?? false)) {
                     abort_unless($identityForm->citizen_attachment_id, 409);
                     $this->attachments->bind($citizen, $service, $request, $identityForm->citizen_attachment_id);
                     abort_unless($request->attachments()->whereKey($identityForm->citizen_attachment_id)->exists(), 409);

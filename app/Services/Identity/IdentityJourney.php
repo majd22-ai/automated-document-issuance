@@ -21,7 +21,7 @@ class IdentityJourney
     {
         $form = $request->identityCardForm()->first();
 
-        return in_array($request->service_code, ['identity-first-issue', 'identity-renewal'], true) && $form?->journey_version === 1
+        return in_array($request->service_code, ['identity-first-issue', 'identity-renewal', 'identity-lost'], true) && $form?->journey_version === 1
             && $form->user_id === $request->user_id && $form->government_service_id === $request->government_service_id;
     }
 
@@ -92,7 +92,10 @@ class IdentityJourney
     {
         $reasons = [];
         foreach (['blood_result' => 'نتيجة فحص الدم', 'card_photo' => 'صورة الوجه المخصصة للبطاقة'] as $kind => $label) {
-            if ($form->isRenewal() && $kind === 'blood_result') {
+            if (($form->isRenewal() || $form->isLostReplacement()) && $kind === 'blood_result') {
+                continue;
+            }
+            if ($form->isLostReplacement() && $kind === 'card_photo') {
                 continue;
             }
             $evidence = $this->evidence($form, $kind);
@@ -114,15 +117,15 @@ class IdentityJourney
     {
         $final = in_array($target?->value ?? $request->status, ['approved', 'processing', 'completed'], true);
         $form = $request->identityCardForm;
-        if ($form->isRenewal()) {
+        if ($form->isRenewal() || $form->isLostReplacement()) {
             $paid = $this->paid($request);
             $booked = $request->appointments()->whereIn('status', ['booked', 'confirmed', 'completed'])
                 ->where('user_id', $request->user_id)->where('government_service_id', $request->government_service_id)
                 ->whereHas('slot', fn ($query) => $query->where('government_service_id', $request->government_service_id))->exists();
 
             return [
-                new RequirementResult('identity_renewal_payment', 'رسوم التجديد', $paid ? RequirementState::Met : RequirementState::Unmet,
-                    $paid ? 'سداد التجديد مؤكد.' : 'يلزم سداد رسوم التجديد قبل الاعتماد.', mandatory: $final),
+                new RequirementResult('identity_renewal_payment', $form->isLostReplacement() ? 'رسوم بدل الفاقد' : 'رسوم التجديد', $paid ? RequirementState::Met : RequirementState::Unmet,
+                    $paid ? 'السداد مؤكد.' : 'يلزم سداد الرسوم قبل الاعتماد.', mandatory: $final),
                 new RequirementResult('identity_renewal_pickup', 'موعد الاستلام', $booked ? RequirementState::Met : RequirementState::Unmet,
                     $booked ? 'موعد الاستلام موثّق.' : 'يلزم موعد استلام مسجّل قبل الاعتماد.', mandatory: $final),
             ];

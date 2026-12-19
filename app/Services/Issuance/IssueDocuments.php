@@ -76,10 +76,12 @@ class IssueDocuments
                     }
                 }
                 $isIdentityRenewal = $request->service_code === 'identity-renewal' && $request->identityCardForm?->isRenewal();
+                $isLostJourney = $request->service_code === 'identity-lost' && $request->identityCardForm?->isLostReplacement();
+                $isPickupIdentityJourney = $isIdentityRenewal || $isLostJourney;
                 if (\App\Services\Identity\IdentityJourney::applies($request)) {
-                    $rules['completion_stage'] = $isIdentityRenewal ? 'issuance' : 'delivery';
+                    $rules['completion_stage'] = $isPickupIdentityJourney ? 'issuance' : 'delivery';
                     $rules['electronic_copy'] = 'internal_html';
-                    $photo = $request->identityCardForm->isRenewal()
+                    $photo = ($request->identityCardForm->isRenewal() || $request->identityCardForm->isLostReplacement())
                         ? $request->identityCardForm->photo
                         : app(\App\Services\Identity\IdentityJourney::class)->evidence($request->identityCardForm, 'card_photo')?->attachment;
                     if (! $photo || ! $photo->intact()) {
@@ -109,7 +111,7 @@ class IssueDocuments
                     }
                     $slotCenter = $request->appointments()->whereIn('status', ['booked', 'confirmed', 'completed'])->with('slot')->latest('id')->first()?->slot?->center;
                     $holder = array_replace($holder, array_filter([
-                        'name' => $isIdentityRenewal
+                        'name' => $isPickupIdentityJourney
                             ? ($registry?->name ?? ($formData['applicant_name'] ?? $owner->name))
                             : ($fullNameFromParts ?: ($formData['applicant_name'] ?? $owner->name)),
                         'national_id' => $registry?->national_id ?? ($formData['national_id'] ?? $owner->nationalIdentity()),
@@ -126,20 +128,25 @@ class IssueDocuments
                 $previous = null;
                 if ($replacement) {
                     $charge = $request->charge()->lockForUpdate()->first();
-                    $payment = collect(app(\App\Services\Operations\RequestPrerequisites::class)->checks($service, $request, ServiceRequestStatus::Processing))
-                        ->firstWhere('code', 'payment');
-                    if (! $charge || $charge->status !== 'paid' || $payment?->state !== RequirementState::Met) {
+                    $paid = $isLostJourney
+                        ? app(\App\Services\Identity\IdentityJourney::class)->paid($request)
+                        : ($charge && $charge->status === 'paid' && collect(app(\App\Services\Operations\RequestPrerequisites::class)->checks($service, $request, ServiceRequestStatus::Processing))
+                            ->firstWhere('code', 'payment')?->state === RequirementState::Met);
+                    if (! $paid) {
                         throw ValidationException::withMessages(['charge' => 'يلزم سداد فاتورة بدل الفاقد قبل الإصدار.']);
                     }
                     $loss = \App\Models\LostCardCase::where('application_id', $request->id)->lockForUpdate()->first();
-                    if (! $loss || ! $loss->ready()) {
-                        throw ValidationException::withMessages(['lost_card' => 'بلاغ الفقدان غير موجود أو غير معتمد بعد؛ يلزم اعتماد بلاغ الشرطة ونشر إعلان الفقدان قبل الإصدار.']);
+                    $lossValid = $loss && ($isLostJourney ? $loss->confirmedForReplacement() : $loss->ready());
+                    if (! $lossValid) {
+                        throw ValidationException::withMessages(['lost_card' => 'بلاغ الفقدان غير موجود أو غير معتمد بعد؛ يلزم اعتماد البلاغ قبل الإصدار.']);
                     }
                     $previous = app(\App\Services\LostCardWorkflow::class)->previousCard($request, $owner);
                     $holder['replacement'] = true;
                     $holder['lost_card_case_id'] = $loss->id;
                     $holder['lost_card_reference'] = $loss->reference;
                     $holder['previous_card_number'] = $loss->card_number;
+                    $holder['police_reference'] = $loss->police?->reference;
+                    $holder['notice_reference'] = $loss->notice?->reference;
                     $holder['charge_id'] = $charge->id;
                     $holder['approved_by'] = $request->reviewDecisions()->where('action', 'approve')->latest('id')->value('actor_id');
                 } elseif ($service->operation === 'renewal') {
@@ -253,7 +260,7 @@ class IssueDocuments
                     'verification_token' => $issuedToken['token'], 'verification_token_hash' => $issuedToken['hash'], 'workflow_version' => 0,
                 ]);
                 $document->save();
-                if (! $isIdentityRenewal) {
+                if (! $isPickupIdentityJourney) {
                     $center = $replacement ? \App\Services\LostCardWorkflow::CENTER : null;
                     if ($renewal) {
                         $center = $request->appointments()->whereIn('status', ['booked', 'confirmed'])->with('slot')->first()?->slot?->center;
@@ -304,6 +311,16 @@ class IssueDocuments
                     }
                 }
                 app(IssuanceLifecycle::class)->completeIfReady($request, $actor);
+                if ($isLostJourney) {
+                    app(\App\Services\Identity\IdentityJourney::class)->notify(
+                        $owner,
+                        $request,
+                        'lost-card-issued:'.$document->id,
+                        'تم إصدار البطاقة – جاهزة للاستلام',
+                        'تم إصدار بطاقتك الشخصية البديلة رقم '.$document->document_number.' وإتاحة نسختها الإلكترونية PDF في حسابك. يمكنك التوجه إلى مركز الإصدار لاستلام البطاقة مباشرة.',
+                        'document_issued'
+                    );
+                }
 
                 return $document;
             });

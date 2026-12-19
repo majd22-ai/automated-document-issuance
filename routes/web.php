@@ -329,10 +329,14 @@ Route::middleware(['auth', 'role:citizen'])
     ->group(function () {
 
         Route::get('/identity-renewal/start', [\App\Http\Controllers\IdentityRenewalController::class, 'start'])->name('identity-renewal.start');
-        Route::post('/lost-cards', [\App\Http\Controllers\LostCardController::class, 'report'])->middleware('throttle:10,1')->name('lost-cards.report');
+        Route::post('/lost-cards', [\App\Http\Controllers\LostCardController::class, 'report'])->middleware('throttle:10,1,lost-card-report:')->name('lost-cards.report');
         Route::get('/lost-cards/{case}', [\App\Http\Controllers\LostCardController::class, 'show'])->name('lost-cards.show');
+        Route::post('/lost-cards/{case}/confirm', [\App\Http\Controllers\LostCardController::class, 'confirm'])->middleware('throttle:20,1,lost-card-confirm:')->name('lost-cards.confirm');
         Route::get('/lost-cards/{case}/replacement', [\App\Http\Controllers\LostCardController::class, 'form'])->name('lost-cards.form');
-        Route::post('/lost-cards/{case}/replacement', [\App\Http\Controllers\LostCardController::class, 'submit'])->middleware('throttle:10,1')->name('lost-cards.submit');
+        Route::post('/lost-cards/{case}/replacement/send-otp', [\App\Http\Controllers\LostCardController::class, 'sendOtp'])->middleware('throttle:10,1,lost-card-otp:')->name('lost-cards.send-otp');
+        Route::post('/lost-cards/{case}/replacement/verify-otp', [\App\Http\Controllers\LostCardController::class, 'verifyOtp'])->middleware('throttle:15,1,lost-card-verify:')->name('lost-cards.verify-otp');
+        Route::post('/lost-cards/{case}/replacement/save', [\App\Http\Controllers\LostCardController::class, 'saveStep'])->middleware('throttle:30,1,lost-card-save:')->name('lost-cards.save');
+        Route::post('/lost-cards/{case}/replacement', [\App\Http\Controllers\LostCardController::class, 'submit'])->middleware('throttle:10,1,lost-card-submit:')->name('lost-cards.submit');
         Route::get('/lost-cards/{case}/verify/{agency}', [\App\Http\Controllers\LostCardController::class, 'verify'])->whereIn('agency', ['police', 'newspaper'])->middleware('throttle:30,1')->name('lost-cards.verify');
         Route::get('/identity-renewal/{form}', [\App\Http\Controllers\IdentityRenewalController::class, 'show'])->name('identity-renewal.show');
         Route::get('/identity-renewal/{form}/pickup-form.pdf', [\App\Http\Controllers\IdentityRenewalController::class, 'pickupForm'])
@@ -376,7 +380,7 @@ Route::middleware(['auth', 'role:citizen'])
         Route::get('/applications', [ApplicationTrackingController::class, 'index'])->name('applications.index');
         Route::get('/demo-postal', [\App\Http\Controllers\CitizenDemoPostalController::class, 'show'])->name('demo-postal.show');
         Route::post('/demo-postal/pay', [\App\Http\Controllers\CitizenDemoPostalController::class, 'pay'])
-            ->middleware('throttle:10,1')->name('demo-postal.pay');
+            ->middleware('throttle:10,1,demo-postal-pay:')->name('demo-postal.pay');
 
         Route::get('/applications/new', [GovernmentServiceController::class, 'entry'])->middleware(EnsureCitizenDataIsComplete::class)->name('applications.create');
         Route::match(['get', 'post'], '/services/{service}/start', [GovernmentServiceController::class, 'start'])->middleware([EnsureCitizenDataIsComplete::class, 'throttle:30,1'])->name('services.start');

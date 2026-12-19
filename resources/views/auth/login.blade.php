@@ -38,10 +38,10 @@
           class="form-control @error('identifier') is-invalid @enderror"
           value="{{ old('identifier') }}"
           autocomplete="username"
-          placeholder="الرقم الوطني أو اسم المستخدم"
+          placeholder="الرقم الوطني أو اسم المستخدم أو البريد أو الجوال"
           required
         >
-        <small style="display:block;margin-top:4px;color:var(--text-muted);font-size:12px;">يمكنك الدخول بالرقم الوطني أو اسم المستخدم.</small>
+        <small style="display:block;margin-top:4px;color:var(--text-muted);font-size:12px;">يمكنك الدخول بالرقم الوطني أو اسم المستخدم أو البريد الإلكتروني أو رقم الجوال.</small>
       </div>
 
       <div class="form-group">

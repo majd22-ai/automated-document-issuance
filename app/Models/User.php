@@ -73,7 +73,8 @@ class User extends Authenticatable
     {
         $missing = [];
         foreach (['name' => 'الاسم الكامل', 'username' => 'الرقم الوطني', 'email' => 'البريد الإلكتروني'] as $field => $label) {
-            if (trim((string) $this->{$field}) === '') {
+            $value = $field === 'username' ? $this->nationalIdentity() : $this->{$field};
+            if (trim((string) $value) === '') {
                 $missing[] = $label;
             }
         }

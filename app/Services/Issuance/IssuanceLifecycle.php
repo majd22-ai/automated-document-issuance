@@ -19,8 +19,9 @@ class IssuanceLifecycle
         if ($rules['electronic_copy'] !== 'none' && $document->copies()->latest('id')->first()?->contents() === null) {
             throw ValidationException::withMessages(['copy' => 'النسخة الإلكترونية المطلوبة مفقودة أو غير سليمة. أعد إنشاءها قبل المتابعة.']);
         }
-        $isIdentityRenewal = $request->service_code === 'identity-renewal' && $request->identityCardForm?->isRenewal();
-        if ($next === ServiceRequestStatus::Completed && ! $isIdentityRenewal && ($document->delivery?->status !== 'delivered' || ! $document->delivery->delivered_by || ! $document->delivery->delivered_at || ! filled($document->delivery->proof_reference))) {
+        $isPickupIdentity = ($request->service_code === 'identity-renewal' && $request->identityCardForm?->isRenewal())
+            || ($request->service_code === 'identity-lost' && $request->identityCardForm?->isLostReplacement());
+        if ($next === ServiceRequestStatus::Completed && ! $isPickupIdentity && ($document->delivery?->status !== 'delivered' || ! $document->delivery->delivered_by || ! $document->delivery->delivered_at || ! filled($document->delivery->proof_reference))) {
             throw ValidationException::withMessages(['delivery' => 'التسليم الموثق مطلوب قبل إكمال هذا الطلب.']);
         }
     }
@@ -29,8 +30,9 @@ class IssuanceLifecycle
     {
         $request = $request->fresh();
         $document = $request->issuedDocument;
-        $isIdentityRenewal = $request->service_code === 'identity-renewal' && $request->identityCardForm?->isRenewal();
-        $electronicReady = $isIdentityRenewal && $document?->status === 'active' && $document->copies()->latest('id')->first()?->contents() !== null;
+        $isPickupIdentity = ($request->service_code === 'identity-renewal' && $request->identityCardForm?->isRenewal())
+            || ($request->service_code === 'identity-lost' && $request->identityCardForm?->isLostReplacement());
+        $electronicReady = $isPickupIdentity && $document?->status === 'active' && $document->copies()->latest('id')->first()?->contents() !== null;
         if ($request->status === 'processing' && ($document?->delivery?->status === 'delivered' || $electronicReady)) {
             $request->transitionTo(ServiceRequestStatus::Completed, $actor);
             app(DocumentAudit::class)->record($document, $actor, 'completed', from: 'processing', to: 'completed');

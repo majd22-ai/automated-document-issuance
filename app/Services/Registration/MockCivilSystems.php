@@ -18,7 +18,7 @@ class MockCivilSystems
         $normalize = fn ($v) => preg_replace('/\s+/u', ' ', trim((string) $v));
         if ($data['identity_path'] === 'has_identity') {
             $person = DB::table('mock_civil_persons')->where('national_id', $data['national_id'])->first();
-            if (! $person || $normalize($person->name) !== $normalize($data['name']) || ! DB::table('mock_identity_cards')->where('person_id', $person->id)->where('number', $data['national_id'])->where('status', 'active')->exists()) {
+            if (! $person || $normalize($person->name) !== $normalize($data['name']) || ! DB::table('mock_identity_cards')->where('person_id', $person->id)->where('number', $data['national_id'])->whereIn('status', ['active', 'expired', 'lost'])->exists()) {
                 throw ValidationException::withMessages(['national_id' => 'تعذر مطابقة الاسم والرقم الوطني مع السجل والبطاقة في أنظمة المحاكاة.']);
             }
 

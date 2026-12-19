@@ -6,7 +6,7 @@
   $delivery = $document->delivery;
   $renewal = $document->application && \App\Services\DocumentRenewal::applies($document->application);
   $replacement = $document->holder_snapshot["replacement"] ?? false;
-  $isIdentityRenewal = $document->application?->service_code === 'identity-renewal';
+  $isIdentityRenewal = in_array($document->application?->service_code, ['identity-renewal', 'identity-lost'], true);
   $identityDelivery = $document->application && \App\Services\Identity\IdentityJourney::applies($document->application);
   $identityDeliveryNext = match($delivery?->status) {
     'ready' => ['preparing'],

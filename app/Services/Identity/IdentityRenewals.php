@@ -24,9 +24,11 @@ class IdentityRenewals
         $visitDetails = $visit
             ? ' الموعد المحدد من الموظف: '.$visit->starts_at->setTimezone(config('operations.timezone'))->format('Y-m-d H:i').' في '.$visit->center.'.'
             : '';
+        $isLost = $request->service_code === 'identity-lost';
+        $serviceLabel = $isLost ? 'استخراج بطاقة شخصية بدل فاقد' : 'تجديد البطاقة الشخصية';
         app(IdentityJourney::class)->notify($request->citizen, $request, 'identity-renewal-paid:'.$request->id,
             'تم قبول طلبك بنجاح',
-            'تم سداد رسوم طلب تجديد البطاقة الشخصية رقم '.$request->reference.' بنجاح.'.$visitDetails.' افتح التفاصيل للاطلاع على بيانات الطلب والموعد وخطوات استلام الوثيقة والنموذج الإلكتروني.',
+            'تم سداد رسوم طلب '.$serviceLabel.' رقم '.$request->reference.' بنجاح.'.$visitDetails.' افتح التفاصيل للاطلاع على بيانات الطلب والموعد وخطوات استلام الوثيقة والنموذج الإلكتروني.',
             'renewal_paid');
     }
 

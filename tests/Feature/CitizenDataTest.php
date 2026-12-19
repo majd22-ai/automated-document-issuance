@@ -80,6 +80,21 @@ class CitizenDataTest extends TestCase
         $this->get('/profile')->assertOk();
     }
 
+    public function test_active_citizen_with_national_id_and_null_username_can_enter_services(): void
+    {
+        $user = $this->user();
+        $user->forceFill([
+            'registration_status' => 'active',
+            'national_id' => '10100000099',
+            'username' => null,
+            'account_activated_at' => now(),
+            'identity_verified_at' => now(),
+        ])->save();
+
+        $this->assertSame([], $user->missingCitizenFields());
+        $this->actingAs($user)->get('/citizen/applications/new')->assertOk();
+    }
+
     public function test_required_fields_and_optional_phone_follow_existing_account_contract(): void
     {
         $user = $this->user();

@@ -57,7 +57,9 @@ class MockActivationController extends Controller
             throw ValidationException::withMessages(['name' => 'السجل مرتبط بحساب قائم؛ لم يتم نقل ملكيته.']);
         }
 
-        return back()->with('status', 'أعيد إرسال البيانات للمراجعة دون تغيير بيانات السجل المدني الأصلي.');
+        $response = back()->with('status', 'أعيد إرسال البيانات للمراجعة دون تغيير بيانات السجل المدني الأصلي.');
+
+        return $r->input('return_to') === 'notifications' ? $response->with('open_activation_modal', true) : $response;
     }
 
     public function capture(Request $r, MockIdentityVerification $flow)
@@ -81,7 +83,10 @@ class MockActivationController extends Controller
             default => 'تم استلام الصورة، ويلزم إعادة التقاطها لاستكمال التفعيل. راجع تعليمات التصوير ثم حاول مجددًا.',
         };
 
-        return redirect()->route('citizen.account.status')->with('status', $message.' أُضيف إشعار بحالة الحساب إلى إشعاراتك داخل المنصة.');
+        $targetRoute = $r->input('return_to') === 'notifications' ? 'citizen.notifications.index' : 'citizen.account.status';
+        $response = redirect()->route($targetRoute)->with('status', $message.' أُضيف إشعار بحالة الحساب إلى إشعاراتك داخل المنصة.');
+
+        return $targetRoute === 'citizen.notifications.index' ? $response->with('open_activation_modal', true) : $response;
     }
 
     public function checkRegistry(Request $request, User $citizen, MockCivilSystems $registry)

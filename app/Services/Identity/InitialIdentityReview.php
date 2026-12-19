@@ -37,7 +37,10 @@ class InitialIdentityReview
         if (! $validPhoto) {
             $tasks['photo']['issues'][] = 'يلزم ملف صورة سليم مرتبط بهذا الطلب، بدقة ٦٠٠ × ٦٠٠ على الأقل ونوع PNG أو JPEG.';
         }
-        if ($form->isRenewal()) {
+        if ($form->isLostReplacement()) {
+            $tasks['photo']['label'] = 'مراجعة الصورة الشخصية وبلاغ الفقدان';
+            $tasks['photo']['message'] = 'راجع جودة الصورة الشخصية الحديثة ومطابقتها للشروط، وتأكد من بيانات المواطن وبلاغ الفقدان المرتبط.';
+        } elseif ($form->isRenewal()) {
             $renewals = app(IdentityRenewals::class);
             $previous = $renewals->previous($form);
             $copy = $renewals->cardCopy($form);

@@ -10,7 +10,7 @@ class ApplicationTimeline
     public const LABELS = [
         'identity_notice' => 'إشعار للمواطن', 'identity_issue_failed' => 'تعذر إصدار الوثيقة — بانتظار المعالجة',
         'postal_paid' => 'تأكيد سداد البريد', 'identity_appointment' => 'تحديد موعد حضور الهوية',
-        'identity_pickup' => 'تحديد موعد استلام البطاقة المجددة',
+        'identity_pickup' => 'تحديد موعد استلام البطاقة',
         'identity_arrival' => 'حضور المواطن', 'identity_evidence' => 'تسجيل دليل زيارة الهوية',
         'identity_fingerprint' => 'محاولة البصمة التجريبية', 'identity_administration' => 'قرار المراجعة الإدارية',
         'official_identity_confirmed' => 'تأكيد الموظف للإصدار الرسمي وترقية الحساب',
@@ -37,7 +37,7 @@ class ApplicationTimeline
             $formId = $application->identityCardForm->id;
             $submission->unionAll(DB::table('postal_collections')->whereIn('request_charge_id', $application->charge()->select('id'))->selectRaw("id, 'postal_paid' as action, collected_at as occurred_at, NULL as public_reason, NULL as to_status, 4 as source_order"));
             if ($staffView || app(\App\Services\Identity\IdentityJourney::class)->paid($application)) {
-                $appointmentAction = $application->service_code === 'identity-renewal' ? 'identity_pickup' : 'identity_appointment';
+                $appointmentAction = in_array($application->service_code, ['identity-renewal', 'identity-lost'], true) ? 'identity_pickup' : 'identity_appointment';
                 $submission->unionAll(DB::table('citizen_appointments')->where('citizen_service_request_id', $application->id)
                     ->selectRaw("id, ? as action, created_at as occurred_at, NULL as public_reason, status as to_status, 5 as source_order", [$appointmentAction]));
             }
@@ -57,7 +57,7 @@ class ApplicationTimeline
         $status = (string) ($application->status ?? 'submitted');
         $charge = $application->relationLoaded('charge') ? $application->charge : $application->charge()->first();
         $feeDue = $charge && $charge->status === 'due';
-        $renewalPaymentStatus = $feeDue && $application->service_code === 'identity-renewal'
+        $renewalPaymentStatus = $feeDue && in_array($application->service_code, ['identity-renewal', 'identity-lost'], true)
             ? $charge->mockWalletPayments()->latest('id')->value('status')
             : null;
 
@@ -80,7 +80,7 @@ class ApplicationTimeline
         [$label, $tone] = match (true) {
             $status === 'rejected' => ['مرفوض', 'danger'],
             $status === 'cancelled' => ['ملغى', 'muted'],
-            $status === 'completed' => [$delivery?->status === 'delivered' ? 'مكتمل — تم التسليم' : ($application->service_code === 'identity-renewal' ? 'مكتمل — البطاقة الإلكترونية متاحة' : 'جاهز ومكتمل'), 'success'],
+            $status === 'completed' => [$delivery?->status === 'delivered' ? 'مكتمل — تم التسليم' : (in_array($application->service_code, ['identity-renewal', 'identity-lost'], true) ? 'مكتمل — البطاقة الإلكترونية متاحة' : 'جاهز ومكتمل'), 'success'],
             $status === 'requires_correction' && $needsAttachment => ['مطلوب إعادة رفع صورة / مرفق', 'warning'],
             $status === 'requires_correction' => ['مطلوب استكمال بيانات أو مرفقات', 'warning'],
             $renewalPaymentStatus === \App\Services\Payment\MockPaymentGateway::STATUS_PENDING => ['الدفع قيد المعالجة', 'info'],
@@ -93,7 +93,7 @@ class ApplicationTimeline
             $needsAttachment => ['مطلوب إعادة رفع صورة / مرفق', 'warning'],
             $status === 'processing' => [$delivery?->status === 'ready' ? 'جاهز للاستلام' : 'قيد التنفيذ والتجهيز', 'info'],
             $status === 'approved' => ['معتمد — بانتظار التنفيذ والإصدار', 'info'],
-            $status === 'accepted' && $application->service_code === 'identity-renewal' && $charge?->status === 'paid'
+            $status === 'accepted' && in_array($application->service_code, ['identity-renewal', 'identity-lost'], true) && $charge?->status === 'paid'
                 => ['تم السداد — بانتظار تجهيز البطاقة', 'info'],
             $status === 'accepted' => ['مقبول مبدئياً', 'info'],
             $status === 'under_review' => ['قيد المراجعة والمعاملة', 'info'],

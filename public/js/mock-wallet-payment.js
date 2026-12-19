@@ -576,7 +576,7 @@
                     <div class="wallet-form-group">
                         <label>مبلغ كود الشراء في المحفظة (${escapeHtml(paymentData.currency)})</label>
                         <div style="position:relative;">
-                            <input type="number" id="sim-amount" class="form-control" value="${escapeHtml(paymentData.amount)}" step="100" min="1" required>
+                            <input type="number" id="sim-amount" class="form-control" value="${escapeHtml(paymentData.amount)}" step="0.01" min="0.01" required>
                             <span style="position:absolute;left:10px;top:50%;transform:translateY(-50%);color:#64748b;font-size:0.85rem;pointer-events:none;">${escapeHtml(paymentData.currency)}</span>
                         </div>
                         <small style="color:#64748b;display:block;margin-top:0.25rem;">

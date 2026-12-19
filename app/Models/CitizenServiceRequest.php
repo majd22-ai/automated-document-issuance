@@ -77,8 +77,9 @@ class CitizenServiceRequest extends Model
             if (in_array($next, [ServiceRequestStatus::Accepted, ServiceRequestStatus::Approved], true)) {
                 app(ReviewDeficiencies::class)->assertResolved($locked);
             }
-            if ($next === ServiceRequestStatus::Accepted && $locked->identityCardForm?->isRenewal()
-                && app(\App\Services\Identity\IdentityRenewals::class)->requiresCardBack($locked->identityCardForm)) {
+            if ($next === ServiceRequestStatus::Accepted && ($locked->identityCardForm?->isRenewal()
+                && app(\App\Services\Identity\IdentityRenewals::class)->requiresCardBack($locked->identityCardForm)
+                || $locked->identityCardForm?->isLostReplacement())) {
                 validator($context, ['renewal_review_confirmed' => ['required', 'accepted']], [
                     'renewal_review_confirmed' => 'أكد مراجعة الصور ومطابقتها وتحديد موعد الاستلام.',
                 ])->validate();
@@ -161,28 +162,32 @@ class CitizenServiceRequest extends Model
                 }
                 if ($next === ServiceRequestStatus::Approved && \App\Services\LostCardWorkflow::applies($locked)) {
                     $old = app(\App\Services\LostCardWorkflow::class)->previousCard($locked, $citizen, true);
-                    app(\App\Services\Oversight\AuditTrail::class)->record('lost_card.invalidated', 'citizen_document', $old->id, $actor, changes: ['status' => 'lost']);
+                    if ($old) {
+                        app(\App\Services\Oversight\AuditTrail::class)->record('lost_card.invalidated', 'citizen_document', $old->id, $actor, changes: ['status' => 'lost']);
+                    }
                     app(\App\Services\Operations\RequestCharges::class)->ensure($locked);
                 }
                 if ($next === ServiceRequestStatus::Accepted && \App\Services\Identity\IdentityJourney::applies($locked)) {
                     $charge = app(\App\Services\Operations\RequestCharges::class)->ensure($locked);
                     if (! $charge) { throw ValidationException::withMessages(['charge' => 'الرسم المعتمد غير معروف؛ لا يمكن إنشاء الفاتورة.']); }
-                    if ($locked->service_code === 'identity-renewal' || (! empty($context['appointment_slot_id']) || ! empty($context['visit_starts_at']))) {
+                    if (in_array($locked->service_code, ['identity-renewal', 'identity-lost'], true) || (! empty($context['appointment_slot_id']) || ! empty($context['visit_starts_at']))) {
                         app(\App\Services\Operations\AppointmentBookings::class)->reserveForAcceptance($actor, $citizen, $service, $locked, $context);
                     }
                     $form = $locked->identityCardForm;
                     $securityPending = $form->attestation?->security_required && $form->attestation->security_status === 'pending';
-                    $form->forceFill(['status' => $form->isRenewal() ? 'pending_administrative_review' : ($securityPending ? 'pending_security_review' : 'pending_fingerprint_attendance'),
+                    $pickupPath = $form->isRenewal() || $form->isLostReplacement();
+                    $form->forceFill(['status' => $pickupPath ? 'pending_administrative_review' : ($securityPending ? 'pending_security_review' : 'pending_fingerprint_attendance'),
                         'version' => $form->version + 1])->save();
                     $firstIssue = $locked->service_code === 'identity-first-issue';
                     $postalInvoice = $firstIssue && $charge->status === 'due';
+                    $docActionLabel = $locked->service_code === 'identity-lost' ? 'طلب إصدار بدل فاقد لوثيقتك' : 'طلب تجديد وثيقتك';
                     app(\App\Services\Identity\IdentityJourney::class)->notify($citizen, $locked, 'invoice:'.$charge->id,
                         $firstIssue ? ($postalInvoice ? 'تم قبول طلب إصدار البطاقة الشخصية' : 'تم قبول طلبك وتأكيد السداد') : 'تم قبول طلبك مبدئيًا',
                         match (true) {
                             $postalInvoice => 'يرجى دفع رسوم الخدمة عبر الرقم '.$charge->invoice_number.' من أقرب مكتب بريد. للدفع داخل المنصة، افتح مكتب البريد التجريبي من المحاكاة والأنظمة المتكاملة.',
                             $firstIssue => 'تم قبول طلبك، ويمكنك فتح التفاصيل لعرض موعد الحضور وتعليمات الزيارة.',
-                            $charge->status === 'due' => 'تم قبول طلب تجديد وثيقتك بعد مراجعة البيانات والصور. يرجى سداد الرسوم المطلوبة لاستكمال الخدمة.',
-                            default => 'تم قبول طلب تجديد وثيقتك بعد مراجعة البيانات والصور. تابع تفاصيل الطلب من الإشعارات.',
+                            $charge->status === 'due' => 'تم قبول '.$docActionLabel.' بعد مراجعة البيانات والصورة. يرجى سداد الرسوم المطلوبة لاستكمال الخدمة.',
+                            default => 'تم قبول '.$docActionLabel.' بعد مراجعة البيانات والصورة. تابع تفاصيل الطلب من الإشعارات.',
                         },
                         $postalInvoice ? 'identity_first_issue_invoice' : ($firstIssue ? 'identity_first_issue_paid' : ($charge->status === 'due' ? 'renewal_invoice' : 'request_activity')));
                 }
@@ -192,7 +197,7 @@ class CitizenServiceRequest extends Model
                 $reviewDetails = [];
                 if ($next === ServiceRequestStatus::Accepted && \App\Services\Identity\IdentityJourney::applies($locked)) {
                     $reviewDetails['initial_identity_review_version'] = 1;
-                    if ($locked->identityCardForm->isRenewal() && ! empty($context['renewal_review_confirmed'])) {
+                    if (($locked->identityCardForm->isRenewal() || $locked->identityCardForm->isLostReplacement()) && ! empty($context['renewal_review_confirmed'])) {
                         $reviewDetails['renewal_review_confirmed'] = true;
                     }
                 }
@@ -345,11 +350,20 @@ class CitizenServiceRequest extends Model
                 if ($service->code === \App\Services\LostCardWorkflow::SERVICE && \App\Services\LostCardWorkflow::enabled() && filled(data_get($request->request_data, 'loss_reference'))) {
                     $snapshot = $request->service_snapshot;
                     $fields = array_column($snapshot['application_fields'] ?? [], null, 'key');
-                    foreach (\App\Services\LostCardWorkflow::EDITABLE_FIELDS as $key => $label) {
-                        $fields[$key] ??= [
-                            'key' => $key, 'label' => $label, 'required' => true, 'max_length' => 150,
-                            'type' => $key === 'previous_issued_on' ? 'date' : 'text',
-                        ];
+                    if (filled(data_get($request->request_data, 'applicant_name'))) {
+                        foreach (\App\Services\LostCardWorkflow::JOURNEY_DISPLAY_FIELDS as $key => $label) {
+                            $fields[$key] ??= [
+                                'key' => $key, 'label' => $label, 'required' => false, 'max_length' => 1000,
+                                'type' => $key === 'lost_on' ? 'date' : 'text',
+                            ];
+                        }
+                    } else {
+                        foreach (\App\Services\LostCardWorkflow::EDITABLE_FIELDS as $key => $label) {
+                            $fields[$key] ??= [
+                                'key' => $key, 'label' => $label, 'required' => true, 'max_length' => 150,
+                                'type' => $key === 'previous_issued_on' ? 'date' : 'text',
+                            ];
+                        }
                     }
                     $snapshot['application_fields'] = array_values($fields);
                     $request->service_snapshot = $snapshot;

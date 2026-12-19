@@ -28,7 +28,7 @@
 @php($initialIdentity = \App\Services\Identity\IdentityJourney::applies($application) && in_array($application->status, ['submitted', 'under_review', 'requires_correction'], true))
 @php($initialTasks = $initialIdentity ? app(\App\Services\Identity\InitialIdentityReview::class)->tasks($application->identityCardForm) : [])
 @if($initialIdentity)
-@if($application->status === 'under_review' && $application->identityCardForm->isRenewal()
+@if($application->status === 'under_review' && ($application->identityCardForm->isRenewal() || $application->identityCardForm->isLostReplacement())
     && auth()->user()->can('transition', [$application, \App\Enums\ServiceRequestStatus::Accepted]))
     @php($nextTask = collect($initialTasks)->reject(fn ($task) => $task['approved'])->keys()->first())
     <p><a class="btn btn-outline" href="#{{ $nextTask ? 'identity-task-'.$nextTask : 'renewal-pickup-booking' }}">{{ $nextTask ? 'متابعة: '.$initialTasks[$nextTask]['label'] : 'الانتقال إلى حجز موعد الاستلام' }}</a></p>
@@ -59,7 +59,7 @@
 @continue($initialIdentity && $action === 'start')
 @if($application->status===$definition[0] && auth()->user()->can('transition',[$application,$definition[1]]) && !($action==='approve' && $application->service_code === 'identity-first-issue' && \App\Services\Identity\IdentityJourney::applies($application)))
 @php($decisionTitle = $action==='accept' && \App\Services\Identity\IdentityJourney::applies($application) ? 'قبول مبدئي وإنشاء الفاتورة' : $definition[2])
-@php($renewalIntake = $action === 'accept' && $initialIdentity && $application->identityCardForm?->isRenewal())
+@php($renewalIntake = $action === 'accept' && $initialIdentity && ($application->identityCardForm?->isRenewal() || $application->identityCardForm?->isLostReplacement()))
 @php($renewalPhotosReviewed = !$renewalIntake || collect($initialTasks)->every('approved'))
 @if(!$renewalPhotosReviewed)
 <p>أكمل مراجعة صور البطاقة ومطابقة الصورة الشخصية لتحديد موعد الاستلام.</p>
@@ -73,8 +73,8 @@
     <input type="hidden" name="_error_bag" value="employeeReviewReturn">
 @endif
 <input type="hidden" name="decision_token" value="{{ \Illuminate\Support\Str::uuid() }}"><input type="hidden" name="expected_version" value="{{ $application->review_version }}"><input type="hidden" name="expected_rules_version" value="{{ $application->service->rules_version }}"><input type="hidden" name="expected_fingerprint" value="{{ $fingerprint }}">
-@if(($action === 'accept' && $initialIdentity && in_array($application->service_code, ['identity-first-issue', 'identity-renewal'], true)) || ($action === 'approve' && \App\Services\DocumentRenewal::applies($application)))
-    @php($appointmentLabel = $application->service_code === 'identity-renewal' ? 'الاستلام' : 'الحضور')
+@if(($action === 'accept' && $initialIdentity && in_array($application->service_code, ['identity-first-issue', 'identity-renewal', 'identity-lost'], true)) || ($action === 'approve' && \App\Services\DocumentRenewal::applies($application)))
+    @php($appointmentLabel = in_array($application->service_code, ['identity-renewal', 'identity-lost'], true) ? 'الاستلام' : 'الحضور')
     @php($existingVisit = app(\App\Services\Operations\AppointmentBookings::class)->existingForAcceptance($application)?->slot)
     @if($existingVisit)
         <p>موعد {{ $appointmentLabel }} المسجل <bdi>{{ $existingVisit->starts_at->setTimezone(config('operations.timezone'))->format('Y-m-d H:i') }}</bdi> · {{ $existingVisit->center }}</p>
@@ -154,7 +154,7 @@
 <form class="card ops-card" style="padding:1.5rem;margin-block:1rem" method="POST" action="{{ route('employee.applications.deficiencies.resolve',[$application->id,$deficiency->id]) }}">@csrf<input type="hidden" name="expected_version" value="{{ $application->review_version }}"><input type="hidden" name="expected_rules_version" value="{{ $application->service->rules_version }}"><input type="hidden" name="expected_fingerprint" value="{{ $fingerprint }}"><h3>التحقق من استكمال: {{ $deficiency->description }}</h3><p>رد المواطن: {{ $deficiency->citizen_response }}</p><label for="resolve-{{ $deficiency->id }}" style="display:block;margin-block:1rem .4rem">ملاحظة التحقق الداخلية</label><input class="form-control" name="resolution_note" id="resolve-{{ $deficiency->id }}" minlength="3" maxlength="500" required><div style="margin-block-start:1rem"><button class="btn btn-outline">توثيق استكمال النقص</button></div></form>
 @endforeach @endcan
 
-@if(in_array($application->service_code, ['identity-first-issue', 'identity-renewal'], true)
+@if(in_array($application->service_code, ['identity-first-issue', 'identity-renewal', 'identity-lost'], true)
         && $application->identityCardForm
         && in_array($application->status, ['accepted', 'approved'], true)
         && $application->appointments()->whereIn('status', ['booked', 'confirmed', 'completed'])->exists())
@@ -165,7 +165,7 @@
                 <svg width="22" height="22" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V8a2 2 0 00-2-2h-5m-4 0V5a2 2 0 114 0v1m-4 0a2 2 0 104 0m-5 8a2 2 0 100-4 2 2 0 000 4zm0 0c1.306 0 2.417.835 2.83 2M9 14a3.001 3.001 0 00-2.83 2M15 11h3m-3 4h2"/></svg>
                 مراجعة ومعاينة وثيقة البطاقة الشخصية
             </h3>
-            <p style="margin:0;color:var(--text-muted, #555);font-size:0.92rem;line-height:1.6;">حُجز موعد {{ $application->service_code === 'identity-renewal' ? 'الاستلام' : 'الحضور' }} للمواطن. يمكنك الآن الانتقال إلى صفحة مراجعة ومعاينة وجهي الوثيقة (PVC) والتحقق من صحة واكتمال البيانات قبل الطباعة النهائية.</p>
+            <p style="margin:0;color:var(--text-muted, #555);font-size:0.92rem;line-height:1.6;">حُجز موعد {{ in_array($application->service_code, ['identity-renewal', 'identity-lost'], true) ? 'الاستلام' : 'الحضور' }} للمواطن. يمكنك الآن الانتقال إلى صفحة مراجعة ومعاينة وجهي الوثيقة (PVC) والتحقق من صحة واكتمال البيانات قبل الطباعة النهائية.</p>
         </div>
         <div>
             <a href="{{ route('employee.applications.document-preview', ['application' => $application->id, 'citizen_id' => $application->user_id]) }}" class="btn btn-primary" style="display:inline-flex;align-items:center;gap:0.5rem;font-size:1rem;font-weight:700;padding:0.75rem 1.5rem;box-shadow:0 2px 6px rgba(0,0,0,0.12);">

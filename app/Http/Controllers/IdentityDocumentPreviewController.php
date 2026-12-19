@@ -187,7 +187,7 @@ class IdentityDocumentPreviewController extends Controller
 
         // Must be an identity service with an identity card form
         abort_unless(
-            in_array($app->service_code, ['identity-first-issue', 'identity-renewal'], true) && $app->identityCardForm,
+            in_array($app->service_code, ['identity-first-issue', 'identity-renewal', 'identity-lost'], true) && $app->identityCardForm,
             404,
             'استمارة الهوية غير متوفرة لهذا الطلب.'
         );

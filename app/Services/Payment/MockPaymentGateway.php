@@ -283,7 +283,7 @@ class MockPaymentGateway
 
         // تنفيذ الدفع الناجح ذرياً (Atomic Transaction)
         return DB::transaction(function () use ($payment, $charge, $request, $phone, $idempotencyKey) {
-            if ($request->service_code === 'identity-renewal' && \App\Services\Identity\IdentityJourney::applies($request)) {
+            if (in_array($request->service_code, ['identity-renewal', 'identity-lost'], true) && \App\Services\Identity\IdentityJourney::applies($request)) {
                 $request = CitizenServiceRequest::whereKey($request->id)->lockForUpdate()->firstOrFail();
                 $charge = RequestCharge::whereKey($charge->id)->lockForUpdate()->firstOrFail();
                 $this->assertWalletAvailable($request);
@@ -291,7 +291,7 @@ class MockPaymentGateway
                     throw ValidationException::withMessages(['charge' => 'الفاتورة مسددة أو بيانات عملية الدفع لا تطابقها.']);
                 }
             }
-            $replacement = \App\Services\LostCardWorkflow::applies($request);
+            $replacement = \App\Services\LostCardWorkflow::applies($request) && ! \App\Services\Identity\IdentityJourney::applies($request);
             if ($replacement) {
                 $request = CitizenServiceRequest::whereKey($request->id)->lockForUpdate()->firstOrFail();
                 $charge = RequestCharge::whereKey($charge->id)->lockForUpdate()->firstOrFail();
@@ -331,17 +331,17 @@ class MockPaymentGateway
 
                 return ['status' => self::STATUS_SUCCESS, 'message' => 'تم سداد رسوم الجواز وتأكيد الموعد.', 'payment' => $payment];
             }
-            if ($replacement) {
+            if ($replacement && ! \App\Services\Identity\IdentityJourney::applies($request)) {
                 app(\App\Services\Identity\IdentityJourney::class)->notify($request->citizen, $request, 'wallet:'.$payment->id,
                     'تم سداد رسوم بدل الفاقد', 'تم السداد بنجاح. سيصلك إشعار عند تجهيز البطاقة للاستلام.');
 
                 return ['status' => self::STATUS_SUCCESS, 'message' => 'تم سداد رسوم بدل الفاقد.', 'payment' => $payment];
             }
 
-            if ($request->service_code === 'identity-renewal' && \App\Services\Identity\IdentityJourney::applies($request)) {
+            if (in_array($request->service_code, ['identity-renewal', 'identity-lost'], true) && \App\Services\Identity\IdentityJourney::applies($request)) {
                 app(\App\Services\Identity\IdentityRenewals::class)->notifyPaid($request);
 
-                return ['status' => self::STATUS_SUCCESS, 'message' => 'تم تأكيد سداد رسوم التجديد.', 'payment' => $payment];
+                return ['status' => self::STATUS_SUCCESS, 'message' => $replacement ? 'تم تأكيد سداد رسوم بدل الفاقد.' : 'تم تأكيد سداد رسوم التجديد.', 'payment' => $payment];
             }
 
             $appointment = $request->appointments()->whereIn('status', ['booked', 'confirmed'])->with('slot')->latest('id')->first();
@@ -406,11 +406,11 @@ class MockPaymentGateway
 
     private function assertWalletAvailable(CitizenServiceRequest $request): void
     {
-        if ($request->service_code === 'identity-renewal' && \App\Services\Identity\IdentityJourney::applies($request)
+        if (in_array($request->service_code, ['identity-renewal', 'identity-lost'], true) && \App\Services\Identity\IdentityJourney::applies($request)
             && (! in_array($request->status, ['accepted', 'approved'], true)
                 || ! app(\App\Services\Operations\AppointmentBookings::class)->existingForAcceptance($request)
                 || ! $request->charge()->whereNotNull('invoice_number')->exists())) {
-            throw ValidationException::withMessages(['charge' => 'تتاح رسوم التجديد بعد مراجعة الطلب وحجز الموعد وإصدار الفاتورة.']);
+            throw ValidationException::withMessages(['charge' => 'تتاح رسوم الخدمة بعد مراجعة الطلب وحجز الموعد وإصدار الفاتورة.']);
         }
         if (\App\Services\DocumentRenewal::applies($request)) {
             throw ValidationException::withMessages(['charge' => 'تسدد فاتورة التجديد في مكتب البريد التجريبي.']);

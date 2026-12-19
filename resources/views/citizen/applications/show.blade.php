@@ -11,7 +11,7 @@
   @if(\App\Services\DocumentRenewal::applies($application) && $application->issuedDocument)
     <a class="btn btn-outline" href="{{ route('citizen.documents.show', $application->issuedDocument) }}">عرض الوثيقة المجددة</a>
   @endif
-  @if($application->service_code === 'identity-renewal' && $application->issuedDocument && $application->issuedDocument->issued_by && $application->issuedDocument->status === 'active')
+  @if(in_array($application->service_code, ['identity-renewal', 'identity-lost'], true) && $application->issuedDocument && $application->issuedDocument->issued_by && $application->issuedDocument->status === 'active')
     <a class="btn btn-primary" href="{{ route('citizen.documents.electronic-card', $application->issuedDocument) }}">عرض البطاقة الإلكترونية</a>
     <a class="btn btn-outline" href="{{ route('citizen.documents.show', $application->issuedDocument) }}">تفاصيل الوثيقة</a>
   @endif

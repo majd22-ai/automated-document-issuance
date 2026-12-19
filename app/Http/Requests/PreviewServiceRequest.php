@@ -50,15 +50,16 @@ class PreviewServiceRequest extends FormRequest
         }
         if ($service->code === 'identity-lost' && \App\Services\LostCardWorkflow::enabled()) {
             $existing = array_column($fields, 'key');
-            foreach (['given_name', 'father_name', 'grandfather_name', 'family_name', 'issuing_governorate',
+            foreach (['applicant_name', 'phone', 'birth_date', 'birth_place', 'loss_circumstances',
+                'given_name', 'father_name', 'grandfather_name', 'family_name', 'issuing_governorate',
                 'issuing_center', 'signature', 'national_id', 'lost_card_number', 'loss_reference',
-                'police_reference', 'notice_reference', 'notice_issue', 'notice_page', 'notice_published_on', 'previous_issued_on'] as $key) {
+                'police_reference', 'notice_reference', 'notice_issue', 'notice_page', 'notice_published_on', 'previous_issued_on', 'lost_on', 'loss_place'] as $key) {
                 if (! in_array($key, $existing, true)) {
                     $fields[] = ['key' => $key, 'type' => match ($key) {
                         'notice_page' => 'integer',
-                        'notice_published_on', 'previous_issued_on' => 'date',
+                        'notice_published_on', 'previous_issued_on', 'lost_on' => 'date',
                         default => 'text',
-                    }, 'required' => false, 'max_length' => 200];
+                    }, 'required' => false, 'max_length' => $key === 'loss_circumstances' ? 1000 : 255];
                 }
             }
         }

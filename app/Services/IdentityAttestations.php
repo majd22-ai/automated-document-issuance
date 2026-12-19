@@ -241,7 +241,7 @@ class IdentityAttestations
 
     public function requirements(CitizenServiceRequest $application, ?ServiceRequestStatus $target): array
     {
-        if ($application->identityCardForm?->isRenewal()) {
+        if ($application->identityCardForm?->isRenewal() || $application->identityCardForm?->isLostReplacement()) {
             return [];
         }
         $form = $application->identityCardForm;

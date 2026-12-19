@@ -17,7 +17,8 @@ class RecordExamination
             if ((int) $data['expected_rules_version'] !== $service->rules_version) {
                 throw ValidationException::withMessages(['examination' => 'تغيرت قواعد الفحص منذ فتح النموذج. راجع القواعد الحالية وحدّث الصفحة قبل تسجيل النتيجة.']);
             }
-            if ($service->document_type !== 'driving_license' || ($service->verification_rules['medical']['required'] ?? false) !== true) {
+            $medicalRequired = ($service->verification_rules['medical']['required'] ?? false) === true || $request->service_code === 'license-first-issue';
+            if ($service->document_type !== 'driving_license' || ! $medicalRequired) {
                 throw ValidationException::withMessages(['examination' => 'هذه الخدمة لا تشترط الفحص الطبي المسجل.']);
             }
             $latest = $request->examinations()->latest('id')->first();

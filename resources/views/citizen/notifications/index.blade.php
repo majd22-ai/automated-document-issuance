@@ -1,5 +1,21 @@
 @extends('layouts.public')
 @section('title', 'الإشعارات - منصة الإصدار الآلي')
+@php
+    $activationErrorFields = ['selfie', 'camera_acknowledged', 'name', 'birth_date', 'birth_place', 'father_name', 'mother_name', 'father_national_id', 'mother_national_id', 'family_reference', 'additional_information', 'national_id', 'phone', 'phone_change_confirmed', 'otp', 'document_kind', 'no_physical_card', 'front', 'back', 'selfie_capture_acknowledged', 'declaration'];
+    $hasAccountStatusModal = ($citizen?->role === 'citizen') && (
+        $notifications->getCollection()->contains(fn ($n) => ($n->data['kind'] ?? null) === 'account_status' && ! $n->request_id && ! $n->document_id && ! isset($n->data['identity_form_id']) && ! isset($n->data['passport_application_id']))
+        || session('open_activation_modal')
+        || $errors->hasAny($activationErrorFields)
+    );
+@endphp
+@if($hasAccountStatusModal)
+    @if($isLocalMockActivation)
+        @push('styles')<link rel="stylesheet" href="{{ asset('css/account-activation.css') }}?v={{ filemtime(public_path('css/account-activation.css')) }}">@endpush
+        @push('scripts')<script src="{{ asset('js/linked-registration.js') }}?v={{ filemtime(public_path('js/linked-registration.js')) }}" defer></script>@endpush
+    @else
+        @push('scripts')<script src="{{ asset('js/remote-activation.js') }}?v={{ filemtime(public_path('js/remote-activation.js')) }}" defer></script>@endpush
+    @endif
+@endif
 @section('content')
 <section class="section"><div class="gov-container"><h1>إشعاراتي</h1>@include('operations.messages')<p>غير المقروءة: {{ $unread }}</p>
 <div class="ops-toolbar" style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin-block:16px;">
@@ -21,6 +37,8 @@
 @if($notification->request_id && !$firstIssueRequestIds->has($notification->request_id) && !$notification->document_id && !isset($notification->data['passport_application_id']) && ($notification->data['kind'] ?? null) !== 'renewal_paid')
     {{-- فتح التفاصيل أو استكمال الدفع يفتح مباشرة النافذة المنبثقة المدمجة الشاملة --}}
     <button type="button" class="btn btn-primary" data-open-payment-modal="{{ $notification->request_id }}">{{ ($notification->data['kind'] ?? null) === 'renewal_invoice' ? 'استكمال الدفع' : 'فتح التفاصيل' }}</button>
+@elseif(($notification->data['kind'] ?? null) === 'account_status' && !$notification->request_id && !$notification->document_id && !isset($notification->data['identity_form_id']) && !isset($notification->data['passport_application_id']) && $citizen?->role === 'citizen')
+    <button type="button" class="btn btn-primary" data-open-dialog="account-activation-modal">فتح التفاصيل</button>
 @elseif($notification->request_id || $notification->document_id || isset($notification->data['identity_form_id']) || in_array($notification->data['kind']??'', ['account_status','employee_account','employee_permission','attachment_update'], true))
     <form method="POST" action="{{ route('citizen.notifications.open',$notification->id) }}" style="display:inline">@csrf<button class="btn btn-primary">{{ match ($notification->data['kind'] ?? null) {
         'renewal_paid' => 'تفاصيل',
@@ -49,15 +67,16 @@
     </script>
 @endif
 @if($visitApplication)
-    @php($identityRenewal = $visitApplication->service_code === 'identity-renewal')
+    @php($identityRenewal = in_array($visitApplication->service_code, ['identity-renewal', 'identity-lost'], true))
+    @php($isLostReplacementVisit = $visitApplication->service_code === 'identity-lost')
     @php($documentRenewal = \App\Services\DocumentRenewal::applies($visitApplication))
     <dialog id="identity-visit-details" aria-labelledby="identity-visit-title" data-open-on-load data-dialog-query="visit"
             style="width:min(38rem,calc(100vw - 2rem));max-height:calc(100dvh - 2rem);padding:1.5rem;border:1px solid #b5cbd2;border-radius:.75rem;margin:auto;">
-        <h2 id="identity-visit-title" style="margin-top:0;">{{ $identityRenewal || $documentRenewal ? 'موعد استلام الوثيقة المجددة' : 'موعد الحضور لاستكمال إصدار البطاقة' }}</h2>
+        <h2 id="identity-visit-title" style="margin-top:0;">{{ $isLostReplacementVisit ? 'موعد استلام البطاقة الشخصية (بدل فاقد)' : ($identityRenewal || $documentRenewal ? 'موعد استلام الوثيقة المجددة' : 'موعد الحضور لاستكمال إصدار البطاقة') }}</h2>
         <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:.85rem 1rem;margin-bottom:1rem;">
             <dl style="display:grid;grid-template-columns:minmax(120px,auto) 1fr;gap:.4rem .85rem;margin:0;">
                 <dt><strong>مرجع الطلب</strong></dt><dd style="margin:0;"><bdi>{{ $visitApplication->reference }}</bdi></dd>
-                <dt><strong>نوع الخدمة</strong></dt><dd style="margin:0;">{{ $visitApplication->service?->name ?? ($identityRenewal ? 'تجديد البطاقة الشخصية' : 'وثيقة رسمية') }}</dd>
+                <dt><strong>نوع الخدمة</strong></dt><dd style="margin:0;">{{ $visitApplication->service?->name ?? ($isLostReplacementVisit ? 'بدل فاقد البطاقة الشخصية' : ($identityRenewal ? 'تجديد البطاقة الشخصية' : 'وثيقة رسمية')) }}</dd>
                 @if($identityRenewal || $documentRenewal)
                     <dt><strong>اسم مقدم الطلب</strong></dt><dd style="margin:0;">{{ $visitApplication->identityCardForm?->data['applicant_name'] ?? $visitApplication->citizen?->name ?? auth()->user()->name }}</dd>
                     <dt><strong>حالة الطلب</strong></dt><dd style="margin:0;">{{ $visitApplication->statusLabel() }}</dd>
@@ -80,7 +99,7 @@
                     <li>حمّل النموذج الإلكتروني لاستلام البطاقة من الزر أدناه واحتفظ بنسخة منه.</li>
                     <li>تابع إشعار جاهزية البطاقة قبل التوجه إلى المركز.</li>
                     <li>احضر شخصيًا في التاريخ والوقت المحددين إلى مركز الاستلام الموضح أعلاه.</li>
-                    <li>أحضر البطاقة الشخصية السابقة ومرجع الطلب والنموذج الإلكتروني لتسليمها واستلام البطاقة المجددة.</li>
+                    <li>{{ $isLostReplacementVisit ? 'أحضر رقم بلاغ الفقدان ومرجع الطلب والنموذج الإلكتروني لاستلام البطاقة البديلة.' : 'أحضر البطاقة الشخصية السابقة ومرجع الطلب والنموذج الإلكتروني لتسليمها واستلام البطاقة المجددة.' }}</li>
                 </ol>
             </div>
             <div style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;">
@@ -151,6 +170,39 @@
                 history.replaceState(history.state, '', url);
             });
         }
+    </script>
+@endif
+@if($hasAccountStatusModal)
+    <dialog id="account-activation-modal" aria-labelledby="account-activation-modal-title"
+            @if(session('open_activation_modal') || $errors->hasAny($activationErrorFields)) data-open-on-load @endif
+            style="width:min(52rem,calc(100vw - 2rem));max-height:calc(100dvh - 2rem);margin:auto;padding:0;border:1px solid #b5cbd2;border-radius:.75rem;overflow:auto;">
+        <div style="display:flex;justify-content:flex-end;align-items:center;padding:.75rem 1rem 0 1rem;background:#fff;">
+            <form method="dialog" style="margin:0;"><button class="btn btn-outline" aria-label="إغلاق">×</button></form>
+        </div>
+        @if($isLocalMockActivation)
+            <div class="account-activation" style="background:transparent;padding:0;" dir="rtl">
+                <article class="card activation-card" style="margin:0;border:0;border-top:4px solid var(--primary-gold);box-shadow:none;border-radius:0;">
+                    @include('citizen.partials.mock-activation-body', ['citizen' => $citizen, 'activationRequest' => $activationRequest, 'inModal' => true, 'titleId' => 'account-activation-modal-title'])
+                </article>
+            </div>
+        @else
+            <article class="card" style="padding:clamp(18px,4vw,36px);margin:0;border:0;box-shadow:none;" dir="rtl">
+                @include('citizen.partials.account-status-body', ['citizen' => $citizen, 'activationRequest' => $activationRequest, 'inModal' => true, 'titleId' => 'account-activation-modal-title'])
+            </article>
+        @endif
+    </dialog>
+    <script>
+        document.getElementById('account-activation-modal')?.addEventListener('close', event => {
+            const modal = event.currentTarget;
+            modal.querySelectorAll('video').forEach(video => {
+                if (video.srcObject && typeof video.srcObject.getTracks === 'function') {
+                    video.srcObject.getTracks().forEach(track => track.stop());
+                    video.srcObject = null;
+                }
+                video.hidden = true;
+            });
+            modal.querySelectorAll('[data-live-actions]').forEach(el => { el.hidden = true; });
+        });
     </script>
 @endif
 @endsection

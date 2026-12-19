@@ -26,12 +26,15 @@ class IdentityRenewalController extends Controller
 
     private function owner(Request $request, IdentityCardForm $form): void
     {
-        abort_unless($request->user()->is_active && $request->user()->role === 'citizen' && $form->user_id === $request->user()->id && $form->isRenewal(), 403);
+        abort_unless($request->user()->is_active && $request->user()->role === 'citizen' && $form->user_id === $request->user()->id && ($form->isRenewal() || $form->isLostReplacement()), 403);
     }
 
     public function show(Request $request, IdentityCardForm $form, IdentityRenewals $renewals, IdentityCardForms $forms)
     {
         $this->owner($request, $form);
+        if ($form->isLostReplacement() && $form->lostCardCase) {
+            return redirect()->route('citizen.lost-cards.form', $form->lostCardCase);
+        }
         $previous = $renewals->previous($form);
         $copy = $renewals->cardCopy($form);
         $back = $renewals->cardCopy($form, back: true);
@@ -76,6 +79,9 @@ class IdentityRenewalController extends Controller
     public function save(Request $request, IdentityCardForm $form, IdentityRenewals $renewals, IdentityCardForms $forms, ManageAttachments $attachments)
     {
         $this->owner($request, $form);
+        if ($form->isLostReplacement()) {
+            abort(409, 'استخدم مسار بدل فاقد المخصص.');
+        }
         $input = $request->validate([
             'version' => ['required', 'integer'],
             'action' => ['required', 'in:lookup,save'],

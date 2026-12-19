@@ -32,7 +32,7 @@ class RequestCharges
             GovernmentService::whereKey($application->government_service_id)->lockForUpdate()->firstOrFail();
             $application = CitizenServiceRequest::whereKey($application->id)->lockForUpdate()->firstOrFail();
             $journey = \App\Services\Identity\IdentityJourney::applies($application);
-            $replacement = \App\Services\LostCardWorkflow::applies($application);
+            $replacement = \App\Services\LostCardWorkflow::applies($application) && ! $journey;
             $renewal = \App\Services\DocumentRenewal::applies($application);
             if ($renewal && ! in_array($application->status, ['approved', 'processing', 'completed'], true)) { return null; }
             if ($replacement && ! in_array($application->status, ['approved', 'processing', 'completed'], true)) { return null; }
@@ -52,7 +52,7 @@ class RequestCharges
             $charge = (new RequestCharge)->forceFill(['user_id' => $application->user_id, 'government_service_id' => $application->government_service_id, 'citizen_service_request_id' => $application->id, 'amount' => $amount, 'currency' => $application->service_currency, 'status' => $amount === '0.00' ? 'not_required' : 'due', 'source_reference' => $application->service_snapshot['source_reference'] ?? null]);
             if ($journey || $replacement || $renewal) {
                 $invoice = 'INV-'.\Illuminate\Support\Str::ulid();
-                if (in_array($application->service_code, ['identity-first-issue', 'identity-renewal'], true) || $renewal) {
+                if (in_array($application->service_code, ['identity-first-issue', 'identity-renewal', 'identity-lost'], true) || $renewal) {
                     do {
                         $invoice = (string) random_int(10000000, 99999999);
                     } while (RequestCharge::where('invoice_number', $invoice)->exists());

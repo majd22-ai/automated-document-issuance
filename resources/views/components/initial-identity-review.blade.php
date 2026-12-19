@@ -1,6 +1,7 @@
 @php
     $identityForm = $application->identityCardForm;
     $renewal = $identityForm->isRenewal() ? app(\App\Services\Identity\IdentityRenewals::class) : null;
+    $lostReplacement = $identityForm->isLostReplacement();
     $renewalCopy = $renewal?->cardCopy($identityForm);
     $renewalBack = $renewal?->cardCopy($identityForm, back: true);
 @endphp
@@ -51,7 +52,9 @@
         <p style="margin-block-start:1rem;margin-block-end:0"><button type="button" class="btn btn-outline" data-demo-registry-open data-ops-open="demo" aria-controls="operations-tools">فتح السجل المدني التجريبي</button></p>
     @endcan
 </article>
-@else<p>ابدأ باستلام الطلب، ثم راجع الصورة الشخصية وبيانات الشاهدين. القبول المبدئي متاح بعد اكتمال المهام الثلاث.</p>@endif
+@else
+<p>{{ $lostReplacement ? 'راجع جودة الصورة الشخصية وبيانات المواطن وبلاغ الفقدان، ثم أكد المراجعة وحدد موعد الاستلام.' : 'ابدأ باستلام الطلب، ثم راجع الصورة الشخصية وبيانات الشاهدين. القبول المبدئي متاح بعد اكتمال المهام الثلاث.' }}</p>
+@endif
 @if($application->status === 'submitted')
 @can('transition', [$application, \App\Enums\ServiceRequestStatus::UnderReview])
 <form method="POST" action="{{ route('employee.applications.decisions', $reviewRouteParameters) }}">@csrf

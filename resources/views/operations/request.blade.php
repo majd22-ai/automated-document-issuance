@@ -1,5 +1,8 @@
 ﻿@extends('layouts.public')
 @section('title', 'المواعيد والفحوصات والرسوم')
+@push('scripts')
+<script src="{{ asset('js/driving-test-scores.js') }}?v={{ filemtime(public_path('js/driving-test-scores.js')) }}" defer></script>
+@endpush
 @section('content')
 @php($prefix = auth()->user()->role === 'employee' ? 'employee' : 'citizen')
 @php($identityJourney = \App\Services\Identity\IdentityJourney::applies($application))
@@ -37,7 +40,7 @@
 @empty<p>لم يُحجز موعد لهذا الطلب.</p>@endforelse
 </section>
 <section class="card ops-card mb-3" style="padding:1.5rem"><h2>الفحوصات الطبية</h2>
-@if($service->verification_rules['medical']['required'] ?? false)
+@if(($service->verification_rules['medical']['required'] ?? false) || $application->service_code === 'license-first-issue')
 @forelse($examinations as $exam)<article class="card ops-card mb-3" style="padding:1rem"><p>{{ $loop->first ? 'أحدث نتيجة: ' : 'نتيجة سابقة: ' }}{{ $exam->resultLabel() }} — الفحص: {{ $exam->examined_at?->format('Y-m-d') ?? 'لم يجر بعد' }} — الصلاحية: {{ $exam->expires_at?->format('Y-m-d') ?? 'غير مسجلة' }}</p>@if($prefix==='employee' && auth()->user()->canReviewService($service->id, 'can_manage_medical'))<p>مرجع الإدخال اليدوي: {{ $exam->source_reference }}</p><p>ملاحظات طبية داخلية: {{ $exam->private_notes ?? 'لا توجد' }}</p>@endif</article>@empty<p>لا توجد نتيجة فحص مسجلة. غياب النتيجة لا يعني النجاح.</p>@endforelse
 @if(auth()->user()->role === 'employee' && auth()->user()->canReviewService($service->id, 'can_manage_medical'))
 <form method="POST" action="{{ route('employee.applications.examinations.store',$application->id) }}">@csrf<input type="hidden" name="expected_id" value="{{ $examinations->first()?->id ?? 0 }}"><input type="hidden" name="expected_rules_version" value="{{ $service->rules_version }}">
@@ -81,15 +84,6 @@
 <div data-test-scores="practical" hidden><p>بيانات المركبة المستخدمة (اختيارية)</p><label class="form-label">نوع المركبة<input class="form-control" name="vehicle_details[vehicle_type]" maxlength="80" disabled></label><label class="form-label">الصانع<input class="form-control" name="vehicle_details[make]" maxlength="80" disabled></label><label class="form-label">الطراز<input class="form-control" name="vehicle_details[model]" maxlength="80" disabled></label><label class="form-label">مرجع لوحة تجريبي<input class="form-control" name="vehicle_details[plate_reference]" maxlength="80" disabled></label><p>تقييم القيادة</p>@foreach(['driving_skills'=>'مهارات القيادة','signals'=>'الالتزام بالإشارات','road_safety'=>'السلامة أثناء القيادة','vehicle_control'=>'التحكم في المركبة'] as $key=>$label)<label class="form-label">{{ $label }}<select class="form-control" name="scores[{{ $key }}]" disabled><option value="">—</option><option>جيد</option><option>جيد جدًا</option><option>ممتاز</option><option>ناجح</option><option>راسب</option></select></label>@endforeach</div>
 <label class="form-label" for="driving-test-notes">ملاحظات الفاحص</label><textarea class="form-control" id="driving-test-notes" name="notes" maxlength="1000"></textarea>
 <button class="btn btn-primary" type="submit">حفظ نتيجة الاختبار</button></form>
-<script>
-document.getElementById('driving-test-type')?.addEventListener('change', function () {
-  document.querySelectorAll('[data-test-scores]').forEach(panel => {
-    const active = panel.dataset.testScores === this.value;
-    panel.hidden = !active;
-    panel.querySelectorAll('input,select,textarea').forEach(input => input.disabled = !active);
-  });
-});
-</script>
 @endif
 </section>
 @endif

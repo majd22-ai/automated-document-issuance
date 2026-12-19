@@ -32,10 +32,12 @@ class MockWalletPaymentController extends Controller
 
         // رقم السداد المخصص للطلب
         $isIdentityRenewal = $application->service_code === 'identity-renewal';
+        $isIdentityLostJourney = $application->service_code === 'identity-lost' && \App\Services\Identity\IdentityJourney::applies($application);
+        $isPickupIdentity = $isIdentityRenewal || $isIdentityLostJourney;
         $isDocumentRenewal = \App\Services\DocumentRenewal::applies($application);
         $isIdentityJourney = \App\Services\Identity\IdentityJourney::applies($application);
         $postalInvoice = null;
-        if ($isIdentityRenewal && $request->user()->id === $application->user_id
+        if ($isPickupIdentity && $request->user()->id === $application->user_id
             && $request->user()->role === 'citizen' && $application->status === 'accepted'
             && $charge?->status === 'due' && $charge->invoice_number
             && app(\App\Services\Operations\AppointmentBookings::class)->existingForAcceptance($application)) {
@@ -46,7 +48,7 @@ class MockWalletPaymentController extends Controller
             && app(\App\Services\Operations\AppointmentBookings::class)->existingForAcceptance($application)) {
             $postalInvoice = $charge->invoice_number;
         }
-        $paymentNumber = ($isIdentityRenewal || $isDocumentRenewal)
+        $paymentNumber = ($isPickupIdentity || $isDocumentRenewal)
             ? $postalInvoice
             : ($charge?->invoice_number ?? ('PAY-' . str_pad((string) $application->id, 8, '0', STR_PAD_LEFT)));
 
@@ -87,6 +89,12 @@ class MockWalletPaymentController extends Controller
             $appointment = null;
         }
         $appointmentInstructions = match (true) {
+            $isIdentityLostJourney => [
+                'حمّل النموذج الإلكتروني لاستلام البطاقة البديلة من الزر أدناه واحتفظ بنسخة منه.',
+                'تابع إشعار جاهزية البطاقة قبل التوجه إلى المركز.',
+                'احضر شخصيًا في التاريخ والوقت المحددين إلى مركز الاستلام الموضح أعلاه.',
+                'أحضر رقم بلاغ الفقدان ومرجع الطلب والنموذج الإلكتروني لاستلام البطاقة البديلة.',
+            ],
             $isIdentityRenewal => [
                 'حمّل النموذج الإلكتروني لاستلام البطاقة من الزر أدناه واحتفظ بنسخة منه.',
                 'تابع إشعار جاهزية البطاقة قبل التوجه إلى المركز.',
@@ -106,11 +114,11 @@ class MockWalletPaymentController extends Controller
             ],
         };
         $appointmentDetails = $appointment ? [
-            'title' => ($isIdentityRenewal || $isDocumentRenewal) ? 'موعد استلام الوثيقة المجددة' : 'موعد الحضور إلى مصلحة الأحوال المدنية',
+            'title' => $isIdentityLostJourney ? 'موعد استلام البطاقة الشخصية (بدل فاقد)' : (($isIdentityRenewal || $isDocumentRenewal) ? 'موعد استلام الوثيقة المجددة' : 'موعد الحضور إلى مصلحة الأحوال المدنية'),
             'date_time' => $appointment->slot?->starts_at->setTimezone(config('operations.timezone'))->format('Y-m-d H:i'),
             'center' => $appointment->slot?->center,
             'instructions' => $appointmentInstructions,
-            'pickup_form_url' => ($isIdentityRenewal && $application->identityCardForm && $charge?->status === 'paid')
+            'pickup_form_url' => ($isPickupIdentity && $application->identityCardForm && $charge?->status === 'paid')
                 ? route('citizen.identity-renewal.pickup-form', $application->identityCardForm)
                 : null,
         ] : null;

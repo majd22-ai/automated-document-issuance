@@ -48,3 +48,29 @@
     padding-block: .65rem;
     border-block-end: 1px solid var(--border-light);
 }
+
+.lost-card-progress {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.lost-card-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.lost-card-list li {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: .75rem;
+    flex-wrap: wrap;
+    padding-block: .75rem;
+    border-block-end: 1px solid var(--border-light);
+}
+
+@media (max-width: 760px) {
+    .lost-card-progress {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}

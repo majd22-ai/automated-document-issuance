@@ -107,9 +107,9 @@ class MockIdentityVerification
                         : 'الحساب غير مرتبط بقيد. أحل الطلب إلى الجهة المختصة.']);
                 }
                 if ($user->identity_path === 'has_identity') {
-                    if ($person->national_id !== $user->national_id || ! DB::table('mock_identity_cards')->where('person_id', $person->id)->where('status', 'active')->exists()
+                    if ($person->national_id !== $user->national_id || ! DB::table('mock_identity_cards')->where('person_id', $person->id)->whereIn('status', ['active', 'expired', 'lost'])->exists()
                         || ! DB::table('mock_face_attempts')->where('user_id', $user->id)->exists()) {
-                        throw ValidationException::withMessages(['decision' => 'يلزم تطابق رقم الهوية مع بطاقة سارية ووجود محاولة تحقق من الوجه قبل الاعتماد.']);
+                        throw ValidationException::withMessages(['decision' => 'يلزم تطابق رقم الهوية مع بطاقة مسجلة ووجود محاولة تحقق من الوجه قبل الاعتماد.']);
                     }
                     $user->forceFill(['registration_status' => 'active', 'account_activated_at' => now(), 'identity_verified_at' => now(), 'activation_source' => 'employee_local_mock']);
                 } else {

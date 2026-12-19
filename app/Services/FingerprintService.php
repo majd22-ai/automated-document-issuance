@@ -32,7 +32,7 @@ class FingerprintService
     public static function canUse(User $actor, string $permission = 'can_review'): bool
     {
         return self::enabled() && $actor->is_active && ($actor->role === 'admin'
-            || ($actor->role === 'employee' && GovernmentService::whereIn('code', ['identity-first-issue', 'identity-renewal'])->get()->contains(fn ($service) => $actor->canReviewService($service->id, $permission))));
+            || ($actor->role === 'employee' && GovernmentService::whereIn('code', ['identity-first-issue', 'identity-renewal', 'identity-lost'])->get()->contains(fn ($service) => $actor->canReviewService($service->id, $permission))));
     }
 
     public function scopedForms(User $actor, string $permission = 'can_review')
@@ -61,7 +61,8 @@ class FingerprintService
     {
         $form->load(['photo', 'witnesses', 'attestation', 'service', 'citizen', 'application']);
         $reasons = [];
-        if (! $form->submitted_at || $form->current_step !== 7 || $form->correctionIsOpen()) {
+        $finalStep = $form->isLostReplacement() ? 4 : 7;
+        if (! $form->submitted_at || $form->current_step !== $finalStep || $form->correctionIsOpen()) {
             $reasons[] = 'لم تُرسل النسخة الحالية أو توجد بيانات مطلوب تصحيحها.';
         }
         if (! $form->citizen->is_active || ! $form->service->is_active || ! $form->service->rules_approved || ! filled($form->service->source_reference)) {
@@ -82,6 +83,10 @@ class FingerprintService
             } catch (\Illuminate\Validation\ValidationException $error) {
                 $reasons = array_merge($reasons, $error->validator->errors()->all());
             }
+        } elseif ($form->isLostReplacement()) {
+            if (! $form->lostCardCase?->confirmedForReplacement() || ! $form->lostCardCase?->otp_verified_at) {
+                $reasons[] = 'بيانات بلاغ الفقدان أو التحقق عبر الجوال غير مكتملة.';
+            }
         } elseif (Validator::make(['data' => $form->data, 'witnesses' => $witnesses], SaveIdentityCardForm::dataRules() + SaveIdentityCardForm::witnessRules(true))->fails()) {
             $reasons[] = 'البيانات الشخصية أو بيانات الشاهدين غير مكتملة أو غير صحيحة.';
         }
@@ -99,11 +104,11 @@ class FingerprintService
                 $reasons[] = $check->message;
             }
         }
-        if ($arrival && (! $form->arrived_at?->lte(now()) || ! $form->received_by || ! $form->identity_documents_checked_at?->lte(now()) || ! filled($form->arrival_reference))) {
+        if (! $form->isLostReplacement() && $arrival && (! $form->arrived_at?->lte(now()) || ! $form->received_by || ! $form->identity_documents_checked_at?->lte(now()) || ! filled($form->arrival_reference))) {
             $reasons[] = 'يلزم تسجيل حضور المواطن وفحص هويته ووثائقه مع مرجع الإجراء أولًا.';
         }
 
-        if (\App\Services\Identity\IdentityJourney::applies($form->application)) {
+        if (! $form->isLostReplacement() && \App\Services\Identity\IdentityJourney::applies($form->application)) {
             $reasons = array_merge($reasons, app(\App\Services\Identity\IdentityJourney::class)->arrivalReasons($form));
         }
         return array_values(array_unique($reasons));
@@ -309,6 +314,9 @@ class FingerprintService
             $photo = $form->photo;
             $preliminary = $photo && $photo->review_status === 'approved' && $photo->reviewed_by && $photo->reviewed_at?->lte(now()) && $photo->intact();
             $checks = [new RequirementResult('identity_initial_photo', 'مراجعة صورة تقديم الطلب', $preliminary ? RequirementState::Met : RequirementState::NeedsReview, 'يلزم اعتماد صورة الطلب قبل القبول المبدئي.', mandatory: in_array($stage, ['accepted', 'approved', 'processing', 'completed'], true))];
+            if ($form->isLostReplacement()) {
+                return $checks;
+            }
             $checks[] = new RequirementResult('identity_fingerprint_stage', 'البصمة التجريبية', self::enabled() && $this->successfulOperation($form) ? RequirementState::Met : RequirementState::NeedsReview, 'يلزم نجاح محاكاة البصمة للنسخة الحالية.', mandatory: $mandatory);
             $approved = $form->status === 'demo_completed' && $form->administrativeDecisions()->where('form_revision', $form->revision)->where('action', 'approved')->exists();
             $checks[] = new RequirementResult('identity_trial_administration', 'الاعتماد الإداري النهائي', $approved ? RequirementState::Met : RequirementState::NeedsReview, 'يلزم اعتماد إداري موثق قبل الإصدار.', mandatory: $mandatory);
