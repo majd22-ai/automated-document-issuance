@@ -6,6 +6,7 @@ use App\Models\GovernmentService;
 use App\Models\IdentityCardAttestation;
 use App\Models\IdentityCardForm;
 use App\Models\User;
+use App\Services\ServiceEligibility;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -24,12 +25,15 @@ class LocalServicePreparationTest extends TestCase
 
     public function test_preparation_preserves_existing_values_and_is_idempotent(): void
     {
+        $trialCodes = ['identity-first-issue', 'identity-renewal', 'identity-lost', 'passport-first-issue', 'passport-renewal', 'license-first-issue', 'license-renewal', 'birth-certificate-first-issue'];
         $service = GovernmentService::where('code', 'identity-first-issue')->firstOrFail();
         $service->update(['fee' => '3500.00', 'currency' => 'ريال يمني', 'source_reference' => 'Existing documented reference', 'estimated_duration' => 'Existing duration']);
         $this->artisan('services:prepare-local', ['--database' => ':memory:'])->assertSuccessful();
-        $this->assertSame(0, GovernmentService::where('is_active', true)->count());
+        $this->assertSame(0, GovernmentService::whereIn('code', $trialCodes)->where('is_active', true)->count());
+        $this->assertSame(11, GovernmentService::whereNotIn('code', $trialCodes)->where('is_active', true)->count());
         $this->artisan('services:prepare-local', ['--database' => ':memory:', '--apply' => true])->assertSuccessful();
-        $this->assertSame(8, GovernmentService::where('is_active', true)->count());
+        $this->assertSame(8, GovernmentService::whereIn('code', $trialCodes)->where('is_active', true)->count());
+        $this->assertSame(19, GovernmentService::where('is_active', true)->count());
         $this->assertSame('3500.00', $service->fresh()->fee);
         $this->assertSame('Existing documented reference', $service->fresh()->source_reference);
         $this->assertSame('Existing duration', $service->fresh()->estimated_duration);
@@ -40,7 +44,7 @@ class LocalServicePreparationTest extends TestCase
         $photoRule = collect($identity->verification_rules['documents'])->firstWhere('kind', 'photo');
         $this->assertNotNull($photoRule);
         $this->assertNotContains('application/pdf', $photoRule['allowed_mime_types']);
-        $this->assertSame(7, GovernmentService::whereNull('fee')->count());
+        $this->assertSame(4, GovernmentService::whereIn('code', $trialCodes)->whereNull('fee')->count());
         $this->assertSame(0, DB::table('service_review_permissions')->count());
         $before = GovernmentService::all()->toArray();
         $this->artisan('services:prepare-local', ['--database' => ':memory:', '--apply' => true])->assertSuccessful();
@@ -52,10 +56,11 @@ class LocalServicePreparationTest extends TestCase
 
     public function test_wrong_database_and_production_are_refused_without_changes(): void
     {
+        $trialCodes = ['identity-first-issue', 'identity-renewal', 'identity-lost', 'passport-first-issue', 'passport-renewal', 'license-first-issue', 'license-renewal', 'birth-certificate-first-issue'];
         $this->artisan('services:prepare-local', ['--database' => 'another_database', '--apply' => true])->assertFailed();
         app()->detectEnvironment(fn () => 'production');
         $this->artisan('services:prepare-local', ['--database' => ':memory:', '--apply' => true])->assertFailed();
-        $this->assertSame(0, GovernmentService::where('is_active', true)->count());
+        $this->assertSame(0, GovernmentService::whereIn('code', $trialCodes)->where('is_active', true)->count());
     }
 
     public function test_two_photograph_document_is_separate_from_the_wizard_portrait(): void
@@ -128,7 +133,7 @@ class LocalServicePreparationTest extends TestCase
             'user_id' => $citizen->id, 'government_service_id' => $service->id, 'identity_verified' => true,
             'conditions_met' => true, 'is_blocked' => false, 'verification_reference' => 'DEMO-IDENTITY-ASSESSMENT-FORM-'.$form->id,
         ]);
-        $this->assertTrue(app(\App\Services\ServiceEligibility::class)->evaluate($citizen->fresh(), $service->fresh())->eligible());
+        $this->assertTrue(app(ServiceEligibility::class)->evaluate($citizen->fresh(), $service->fresh())->eligible());
         $this->artisan('identity-card:prepare-demo-submission', ['--form-id' => (string) $form->id, '--apply' => true])->assertSuccessful();
         $this->assertSame(count($service->required_documents), $citizen->attachments()->where('government_service_id', $service->id)->count());
     }
@@ -142,11 +147,12 @@ class LocalServicePreparationTest extends TestCase
             'citizen_download' => true, 'delivery' => ['methods' => ['pickup'], 'centers' => ['EXISTING TEST CENTER']],
             'completion_stage' => 'issuance',
         ];
+        $trialCodes = ['identity-first-issue', 'identity-renewal', 'identity-lost', 'passport-first-issue', 'passport-renewal', 'license-first-issue', 'license-renewal', 'birth-certificate-first-issue'];
         $service->update(['issuance_rules' => $rules]);
-        GovernmentService::where('code', 'passport-renewal')->firstOrFail()->update(['workflow_rules' => ['payment' => ['required' => true, 'stage' => 'processing']]]);
+        GovernmentService::where('code', 'passport-first-issue')->firstOrFail()->update(['fee' => null, 'workflow_rules' => ['payment' => ['required' => true, 'stage' => 'processing']]]);
         $this->artisan('services:prepare-local', ['--database' => ':memory:', '--apply' => true])->assertFailed();
-        $this->assertSame(0, GovernmentService::where('is_active', true)->count());
-        GovernmentService::where('code', 'passport-renewal')->firstOrFail()->update(['workflow_rules' => null]);
+        $this->assertSame(0, GovernmentService::whereIn('code', $trialCodes)->where('is_active', true)->count());
+        GovernmentService::where('code', 'passport-first-issue')->firstOrFail()->update(['workflow_rules' => null]);
         $this->artisan('services:prepare-local', ['--database' => ':memory:', '--apply' => true])->assertSuccessful();
         $this->assertSame($rules, $service->fresh()->issuance_rules);
     }

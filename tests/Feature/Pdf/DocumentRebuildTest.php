@@ -24,12 +24,11 @@ use App\Models\User;
 use App\Services\FingerprintService;
 use App\Services\Issuance\IssueDocuments;
 use App\Services\Issuance\ManageDocuments;
-use App\Services\Pdf\QrCodeService;
+use App\Services\Operations\RequestCharges;
+use App\Services\Pdf\DocumentDataPreparer;
 use App\Services\Pdf\VerificationService;
 use App\Services\Review\ReviewSnapshot;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -113,7 +112,7 @@ class DocumentRebuildTest extends TestCase
         ]);
         $form->save();
 
-        app(\App\Services\Operations\RequestCharges::class)->ensure($request);
+        app(RequestCharges::class)->ensure($request);
 
         (new IdentityCardAttestation)->forceFill([
             'identity_card_form_id' => $form->id,
@@ -339,7 +338,7 @@ class DocumentRebuildTest extends TestCase
         $dlBytes = $dlCopy->contents();
         $this->assertStringStartsWith('%PDF-', $dlBytes);
         $this->assertSame(2, preg_match_all('/\/Type\s*\/Page\b/', $dlBytes));
-        $dlPrepared = app(\App\Services\Pdf\DocumentDataPreparer::class)->prepare($dlDoc->fresh());
+        $dlPrepared = app(DocumentDataPreparer::class)->prepare($dlDoc->fresh());
         $this->assertSame('يمني', $dlPrepared['nationality']);
         $this->assertSame('O+', $dlPrepared['blood_group']);
         $this->assertNotEmpty($dlPrepared['barcode_code']);
@@ -412,7 +411,7 @@ class DocumentRebuildTest extends TestCase
         $this->assertSame(2, preg_match_all('/\/Type\s*\/Page\b/', $bytes));
         $this->assertStringContainsString('/MediaBox [0 0 354.331 249.449]', $bytes);
 
-        $prepared = app(\App\Services\Pdf\DocumentDataPreparer::class)->prepare($ppDoc->fresh());
+        $prepared = app(DocumentDataPreparer::class)->prepare($ppDoc->fresh());
         $this->assertNotEmpty($prepared['barcode_code']);
         $this->assertSame($ppRequest->reference, $prepared['application_number']);
         $this->assertStringContainsString('/FontFile2', $bytes);

@@ -2,11 +2,12 @@
 
 namespace Tests\Feature;
 
-use App\Models\CitizenDocument;
 use App\Models\CitizenServiceRequest;
 use App\Models\GovernmentService;
+use App\Models\MedicalExamination;
 use App\Models\MockWalletPayment;
 use App\Models\RequestCharge;
+use App\Models\ReviewDecision;
 use App\Models\ServiceReviewPermission;
 use App\Models\User;
 use App\Services\Issuance\IssueDocuments;
@@ -115,7 +116,7 @@ class DrivingLicenseJourneyTest extends TestCase
         ]);
         $application->save();
 
-        (new \App\Models\ReviewDecision)->forceFill([
+        (new ReviewDecision)->forceFill([
             'citizen_service_request_id' => $application->id,
             'actor_id' => $staff->id,
             'action' => 'approve',
@@ -153,7 +154,7 @@ class DrivingLicenseJourneyTest extends TestCase
         }
 
         // Record passed medical exam
-        (new \App\Models\MedicalExamination)->forceFill([
+        (new MedicalExamination)->forceFill([
             'citizen_service_request_id' => $ctx['application']->id,
             'user_id' => $ctx['citizen']->id,
             'government_service_id' => $ctx['service']->id,
@@ -255,7 +256,7 @@ class DrivingLicenseJourneyTest extends TestCase
                 'operation_token' => (string) Str::uuid(),
                 'expected_version' => $document->fresh()->workflow_version,
                 'status' => 'delivered',
-                'proof_reference' => 'DL-RECEIPT-001',
+                'proof_reference' => $ctx['application']->reference,
             ])->assertSessionHasNoErrors();
 
         $this->assertSame('completed', $ctx['application']->fresh()->status);

@@ -27,9 +27,7 @@ class CivilRegistryGuidesTest extends TestCase
                     $page->assertSee($item);
                 }
             }
-            foreach (array_merge($guide['duration'], $guide['fees']) as $item) {
-                $page->assertSee($item);
-            }
+            $page->assertSee('لن نعرض الرسوم أو مدة الإنجاز الواردة في الصورة حتى توثيق مرجع رسمي حديث.');
         }
         $this->get('/services/civil-registry/unknown')->assertNotFound();
     }
@@ -40,8 +38,11 @@ class CivilRegistryGuidesTest extends TestCase
         $page = $this->get('/services/identity')->assertOk();
         foreach (array_keys(config('civil_registry_guides')) as $key) {
             $page->assertSee(route('services.civil-registry.guide', $key));
-            $home->assertDontSee(route('services.civil-registry.guide', $key));
+            if ($key !== 'birth') {
+                $home->assertDontSee(route('services.civil-registry.guide', $key));
+            }
         }
+        $home->assertSee(route('services.civil-registry.guide', 'birth'));
         $home->assertSee(route('services.passports'))->assertSee(route('services.driving-licenses'));
     }
 }

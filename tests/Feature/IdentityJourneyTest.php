@@ -16,16 +16,19 @@ use App\Models\ServiceReviewPermission;
 use App\Models\User;
 use App\Services\FingerprintService;
 use App\Services\Identity\IdentityJourney;
+use App\Services\Identity\InitialIdentityReview;
 use App\Services\Identity\VisitEvidence;
 use App\Services\IdentityCardForms;
-use App\Services\Issuance\ElectronicCopies;
 use App\Services\Issuance\IssuanceLifecycle;
 use App\Services\Issuance\IssueDocuments;
 use App\Services\Issuance\ManageDocuments;
 use App\Services\Operations\AppointmentBookings;
 use App\Services\Operations\RequestCharges;
 use App\Services\Oversight\AuditTrail;
+use App\Services\Pdf\Contracts\PdfRenderer;
 use App\Services\Postal\PostalCollections;
+use App\Services\Review\ReviewSnapshot;
+use App\Services\ServiceEligibility;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -34,17 +37,18 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
+use Tests\Support\InitialIdentityEvidence;
 use Tests\TestCase;
 
 class IdentityJourneyTest extends TestCase
 {
-    use \Tests\Support\InitialIdentityEvidence;
+    use InitialIdentityEvidence;
 
     private function initialAccept($request, $staff)
     {
         $request = $request->transitionTo(ServiceRequestStatus::UnderReview, $staff);
         if ($request->identityCardForm->isRenewal()) {
-            $reviews = app(\App\Services\Identity\InitialIdentityReview::class);
+            $reviews = app(InitialIdentityReview::class);
             foreach (['photo', 'previous_card'] as $key) {
                 $task = $reviews->tasks($request->identityCardForm)[$key];
                 $reviews->record($staff, $request->fresh(), ['task' => $key, 'outcome' => 'approved', 'fingerprint' => $task['fingerprint'], 'decision_token' => (string) Str::uuid(), 'confirmed' => '1']);
@@ -52,8 +56,13 @@ class IdentityJourneyTest extends TestCase
         } else {
             $this->completeInitialEvidence($request->identityCardForm, $staff);
         }
-        return $request->fresh()->transitionTo(ServiceRequestStatus::Accepted, $staff);
+        $context = $request->service_code === 'identity-renewal'
+            ? ['visit_starts_at' => now()->addHour()->setTimezone(config('operations.timezone'))->format('Y-m-d\TH:i'), 'visit_center' => 'مركز اصطناعي']
+            : [];
+
+        return $request->fresh()->transitionTo(ServiceRequestStatus::Accepted, $staff, context: $context);
     }
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -106,6 +115,7 @@ class IdentityJourneyTest extends TestCase
             $copy->forceFill(['slot_key' => hash('sha256', (string) Str::uuid()), 'kind' => 'document', 'document_code' => 'renewal_previous_card'])->save();
             $form->forceFill(['data' => array_replace($fields, ['applicant_name' => $owner->name, 'previous_document_id' => $previous->id])])->save();
             $request->forceFill(['request_data' => $form->data])->save();
+
             return [$owner, $staff, $service, $request->fresh(), $form->fresh()];
         }
         foreach ([1, 2] as $position) {
@@ -181,12 +191,12 @@ class IdentityJourneyTest extends TestCase
         $request = $request->fresh();
         $this->actingAs($staff)->get(route('employee.applications.review', $request))->assertOk()->assertSee('تاريخ ووقت الحضور');
         $accept = ['action' => 'accept', 'decision_token' => (string) Str::uuid(), 'expected_version' => $request->review_version,
-            'expected_rules_version' => $service->rules_version, 'expected_fingerprint' => app(\App\Services\Review\ReviewSnapshot::class)->fingerprint($request)];
+            'expected_rules_version' => $service->rules_version, 'expected_fingerprint' => app(ReviewSnapshot::class)->fingerprint($request)];
         $this->postJson(route('employee.applications.decisions', $request), $accept)->assertUnprocessable()->assertJsonValidationErrors('appointment_slot_id');
         $accept += ['visit_starts_at' => now()->addDay()->setTimezone(config('operations.timezone'))->format('Y-m-d\TH:i'), 'visit_center' => 'مركز الزيارة التجريبي'];
         $this->post(route('employee.applications.decisions', $request), $accept)->assertSessionHasNoErrors()->assertRedirect();
         $this->assertSame('pending_security_review', $form->fresh()->status);
-        $finalChecks = app(\App\Services\ServiceEligibility::class)
+        $finalChecks = app(ServiceEligibility::class)
             ->evaluate($owner, $service, $request->fresh(), ServiceRequestStatus::Processing)->checks;
         $this->assertTrue($finalChecks['identity']->mandatory);
         $this->assertTrue($finalChecks['identity_security_paperwork']->mandatory);
@@ -282,7 +292,7 @@ class IdentityJourneyTest extends TestCase
         $this->post(route('employee.applications.decisions', $request), [
             'action' => 'accept', 'decision_token' => (string) Str::uuid(), 'expected_version' => $request->review_version,
             'expected_rules_version' => $service->rules_version,
-            'expected_fingerprint' => app(\App\Services\Review\ReviewSnapshot::class)->fingerprint($request),
+            'expected_fingerprint' => app(ReviewSnapshot::class)->fingerprint($request),
         ])->assertSessionHasNoErrors()->assertRedirect();
 
         $this->assertSame('accepted', $request->fresh()->status);
@@ -312,9 +322,11 @@ class IdentityJourneyTest extends TestCase
     private function visit(bool $renewal = false): array
     {
         [$owner, $staff, $service, $request, $form] = $this->acceptAndPay($renewal);
-        $slot = (new AppointmentSlot)->forceFill(['government_service_id' => $service->id, 'center' => 'مركز اصطناعي', 'starts_at' => now()->addHour(), 'ends_at' => now()->addHours(2), 'capacity' => 2, 'is_active' => true, 'created_by' => $staff->id]);
-        $slot->save();
-        app(AppointmentBookings::class)->book($staff, $request, $slot->id);
+        if (! $renewal) {
+            $slot = (new AppointmentSlot)->forceFill(['government_service_id' => $service->id, 'center' => 'مركز اصطناعي', 'starts_at' => now()->addHour(), 'ends_at' => now()->addHours(2), 'capacity' => 2, 'is_active' => true, 'created_by' => $staff->id]);
+            $slot->save();
+            app(AppointmentBookings::class)->book($staff, $request, $slot->id);
+        }
         $this->travel(65)->minutes();
         app(FingerprintService::class)->arrive($staff, $form->fresh(), ['version' => $form->fresh()->version, 'evidence_reference' => 'فحص اصطناعي']);
 
@@ -389,7 +401,7 @@ class IdentityJourneyTest extends TestCase
         }
         $manager->status($staff, $document->fresh(), ['operation_token' => (string) Str::uuid(), 'expected_version' => $document->fresh()->workflow_version, 'status' => 'preparing']);
         $this->assertSame('processing', $request->fresh()->status);
-        $manager->status($staff, $document->fresh(), ['operation_token' => (string) Str::uuid(), 'expected_version' => $document->fresh()->workflow_version, 'status' => 'delivered', 'proof_reference' => 'SYNTHETIC-RECEIPT']);
+        $manager->status($staff, $document->fresh(), ['operation_token' => (string) Str::uuid(), 'expected_version' => $document->fresh()->workflow_version, 'status' => 'delivered', 'proof_reference' => $request->reference]);
         $this->assertSame('completed', $request->fresh()->status);
         $this->assertTrue($owner->notifications()->where('document_id', $document->id)
             ->where('data->title', 'تم إصدار وتسليم بطاقتك بنجاح')->exists());
@@ -412,11 +424,7 @@ class IdentityJourneyTest extends TestCase
         $document = app(IssueDocuments::class)->issue($staff, $request->fresh(), ['operation_token' => (string) Str::uuid(), 'previous_document_id' => $priorId]);
         $this->assertSame($priorId, $document->previous_document_id);
         $this->assertSame('superseded', $owner->documents()->find($priorId)->status);
-        $this->assertSame('processing', $request->fresh()->status);
-        $manager = app(ManageDocuments::class);
-        $manager->choose($staff, $document->fresh(), ['operation_token' => (string) Str::uuid(), 'expected_version' => $document->fresh()->workflow_version, 'method' => 'pickup', 'center' => 'مركز اصطناعي']);
-        $manager->status($staff, $document->fresh(), ['operation_token' => (string) Str::uuid(), 'expected_version' => $document->fresh()->workflow_version, 'status' => 'preparing']);
-        $manager->status($staff, $document->fresh(), ['operation_token' => (string) Str::uuid(), 'expected_version' => $document->fresh()->workflow_version, 'status' => 'delivered', 'proof_reference' => 'RENEWAL-DELIVERED']);
+        $this->assertNull($document->fresh()->delivery);
         $this->assertSame('completed', $request->fresh()->status);
         $this->assertSame(1, $form->visitEvidence()->count());
     }
@@ -626,7 +634,7 @@ class IdentityJourneyTest extends TestCase
         $workflow = app(FingerprintService::class);
         $workflow->capture($staff, $form->fresh(), ['version' => $form->fresh()->version, 'operation_token' => (string) Str::uuid()]);
         $workflow->administer($staff, $form->fresh(), ['version' => $form->fresh()->version, 'decision_token' => (string) Str::uuid(), 'action' => 'approved']);
-        $this->mock(\App\Services\Pdf\Contracts\PdfRenderer::class)->shouldReceive('render')->andThrow(new \RuntimeException('synthetic storage failure'));
+        $this->mock(PdfRenderer::class)->shouldReceive('render')->andThrow(new \RuntimeException('synthetic storage failure'));
         try {
             app(IssueDocuments::class)->issue($staff, $request->fresh(), ['operation_token' => (string) Str::uuid()]);
             $this->fail('Failed generation must not issue');

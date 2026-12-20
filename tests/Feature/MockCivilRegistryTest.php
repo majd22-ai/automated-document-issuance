@@ -4,7 +4,10 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use App\Services\MockCivilRegistry;
+use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -244,8 +247,8 @@ class MockCivilRegistryTest extends TestCase
 
     public function test_panel_displays_only_available_synthetic_portraits_for_admin(): void
     {
-        $disk = \Illuminate\Support\Facades\Storage::fake('attachments');
-        $image = \Illuminate\Http\UploadedFile::fake()->image('portrait.png', 600, 600);
+        $disk = Storage::fake('attachments');
+        $image = UploadedFile::fake()->image('portrait.png', 600, 600);
         $disk->put('mock-registry/portrait.png', file_get_contents($image->getPathname()));
         $person = $this->person('Portrait Record', ['reference_photo' => 'mock-registry/portrait.png']);
         $missing = $this->person('Missing Portrait', ['reference_photo' => 'mock-registry/missing.png']);
@@ -264,7 +267,7 @@ class MockCivilRegistryTest extends TestCase
 
     public function test_admin_can_filter_both_simulations_by_service_and_existing_filters(): void
     {
-        $this->withoutMiddleware(\Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class);
+        $this->withoutMiddleware(ValidateCsrfToken::class);
         $eligible = $this->person('Candidate Match');
         $other = $this->person('Candidate Other', ['complete' => false, 'birth_date' => '2020-01-01']);
         $expired = $this->person('Expired Documents');

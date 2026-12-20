@@ -57,7 +57,7 @@ class IdentityAttestationConcurrencyTest extends TestCase
     public function test_racing_approval_and_rejection_save_exactly_one_decision_and_notice(): void
     {
         $citizen = User::factory()->create();
-        $actor = User::factory()->create(['role' => 'admin']);
+        $actor = User::factory()->create(['role' => 'employee']);
         $this->users = [$citizen->id, $actor->id];
         $request = $citizen->serviceRequests()->create(['reference' => 'REQ-'.Str::ulid(), 'service_code' => 'identity-first-issue', 'status' => 'submitted']);
         $this->requestId = $request->id;
@@ -67,7 +67,7 @@ class IdentityAttestationConcurrencyTest extends TestCase
         $this->app['env'] = 'local';
         config(['identity_card.simulation_enabled' => true]);
         $district = ResidenceDistrict::firstOrFail();
-        $official = (new NeighborhoodOfficial)->forceFill(['full_name' => 'TEST official fixture only', 'national_id' => (string) random_int(100000000000, 999999999999), 'phone' => '777123456', 'district_id' => $district->id, 'neighborhood' => 'TEST neighborhood', 'is_active' => true]);
+        $official = (new NeighborhoodOfficial)->forceFill(['user_id' => $actor->id, 'full_name' => 'TEST official fixture only', 'national_id' => (string) random_int(100000000000, 999999999999), 'phone' => '777123456', 'district_id' => $district->id, 'neighborhood' => 'TEST neighborhood', 'is_active' => true, 'can_attest' => true]);
         $official->save();
         $this->officialId = $official->id;
         $form->forceFill(['data' => ['applicant_name' => 'TEST fixture', 'neighborhood' => 'TEST neighborhood']])->save();

@@ -2,15 +2,31 @@
 
 namespace Tests\Feature;
 
+use App\Enums\RequirementState;
+use App\Enums\ServiceRequestStatus;
+use App\Models\CitizenDocument;
+use App\Models\DocumentCopy;
 use App\Models\GovernmentService;
 use App\Models\IdentityCardForm;
+use App\Models\ServiceReviewPermission;
 use App\Models\User;
-use App\Services\Identity\IdentityRenewals;
+use App\Services\FingerprintService;
+use App\Services\Identity\IdentityJourney;
+use App\Services\Identity\InitialIdentityReview;
+use App\Services\Identity\VisitEvidence;
+use App\Services\Operations\AppointmentBookings;
+use App\Services\Operations\RequestCharges;
+use App\Services\Review\ReviewAdministration;
+use App\Services\Review\ReviewDeficiencies;
+use App\Services\Review\ReviewSnapshot;
+use App\Services\ServiceEligibility;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
 class IdentityRenewalTest extends TestCase
@@ -18,7 +34,9 @@ class IdentityRenewalTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        if (DB::connection()->getDatabaseName() !== ':memory:') throw new \RuntimeException('In-memory database required');
+        if (DB::connection()->getDatabaseName() !== ':memory:') {
+            throw new \RuntimeException('In-memory database required');
+        }
         $this->artisan('migrate', ['--force' => true])->assertSuccessful();
         $this->withoutMiddleware(ValidateCsrfToken::class);
         Storage::fake('attachments');
@@ -36,6 +54,7 @@ class IdentityRenewalTest extends TestCase
             'identity_verified' => true, 'conditions_met' => true, 'reviewed_by' => $owner->id, 'reviewed_at' => now(), 'verification_reference' => 'SYNTHETIC']);
         $previous = $owner->documents()->create(['document_type' => 'identity', 'document_type_code' => 'identity', 'document_number' => 'RENEWAL-OLD', 'status' => 'active', 'issued_at' => today()->subYears(5), 'expires_at' => today()->subDay()]);
         $this->actingAs($owner)->get(route('citizen.identity-renewal.start'))->assertRedirect();
+
         return [$owner, $service, $previous, IdentityCardForm::sole()];
     }
 
@@ -76,9 +95,9 @@ class IdentityRenewalTest extends TestCase
         $this->assertSame($previous->id, $form->application->request_data['previous_document_id']);
         $this->assertNull($form->application->charge);
         $staff = User::factory()->create(['role' => 'employee']);
-        (new \App\Models\ServiceReviewPermission)->forceFill(['user_id' => $staff->id, 'government_service_id' => $form->government_service_id, 'can_review' => true, 'granted_by' => $staff->id])->save();
-        $application = $form->application->transitionTo(\App\Enums\ServiceRequestStatus::UnderReview, $staff);
-        $application->transitionTo(\App\Enums\ServiceRequestStatus::RequiresCorrection, $staff, 'أرفق صورة أوضح', ['deficiencies' => [['target_type' => 'attachment', 'target_key' => 'renewal_previous_card', 'description' => 'أرفق صورة أوضح للبطاقة']]]);
+        (new ServiceReviewPermission)->forceFill(['user_id' => $staff->id, 'government_service_id' => $form->government_service_id, 'can_review' => true, 'granted_by' => $staff->id])->save();
+        $application = $form->application->transitionTo(ServiceRequestStatus::UnderReview, $staff);
+        $application->transitionTo(ServiceRequestStatus::RequiresCorrection, $staff, 'أرفق صورة أوضح', ['deficiencies' => [['target_type' => 'attachment', 'target_key' => 'renewal_previous_card', 'description' => 'أرفق صورة أوضح للبطاقة']]]);
         $form->refresh();
         $payload = $this->payload($form);
         $this->post(route('citizen.identity-renewal.save', $form), $payload)->assertSessionHasNoErrors();
@@ -87,15 +106,15 @@ class IdentityRenewalTest extends TestCase
         $this->post(route('citizen.identity-card.submit', $form), ['version' => $form->fresh()->version, 'declaration' => 1, 'review_token' => $token])->assertSessionHasNoErrors();
         $this->assertSame('submitted', $application->fresh()->status);
         $deficiency = $application->deficiencies()->where('target_key', 'renewal_previous_card')->firstOrFail();
-        $resolution = app(\App\Services\Review\ReviewDeficiencies::class);
+        $resolution = app(ReviewDeficiencies::class);
         try {
             $resolution->assertResolution($application->fresh(), $deficiency);
             $this->fail('A replacement upload still requires employee review');
-        } catch (\Illuminate\Validation\ValidationException) {
+        } catch (ValidationException) {
             $this->assertSame('awaiting_review', $deficiency->status);
         }
-        $reviewer = app(\App\Services\Identity\InitialIdentityReview::class);
-        $application = $application->fresh()->transitionTo(\App\Enums\ServiceRequestStatus::UnderReview, $staff);
+        $reviewer = app(InitialIdentityReview::class);
+        $application = $application->fresh()->transitionTo(ServiceRequestStatus::UnderReview, $staff);
         $this->actingAs($staff)->get(route('employee.applications.review', $application))
             ->assertOk()->assertSee('نتائج التحقق الآلي من طلب التجديد')
             ->assertSee('مطابقة الاسم والبيانات مع السجل المدني')
@@ -109,23 +128,23 @@ class IdentityRenewalTest extends TestCase
         $reviewUrl = route('employee.applications.review', $application);
         $reviewStepUrl = route('employee.applications.identity-step', $application);
         $this->post($reviewStepUrl, ['task' => 'previous_card', 'outcome' => 'approved', 'fingerprint' => $task['fingerprint'],
-            'decision_token' => (string) \Illuminate\Support\Str::uuid(), 'confirmed' => 1])
+            'decision_token' => (string) Str::uuid(), 'confirmed' => 1])
             ->assertRedirect($reviewUrl.'#identity-task-photo');
         $resolution->assertResolution($application->fresh(), $deficiency);
-        app(\App\Services\Review\ReviewAdministration::class)->resolve($staff, $application->fresh(), $deficiency, [
+        app(ReviewAdministration::class)->resolve($staff, $application->fresh(), $deficiency, [
             'resolution_note' => 'تم التحقق من الصورة البديلة',
         ]);
         $task = $reviewer->tasks($form->fresh())['photo'];
         $this->post($reviewStepUrl, ['task' => 'photo', 'outcome' => 'approved', 'fingerprint' => $task['fingerprint'],
-            'decision_token' => (string) \Illuminate\Support\Str::uuid(), 'confirmed' => 1])
+            'decision_token' => (string) Str::uuid(), 'confirmed' => 1])
             ->assertRedirect($reviewUrl.'#renewal-pickup-booking');
         $this->get($reviewUrl)->assertOk()->assertSee('id="renewal-pickup-booking"', false);
 
         $application->refresh();
         $decision = [
-            'action' => 'accept', 'decision_token' => (string) \Illuminate\Support\Str::uuid(),
+            'action' => 'accept', 'decision_token' => (string) Str::uuid(),
             'expected_version' => $application->review_version, 'expected_rules_version' => $service->rules_version,
-            'expected_fingerprint' => app(\App\Services\Review\ReviewSnapshot::class)->fingerprint($application),
+            'expected_fingerprint' => app(ReviewSnapshot::class)->fingerprint($application),
             'visit_starts_at' => now(config('operations.timezone'))->addDays(2)->format('Y-m-d\TH:i'),
             'visit_center' => 'مركز الاستلام التجريبي، شارع المركز',
         ];
@@ -138,7 +157,7 @@ class IdentityRenewalTest extends TestCase
         $this->assertTrue($owner->notifications()->where('data->kind', 'renewal_invoice')->exists());
 
         $this->actingAs($owner)->postJson(route('citizen.demo-postal.pay'), [
-            'invoice' => $charge->invoice_number, 'operation_token' => (string) \Illuminate\Support\Str::uuid(),
+            'invoice' => $charge->invoice_number, 'operation_token' => (string) Str::uuid(),
         ])->assertOk()->assertJsonPath('status', 'paid');
         $this->get(route('citizen.identity-renewal.pickup-form', $form))->assertOk()->assertHeader('Content-Type', 'application/pdf');
         $this->assertNull($form->fresh()->arrived_at);
@@ -206,8 +225,8 @@ class IdentityRenewalTest extends TestCase
         ])->assertSessionHasNoErrors()->assertRedirect();
         $application = $form->fresh()->application;
         $this->assertSame('submitted', $application->status);
-        $report = app(\App\Services\ServiceEligibility::class)->evaluate(
-            $owner, $form->service, $application, \App\Enums\ServiceRequestStatus::Accepted
+        $report = app(ServiceEligibility::class)->evaluate(
+            $owner, $form->service, $application, ServiceRequestStatus::Accepted
         );
         $this->assertFalse($report->eligible());
         $this->assertTrue($report->checks['identity']->mandatory);
@@ -230,16 +249,16 @@ class IdentityRenewalTest extends TestCase
             'service_code' => $service->code, 'status' => 'accepted', 'reference' => 'RENEWAL-POSTAL-TEST',
         ]);
         $form->forceFill(['citizen_service_request_id' => $request->id, 'submitted_at' => now()])->save();
-        $charge = app(\App\Services\Operations\RequestCharges::class)->ensure($request);
+        $charge = app(RequestCharges::class)->ensure($request);
         $this->assertNotNull($charge?->invoice_number);
         $formUrl = route('citizen.identity-renewal.pickup-form', $form);
         $this->get($formUrl)->assertNotFound();
-        $payload = ['invoice' => $charge->invoice_number, 'operation_token' => (string) \Illuminate\Support\Str::uuid()];
+        $payload = ['invoice' => $charge->invoice_number, 'operation_token' => (string) Str::uuid()];
         $this->postJson(route('citizen.demo-postal.pay'), $payload)->assertUnprocessable()->assertJsonValidationErrors('invoice');
         $this->assertSame('due', $charge->fresh()->status);
 
         $employee = User::factory()->create(['role' => 'employee']);
-        app(\App\Services\Operations\AppointmentBookings::class)->reserveForAcceptance($employee, $owner, $service, $request, [
+        app(AppointmentBookings::class)->reserveForAcceptance($employee, $owner, $service, $request, [
             'visit_starts_at' => now(config('operations.timezone'))->addDays(2)->format('Y-m-d\TH:i'),
             'visit_center' => 'مركز التجديد',
         ]);
@@ -254,12 +273,12 @@ class IdentityRenewalTest extends TestCase
         $this->get($details)->assertOk()->assertSee('استلام النموذج الإلكتروني')->assertSee('مركز التجديد');
         $this->get($formUrl)->assertOk()->assertHeader('Content-Type', 'application/pdf');
         $this->actingAs(User::factory()->create())->get($formUrl)->assertForbidden();
-        $checks = app(\App\Services\Identity\IdentityJourney::class)->checks(
-            $request->fresh(), \App\Enums\ServiceRequestStatus::Approved,
+        $checks = app(IdentityJourney::class)->checks(
+            $request->fresh(), ServiceRequestStatus::Approved,
         );
         $this->assertSame(['identity_renewal_payment', 'identity_renewal_pickup'], array_column($checks, 'code'));
         foreach ($checks as $check) {
-            $this->assertSame(\App\Enums\RequirementState::Met, $check->state);
+            $this->assertSame(RequirementState::Met, $check->state);
         }
         $this->assertNull($form->fresh()->arrived_at);
     }
@@ -341,7 +360,7 @@ class IdentityRenewalTest extends TestCase
         $form->refresh();
 
         $staff = User::factory()->create(['role' => 'employee']);
-        (new \App\Models\ServiceReviewPermission)->forceFill([
+        (new ServiceReviewPermission)->forceFill([
             'user_id' => $staff->id,
             'government_service_id' => $form->government_service_id,
             'can_review' => true,
@@ -349,7 +368,7 @@ class IdentityRenewalTest extends TestCase
             'granted_by' => $staff->id,
         ])->save();
 
-        $application = $form->application->transitionTo(\App\Enums\ServiceRequestStatus::UnderReview, $staff);
+        $application = $form->application->transitionTo(ServiceRequestStatus::UnderReview, $staff);
         $this->actingAs($staff)->get(route('employee.applications.review', $application))
             ->assertOk()
             ->assertSeeInOrder([
@@ -361,7 +380,7 @@ class IdentityRenewalTest extends TestCase
                 'صنعاء',
             ]);
 
-        $reviewer = app(\App\Services\Identity\InitialIdentityReview::class);
+        $reviewer = app(InitialIdentityReview::class);
         $stepUrl = route('employee.applications.identity-step', $application);
         foreach (['previous_card', 'photo'] as $taskKey) {
             $task = $reviewer->tasks($form->fresh())[$taskKey];
@@ -369,7 +388,7 @@ class IdentityRenewalTest extends TestCase
                 'task' => $taskKey,
                 'outcome' => 'approved',
                 'fingerprint' => $task['fingerprint'],
-                'decision_token' => (string) \Illuminate\Support\Str::uuid(),
+                'decision_token' => (string) Str::uuid(),
                 'confirmed' => 1,
             ])->assertRedirect();
         }
@@ -377,10 +396,10 @@ class IdentityRenewalTest extends TestCase
         $application->refresh();
         $this->post(route('employee.applications.decisions', $application), [
             'action' => 'accept',
-            'decision_token' => (string) \Illuminate\Support\Str::uuid(),
+            'decision_token' => (string) Str::uuid(),
             'expected_version' => $application->review_version,
             'expected_rules_version' => $service->rules_version,
-            'expected_fingerprint' => app(\App\Services\Review\ReviewSnapshot::class)->fingerprint($application),
+            'expected_fingerprint' => app(ReviewSnapshot::class)->fingerprint($application),
             'visit_starts_at' => now(config('operations.timezone'))->addDays(2)->format('Y-m-d\TH:i'),
             'visit_center' => 'مركز الاستلام التجريبي',
             'renewal_review_confirmed' => 1,
@@ -474,7 +493,7 @@ class IdentityRenewalTest extends TestCase
 
         // 2. الموظف يراجع ويقبل الطلب مبدئياً
         $staff = User::factory()->create(['role' => 'employee']);
-        (new \App\Models\ServiceReviewPermission)->forceFill([
+        (new ServiceReviewPermission)->forceFill([
             'user_id' => $staff->id,
             'government_service_id' => $form->government_service_id,
             'can_review' => true,
@@ -484,20 +503,20 @@ class IdentityRenewalTest extends TestCase
             'granted_by' => $staff->id,
         ])->save();
 
-        $application = $form->application->transitionTo(\App\Enums\ServiceRequestStatus::UnderReview, $staff);
-        $reviewer = app(\App\Services\Identity\InitialIdentityReview::class);
+        $application = $form->application->transitionTo(ServiceRequestStatus::UnderReview, $staff);
+        $reviewer = app(InitialIdentityReview::class);
         foreach (['previous_card', 'photo'] as $taskKey) {
             $task = $reviewer->tasks($form->fresh())[$taskKey];
             $this->actingAs($staff)->post(route('employee.applications.identity-step', $application), [
                 'task' => $taskKey, 'outcome' => 'approved', 'fingerprint' => $task['fingerprint'],
-                'decision_token' => (string) \Illuminate\Support\Str::uuid(), 'confirmed' => 1,
+                'decision_token' => (string) Str::uuid(), 'confirmed' => 1,
             ])->assertRedirect();
         }
         $application->refresh();
         $this->actingAs($staff)->post(route('employee.applications.decisions', $application), [
-            'action' => 'accept', 'decision_token' => (string) \Illuminate\Support\Str::uuid(),
+            'action' => 'accept', 'decision_token' => (string) Str::uuid(),
             'expected_version' => $application->review_version, 'expected_rules_version' => $service->rules_version,
-            'expected_fingerprint' => app(\App\Services\Review\ReviewSnapshot::class)->fingerprint($application),
+            'expected_fingerprint' => app(ReviewSnapshot::class)->fingerprint($application),
             'visit_starts_at' => now(config('operations.timezone'))->addDays(2)->format('Y-m-d\TH:i'),
             'visit_center' => 'المركز الرئيسي', 'renewal_review_confirmed' => 1,
         ])->assertSessionHasNoErrors();
@@ -505,33 +524,33 @@ class IdentityRenewalTest extends TestCase
         // 3. المواطن يسدد الرسوم
         $charge = $application->charge()->firstOrFail();
         $this->actingAs($owner)->postJson(route('citizen.demo-postal.pay'), [
-            'invoice' => $charge->invoice_number, 'operation_token' => (string) \Illuminate\Support\Str::uuid(),
+            'invoice' => $charge->invoice_number, 'operation_token' => (string) Str::uuid(),
         ])->assertOk()->assertJsonPath('status', 'paid');
 
         // 4. الحضور والبصمة والاعتماد الإداري
         $booking = $application->appointments()->with('slot')->latest('id')->firstOrFail();
         $booking->slot->forceFill(['starts_at' => now()->startOfHour(), 'ends_at' => now()->startOfHour()->addHours(2), 'is_active' => true])->save();
-        $fingerprints = app(\App\Services\FingerprintService::class);
-        $form->forceFill(['status' => 'pending_fingerprint_attendance'])->save();
+        $fingerprints = app(FingerprintService::class);
+        $this->assertSame('pending_fingerprint_attendance', $form->fresh()->status);
         $form = $fingerprints->arrive($staff, $form->fresh(), ['version' => $form->fresh()->version, 'evidence_reference' => 'ARR-100']);
-        $evidenceRow = app(\App\Services\Identity\VisitEvidence::class)->store(
+        $evidenceRow = app(VisitEvidence::class)->store(
             $staff, $form->fresh(), 'card_photo', UploadedFile::fake()->image('card_photo.png', 600, 600), $form->fresh()->version
         );
-        app(\App\Services\Identity\VisitEvidence::class)->review($staff, $evidenceRow, 'approved', null, $form->fresh()->version);
-        $fingerprints->capture($staff, $form->fresh(), ['version' => $form->fresh()->version, 'operation_token' => (string) \Illuminate\Support\Str::uuid()]);
+        app(VisitEvidence::class)->review($staff, $evidenceRow, 'approved', null, $form->fresh()->version);
+        $fingerprints->capture($staff, $form->fresh(), ['version' => $form->fresh()->version, 'operation_token' => (string) Str::uuid()]);
 
         $fingerprints->administer($staff, $form->fresh(), [
-            'version' => $form->fresh()->version, 'action' => 'approved', 'decision_token' => (string) \Illuminate\Support\Str::uuid(),
+            'version' => $form->fresh()->version, 'action' => 'approved', 'decision_token' => (string) Str::uuid(),
         ]);
         $application->refresh();
         $this->assertSame('approved', $application->status);
 
         // 5. إصدار البطاقة من الموظف -> إكمال الطلب تلقائياً دون دورة تسليم
         $this->actingAs($staff)->post(route('employee.issuance.store', $application->id), [
-            'operation_token' => (string) \Illuminate\Support\Str::uuid(),
+            'operation_token' => (string) Str::uuid(),
             'expected_version' => $application->review_version,
             'expected_rules_version' => $service->rules_version,
-            'expected_fingerprint' => app(\App\Services\Review\ReviewSnapshot::class)->fingerprint($application),
+            'expected_fingerprint' => app(ReviewSnapshot::class)->fingerprint($application),
             'previous_document_id' => $previousDoc->id,
         ])->assertSessionHasNoErrors()->assertRedirect();
 
@@ -561,20 +580,20 @@ class IdentityRenewalTest extends TestCase
         $this->actingAs(User::factory()->create())->get(route('citizen.documents.electronic-card', $issuedDoc))->assertNotFound();
 
         // 7. الموظف يشاهد البطاقة ويملك زر الطباعة، ولا تنشأ وثائق أو نسخ مكررة عند التحديث/الطباعة
-        $docCountBefore = \App\Models\CitizenDocument::count();
-        $copyCountBefore = \App\Models\DocumentCopy::count();
+        $docCountBefore = CitizenDocument::count();
+        $copyCountBefore = DocumentCopy::count();
         $this->actingAs($staff)->get(route('employee.documents.electronic-card', $issuedDoc))
             ->assertOk()
             ->assertSee('طارق عبدالله يحيى')
             ->assertSee('id="print-identity-card"', false)
             ->assertSee('طباعة البطاقة');
         $this->actingAs($staff)->get(route('employee.documents.electronic-card', $issuedDoc))->assertOk();
-        $this->assertSame($docCountBefore, \App\Models\CitizenDocument::count());
-        $this->assertSame($copyCountBefore, \App\Models\DocumentCopy::count());
+        $this->assertSame($docCountBefore, CitizenDocument::count());
+        $this->assertSame($copyCountBefore, DocumentCopy::count());
 
         // محاولة استخدام مسار التسليم لخدمة تجديد البطاقة مرفوضة
         $this->actingAs($staff)->post(route('employee.documents.delivery.status', $issuedDoc), [
-            'operation_token' => (string) \Illuminate\Support\Str::uuid(),
+            'operation_token' => (string) Str::uuid(),
             'expected_version' => $issuedDoc->workflow_version,
             'status' => 'delivered',
             'proof_reference' => $application->reference,
@@ -597,12 +616,12 @@ class IdentityRenewalTest extends TestCase
         ]);
         $form->forceFill(['citizen_service_request_id' => $request->id, 'submitted_at' => now()])->save();
         $employee = User::factory()->create(['role' => 'employee']);
-        app(\App\Services\Operations\AppointmentBookings::class)->reserveForAcceptance($employee, $owner, $service, $request, [
+        app(AppointmentBookings::class)->reserveForAcceptance($employee, $owner, $service, $request, [
             'visit_starts_at' => now(config('operations.timezone'))->addDays(2)->format('Y-m-d\TH:i'),
             'visit_center' => 'مركز استلام صنعاء',
         ]);
-        $charge = app(\App\Services\Operations\RequestCharges::class)->ensure($request);
-        app(\App\Services\Identity\IdentityJourney::class)->notify(
+        $charge = app(RequestCharges::class)->ensure($request);
+        app(IdentityJourney::class)->notify(
             $owner,
             $request,
             'invoice:'.$charge->id,
@@ -632,7 +651,7 @@ class IdentityRenewalTest extends TestCase
         // 3. السداد عبر مكتب البريد التجريبي يصدر الإشعار الثاني بالموعد وخطوات الاستلام
         $this->actingAs($owner)->postJson(route('citizen.demo-postal.pay'), [
             'invoice' => $charge->invoice_number,
-            'operation_token' => (string) \Illuminate\Support\Str::uuid(),
+            'operation_token' => (string) Str::uuid(),
         ])->assertOk()->assertJsonPath('status', 'paid');
 
         $secondNotice = $owner->notifications()->where('data->kind', 'renewal_paid')->sole();
@@ -668,11 +687,11 @@ class IdentityRenewalTest extends TestCase
             'data' => array_replace($form->data ?? [], ['phone' => '771234567']),
         ])->save();
         $employee = User::factory()->create(['role' => 'employee']);
-        app(\App\Services\Operations\AppointmentBookings::class)->reserveForAcceptance($employee, $owner, $service, $request, [
+        app(AppointmentBookings::class)->reserveForAcceptance($employee, $owner, $service, $request, [
             'visit_starts_at' => now(config('operations.timezone'))->addDays(2)->format('Y-m-d\TH:i'),
             'visit_center' => 'مركز المحفظة للتجديد',
         ]);
-        $charge = app(\App\Services\Operations\RequestCharges::class)->ensure($request);
+        $charge = app(RequestCharges::class)->ensure($request);
         $this->assertNotNull($charge?->invoice_number);
 
         $otp = $this->actingAs($owner)->postJson(route('citizen.applications.payment-otp', $request), [

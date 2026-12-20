@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Enums\VerificationStatus;
+use App\Models\GovernmentService;
+use App\Models\ServiceReviewPermission;
 use App\Models\User;
 use App\Services\Integrations\LocalCivilRegistryProvider;
 use App\Services\Integrations\VerificationContext;
@@ -37,7 +39,7 @@ class CivilRegistrySimulationTest extends TestCase
         $user = User::factory()->create();
         $user->forceFill(['role' => $role, 'is_active' => true])->save();
         if ($role === 'employee') {
-            (new \App\Models\ServiceReviewPermission)->forceFill(['user_id'=>$user->id,'government_service_id'=>\App\Models\GovernmentService::where('code','identity-first-issue')->value('id'),'can_verify'=>true,'granted_by'=>$user->id])->save();
+            (new ServiceReviewPermission)->forceFill(['user_id' => $user->id, 'government_service_id' => GovernmentService::where('code', 'identity-first-issue')->value('id'), 'can_verify' => true, 'granted_by' => $user->id])->save();
         }
 
         return $user;

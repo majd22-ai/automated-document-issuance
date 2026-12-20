@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\GovernmentService;
+use App\Models\IdentityCardForm;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -38,7 +39,7 @@ class GovernmentServicesTest extends TestCase
             ->assertSee('خدمات مصلحة الأحوال المدنية')
             ->assertSee('خدمات مصلحة الهجرة والجوازات والجنسية')
             ->assertSee('خدمات الإدارة العامة للمرور')
-            ->assertSee('المواعيد والاستعلام والمتابعة')
+            ->assertSee('الاستعلام والمتابعة')
             ->assertSee('قيد المطابقة والاعتماد')
             ->assertSee('https://www.cra.gov.ye/home')
             ->assertSee('https://trye.gov.ye/services/servicesGuide')
@@ -48,7 +49,7 @@ class GovernmentServicesTest extends TestCase
         $xpath = new \DOMXPath($dom);
         $this->assertCount(4, $xpath->query('//section[@id="service-requirements"]//details'));
         $links = $xpath->query('//section[@id="service-requirements"]//details/nav/a');
-        $this->assertCount(13, $links);
+        $this->assertCount(12, $links);
         foreach ($links as $link) {
             $href = $link->getAttribute('href');
             $fragment = parse_url($href, PHP_URL_FRAGMENT);
@@ -58,7 +59,6 @@ class GovernmentServicesTest extends TestCase
                 $this->get(parse_url($href, PHP_URL_PATH))->assertOk()->assertSee('id="civil-registry-requirements"', false);
             }
         }
-        $this->assertSame(route('appointments.book'), $xpath->query('//section[@id="service-requirements"]//a[contains(@href,"appointments/book")]')->item(0)->getAttribute('href'));
         $this->assertSame(route('inquiry.reference'), $xpath->query('//section[@id="service-requirements"]//a[contains(@href,"inquiry/request")]')->item(0)->getAttribute('href'));
         $this->get(route('services.civil-registry.guide', 'identity'))
             ->assertOk()->assertSee('لم يتوفر رقم إصدارها أو تاريخها')
@@ -90,7 +90,7 @@ class GovernmentServicesTest extends TestCase
     public function test_catalog_uses_database_and_inactive_services_are_not_offered(): void
     {
         GovernmentService::query()->update(['is_active' => false]);
-        $this->get('/services')->assertNotFound();
+        $this->get('/services')->assertRedirect('/e-services');
         $this->get('/services/identity')->assertOk()
             ->assertSee('لا توجد خدمات مفعّلة')
             ->assertDontSee('جميع الخدمات الحكومية');
@@ -153,6 +153,7 @@ class GovernmentServicesTest extends TestCase
             ->assertSee('معلومات الخدمة');
 
         $service->update(['rules_approved' => false]);
+        GovernmentService::whereIn('document_type', ['identity', 'birth_certificate', 'death_certificate', 'civil_correction', 'family_record'])->whereKeyNot($service->id)->update(['is_active' => false]);
         $this->actingAs($this->user())->get('/services/identity')->assertOk()
             ->assertSee('بدء الطلب بانتظار اعتماد متطلباتها.')
             ->assertDontSee('بدء الخدمة أو متابعة المسودة');
@@ -164,12 +165,12 @@ class GovernmentServicesTest extends TestCase
         $this->get(route('citizen.identity-card.start'))->assertRedirect('/login');
         $citizen = $this->user();
         $this->actingAs($citizen)->get(route('citizen.identity-card.start'))->assertRedirect();
-        $form = \App\Models\IdentityCardForm::sole();
+        $form = IdentityCardForm::sole();
         $this->assertSame($citizen->id, $form->user_id);
         $this->assertSame($service->id, $form->government_service_id);
         $this->actingAs($citizen)->get(route('citizen.identity-card.start'))
             ->assertRedirect(route('citizen.identity-card.show', ['form' => $form, 'step' => 1]));
-        $this->assertSame(1, \App\Models\IdentityCardForm::count());
+        $this->assertSame(1, IdentityCardForm::count());
     }
 
     public function test_start_requires_login_citizen_role_and_complete_data(): void
@@ -205,7 +206,8 @@ class GovernmentServicesTest extends TestCase
     public function test_unapproved_disabled_or_unassessed_service_cannot_start(): void
     {
         $citizen = $this->user();
-        $service = $this->service();
+        $service = $this->service('birth-certificate-first-issue');
+        $service->update(['required_documents' => [], 'verification_rules' => ['restriction_source' => 'manual']]);
         $this->actingAs($citizen)->get('/citizen/applications/new?service='.$service->code)->assertStatus(422)->assertSee('تقييم');
         $this->approve($citizen, $service);
         $service->update(['is_active' => false]);
@@ -216,7 +218,8 @@ class GovernmentServicesTest extends TestCase
     public function test_eligible_handoff_rechecks_server_and_never_creates_request(): void
     {
         $citizen = $this->user();
-        $service = $this->service();
+        $service = $this->service('birth-certificate-first-issue');
+        $service->update(['required_documents' => [], 'verification_rules' => ['restriction_source' => 'manual']]);
         $this->approve($citizen, $service);
         $this->actingAs($citizen)->get('/citizen/applications/new?service='.$service->code)->assertOk()->assertSee($service->name);
         $response = $this->post('/citizen/services/'.$service->id.'/start', ['service' => 'passport-renewal', 'eligible' => true]);

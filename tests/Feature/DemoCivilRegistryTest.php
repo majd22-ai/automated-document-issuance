@@ -2,16 +2,20 @@
 
 namespace Tests\Feature;
 
+use App\Http\Controllers\ApplicationReviewController;
+use App\Models\CitizenServiceRequest;
 use App\Models\DemoCivilDocument;
+use App\Models\DemoCivilFamily;
 use App\Models\DemoCivilPerson;
 use App\Models\DemoCivilRecord;
 use App\Models\GovernmentService;
 use App\Models\ServiceReviewPermission;
 use App\Models\User;
 use Database\Seeders\DemoCivilRegistrySeeder;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Http\UploadedFile;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\TestCase;
 
 class DemoCivilRegistryTest extends TestCase
@@ -263,7 +267,7 @@ class DemoCivilRegistryTest extends TestCase
 
     public function test_membership_endpoint_cannot_silently_replace_or_demote_family_head(): void
     {
-        $family = \App\Models\DemoCivilFamily::firstOrFail();
+        $family = DemoCivilFamily::firstOrFail();
         $this->actingAs($this->actor('admin'))->postJson('/admin/demo-civil-registry/families/'.$family->id.'/members', [
             'person_id' => $family->head_person_id, 'relationship' => 'child', 'status' => 'former',
         ])->assertUnprocessable();
@@ -320,7 +324,7 @@ class DemoCivilRegistryTest extends TestCase
         try {
             app(DemoCivilRegistrySeeder::class)->run();
             $this->fail('Production seeding must be refused');
-        } catch (\Symfony\Component\HttpKernel\Exception\HttpException $exception) {
+        } catch (HttpException $exception) {
             $this->assertSame(403, $exception->getStatusCode());
         }
     }
@@ -347,10 +351,10 @@ class DemoCivilRegistryTest extends TestCase
 
     public function test_suggested_section_maps_all_eight_types_without_granting_access(): void
     {
-        $controller = new \App\Http\Controllers\ApplicationReviewController;
+        $controller = new ApplicationReviewController;
         $method = new \ReflectionMethod($controller, 'suggestedRegistrySection');
         foreach (['birth_certificate' => 'birth', 'identity' => 'identity_card', 'marriage' => 'marriage', 'divorce' => 'divorce', 'death' => 'death', 'family' => 'family', 'correction' => 'correction', 'civil_restriction' => 'restriction'] as $type => $expected) {
-            $application = new \App\Models\CitizenServiceRequest;
+            $application = new CitizenServiceRequest;
             $application->forceFill(['service_snapshot' => ['document_type' => $type, 'code' => 'unknown'], 'request_type' => 'issue']);
             $this->assertSame($expected, $method->invoke($controller, $application));
         }
@@ -362,7 +366,9 @@ class DemoCivilRegistryTest extends TestCase
         $employee = $this->actor('employee');
         config(['demo_civil_registry.enabled' => false]);
         $queries = [];
-        DB::listen(function ($query) use (&$queries) { $queries[] = $query->sql; });
+        DB::listen(function ($query) use (&$queries) {
+            $queries[] = $query->sql;
+        });
         $this->actingAs($admin)->get('/admin/review-permissions')->assertOk()->assertDontSee('name="can_access_demo_civil_registry"', false);
         $this->assertStringNotContainsString('can_access_demo_civil_registry', implode('\n', $queries));
         $this->post('/admin/users/'.$employee->id.'/demo-civil-registry-access', ['can_access_demo_civil_registry' => 1])->assertForbidden();
@@ -372,7 +378,7 @@ class DemoCivilRegistryTest extends TestCase
     {
         $this->actingAs($this->actor('admin'));
         $this->post('/admin/demo-civil-registry/families', ['demo_identifier' => 'DEMO-FAM-000021', 'head_person_id' => 1])->assertRedirect()->assertSessionHasNoErrors();
-        $family = \App\Models\DemoCivilFamily::where('demo_identifier', 'DEMO-FAM-000021')->firstOrFail();
+        $family = DemoCivilFamily::where('demo_identifier', 'DEMO-FAM-000021')->firstOrFail();
         $this->patch('/admin/demo-civil-registry/families/'.$family->id, ['demo_identifier' => $family->demo_identifier, 'head_person_id' => 2])->assertRedirect()->assertSessionHasNoErrors();
         $this->assertSame(2, $family->fresh()->head_person_id);
         $this->post('/admin/demo-civil-registry/records', [

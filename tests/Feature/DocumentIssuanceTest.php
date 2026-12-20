@@ -5,14 +5,20 @@ namespace Tests\Feature;
 use App\Contracts\ServiceEvidenceSource;
 use App\Enums\ServiceRequestStatus;
 use App\Models\CitizenDocument;
+use App\Models\DrivingLicenseTestAttempt;
 use App\Models\GovernmentService;
+use App\Models\MedicalExamination;
+use App\Models\RequestCharge;
 use App\Models\RequestDeficiency;
 use App\Models\ServiceReviewPermission;
 use App\Models\User;
 use App\Services\Issuance\DocumentAudit;
 use App\Services\Issuance\DocumentNumbers;
-use App\Services\Issuance\ElectronicCopies;
 use App\Services\Issuance\IssueDocuments;
+use App\Services\Pdf\Contracts\PdfRenderer;
+use App\Services\Pdf\Contracts\PdfTemplateInterface;
+use App\Services\Pdf\DocumentDataPreparer;
+use App\Services\Pdf\Renderers\MpdfRenderer;
 use App\Services\Requirements\EvidenceLookup;
 use App\Services\Review\ReviewSnapshot;
 use Illuminate\Support\Facades\DB;
@@ -66,7 +72,31 @@ class DocumentIssuanceTest extends TestCase
         $service->update(array_merge(['is_active' => true, 'rules_approved' => true, 'source_reference' => 'TEST service policy', 'issuance_rules' => $this->rules()], $serviceExtra));
         $service->assessments()->create(['user_id' => $citizen->id, 'rules_version' => $service->rules_version, 'identity_verified' => true, 'conditions_met' => true, 'verification_reference' => 'TEST ONLY', 'reviewed_by' => $admin->id, 'reviewed_at' => now()]);
         (new ServiceReviewPermission)->forceFill(['user_id' => $employee->id, 'government_service_id' => $service->id, 'can_review' => true, 'can_approve' => true, 'can_issue' => true, 'can_deliver' => true, 'granted_by' => $admin->id])->save();
-        $request = $citizen->serviceRequests()->create(['reference' => 'ISSUE-'.Str::uuid(), 'service_code' => $service->code, 'status' => 'submitted']);
+        $requestData = $code === 'license-first-issue' ? ['license_class' => 'خصوصي'] : [];
+        $request = $citizen->serviceRequests()->make(['reference' => 'ISSUE-'.Str::uuid(), 'service_code' => $service->code, 'status' => 'submitted']);
+        $request->forceFill(['request_data' => $requestData])->save();
+        if ($approve && $code === 'license-first-issue') {
+            (new MedicalExamination)->forceFill([
+                'citizen_service_request_id' => $request->id, 'user_id' => $citizen->id, 'government_service_id' => $service->id,
+                'rules_version' => $service->rules_version, 'result' => 'passed', 'examined_at' => today()->toDateString(),
+                'expires_at' => today()->addYear()->toDateString(), 'source_reference' => 'MED-ISSUE-TEST',
+                'recorded_by' => $employee->id, 'recorded_at' => now(),
+            ])->save();
+            foreach (['theory', 'practical'] as $testType) {
+                (new DrivingLicenseTestAttempt)->forceFill([
+                    'citizen_service_request_id' => $request->id, 'user_id' => $citizen->id, 'government_service_id' => $service->id,
+                    'test_type' => $testType, 'attempt_number' => 1, 'result' => 'passed',
+                    'tested_at' => today()->toDateString(), 'recorded_by' => $employee->id,
+                ])->save();
+            }
+            if ((float) ($service->fee ?? 0) > 0 || ($service->workflow_rules['payment']['required'] ?? false)) {
+                (new RequestCharge)->forceFill([
+                    'citizen_service_request_id' => $request->id, 'user_id' => $citizen->id, 'government_service_id' => $service->id,
+                    'amount' => $service->fee ?: '4000.00', 'currency' => $service->currency ?: 'YER', 'status' => 'paid',
+                    'invoice_number' => 'INV-'.Str::upper(Str::random(8)), 'paid_at' => now(),
+                ])->save();
+            }
+        }
         if ($approve) {
             $request = $request->transitionTo(ServiceRequestStatus::UnderReview, $employee);
             $request = $request->transitionTo(ServiceRequestStatus::Accepted, $employee);
@@ -162,8 +192,9 @@ class DocumentIssuanceTest extends TestCase
     public function test_copy_failure_rolls_back_document_request_and_audit_and_allows_retry(): void
     {
         [$citizen,$employee,$service,$request] = $this->fixtures();
-        $this->app->bind(\App\Services\Pdf\Contracts\PdfRenderer::class, fn () => new class implements \App\Services\Pdf\Contracts\PdfRenderer {
-            public function render(string $html, \App\Services\Pdf\Contracts\PdfTemplateInterface $template): string
+        $this->app->bind(PdfRenderer::class, fn () => new class implements PdfRenderer
+        {
+            public function render(string $html, PdfTemplateInterface $template): string
             {
                 throw new \RuntimeException('TEST unavailable storage');
             }
@@ -172,7 +203,7 @@ class DocumentIssuanceTest extends TestCase
         $this->assertSame('approved', $request->fresh()->status);
         $this->assertSame(0, CitizenDocument::count());
         $this->assertSame(0, DB::table('document_events')->count());
-        $this->app->bind(\App\Services\Pdf\Contracts\PdfRenderer::class, \App\Services\Pdf\Renderers\MpdfRenderer::class);
+        $this->app->bind(PdfRenderer::class, MpdfRenderer::class);
         $this->issue($employee, $request)->assertSessionHasNoErrors();
         $this->assertNotNull($request->fresh()->issuedDocument);
     }
@@ -225,8 +256,9 @@ class DocumentIssuanceTest extends TestCase
     public function test_failed_renewal_copy_leaves_old_document_unchanged(): void
     {
         [$citizen,$employee,$service,$request,$previous] = $this->renewal();
-        $this->app->bind(\App\Services\Pdf\Contracts\PdfRenderer::class, fn () => new class implements \App\Services\Pdf\Contracts\PdfRenderer {
-            public function render(string $html, \App\Services\Pdf\Contracts\PdfTemplateInterface $template): string
+        $this->app->bind(PdfRenderer::class, fn () => new class implements PdfRenderer
+        {
+            public function render(string $html, PdfTemplateInterface $template): string
             {
                 throw new \RuntimeException('TEST copy failure');
             }
@@ -406,7 +438,7 @@ class DocumentIssuanceTest extends TestCase
         $citizen->forceFill(['name' => 'TEST changed holder name'])->save();
         $this->actingAs($employee)->post('/employee/documents/'.$document->id.'/regenerate', $this->command($document, ['reason' => 'TEST stable holder snapshot']))->assertSessionHasNoErrors();
         $this->assertSame($name, $document->fresh()->holder_snapshot['name']);
-        $this->assertSame($name, app(\App\Services\Pdf\DocumentDataPreparer::class)->prepare($document->fresh())['holder_name']);
+        $this->assertSame($name, app(DocumentDataPreparer::class)->prepare($document->fresh())['holder_name']);
         $download = $this->actingAs($citizen)->get('/citizen/documents/'.$document->id.'/download')->assertOk()->assertHeader('Content-Type', 'application/pdf');
         $this->assertStringStartsWith('%PDF-', $download->getContent());
     }

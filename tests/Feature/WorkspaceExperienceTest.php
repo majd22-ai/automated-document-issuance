@@ -55,7 +55,7 @@ class WorkspaceExperienceTest extends TestCase
     public function test_admin_pages_have_workspace_navigation_and_keep_real_forms(): void
     {
         $this->actingAs(User::factory()->create(['role' => 'admin']));
-        foreach (['users', 'employees', 'departments', 'services', 'review-permissions', 'reports', 'integrations', 'settings', 'audit-logs'] as $page) {
+        foreach (['users', 'employees', 'services', 'review-permissions', 'reports', 'audit-logs'] as $page) {
             $this->get('/admin/'.$page)->assertOk()->assertSee('id="ops-navigation"', false)->assertSee('operations-workspace.css');
         }
     }

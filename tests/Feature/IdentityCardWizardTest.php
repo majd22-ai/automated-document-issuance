@@ -2,14 +2,15 @@
 
 namespace Tests\Feature;
 
-use App\Models\IdentityCardForm;
 use App\Models\IdentityCardAttestation;
+use App\Models\IdentityCardForm;
 use App\Models\ServiceReviewPermission;
 use App\Models\User;
 use App\Services\Attachments\ManageAttachments;
 use App\Services\IdentityCardForms;
-use Illuminate\Http\UploadedFile;
+use App\Services\ResidenceLocations;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Facades\Storage;
@@ -79,7 +80,7 @@ class IdentityCardWizardTest extends TestCase
             ->assertSeeInOrder(['دولة الإقامة', 'محافظة الإقامة / المنطقة', 'مديرية الإقامة / التقسيم الإداري']);
         $data = array_replace($this->data(3), ['residence_country' => 'السعودية', 'residence_governorate' => 'تعز', 'residence_district' => 'المعافر']);
         $this->save($form, 3, ['data' => $data])->assertSessionHasErrors('data.residence_governorate');
-        $region = collect(app(\App\Services\ResidenceLocations::class)->governorates('SA'))->first(fn ($row) => count($row['districts']) > 0);
+        $region = collect(app(ResidenceLocations::class)->governorates('SA'))->first(fn ($row) => count($row['districts']) > 0);
         $data['residence_governorate'] = $region['name'];
         $data['residence_district'] = $region['districts'][0]['name'];
         $this->save($form, 3, ['data' => $data])->assertSessionHasNoErrors()->assertRedirect();

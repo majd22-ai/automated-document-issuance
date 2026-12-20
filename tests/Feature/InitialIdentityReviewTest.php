@@ -2,24 +2,30 @@
 
 namespace Tests\Feature;
 
+use App\Enums\RequirementState;
+use App\Enums\ServiceRequestStatus;
+use App\Models\CitizenAttachment;
 use App\Models\GovernmentService;
+use App\Models\IdentityCardAttestation;
 use App\Models\IdentityCardForm;
 use App\Models\IdentityCardWitness;
-use App\Models\User;
-use App\Models\CitizenAttachment;
-use App\Models\IdentityCardAttestation;
 use App\Models\ServiceReviewPermission;
+use App\Models\User;
 use App\Services\Identity\InitialIdentityReview;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
-use Illuminate\Support\Facades\Storage;
+use App\Services\Review\ReviewActions;
+use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Tests\Support\InitialIdentityEvidence;
 use Tests\TestCase;
 
 class InitialIdentityReviewTest extends TestCase
 {
-    use \Tests\Support\InitialIdentityEvidence;
+    use InitialIdentityEvidence;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -28,7 +34,7 @@ class InitialIdentityReviewTest extends TestCase
         }
         $this->artisan('migrate', ['--force' => true])->assertSuccessful();
         $this->app['env'] = 'local';
-        $this->withoutMiddleware(\Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class);
+        $this->withoutMiddleware(ValidateCsrfToken::class);
         config(['citizen_mock.enabled' => true]);
         Storage::fake('attachments');
     }
@@ -40,6 +46,7 @@ class InitialIdentityReviewTest extends TestCase
         $request = $owner->serviceRequests()->create(['reference' => 'REVIEW-'.Str::ulid(), 'service_code' => $service->code, 'status' => 'under_review']);
         $form = (new IdentityCardForm)->forceFill(['user_id' => $owner->id, 'government_service_id' => $service->id, 'citizen_service_request_id' => $request->id, 'journey_version' => 1, 'reference' => 'FORM-'.Str::ulid(), 'status' => 'pending_photo_review', 'submitted_at' => now(), 'version' => 1, 'data' => []]);
         $form->save();
+
         return $form;
     }
 
@@ -88,6 +95,7 @@ class InitialIdentityReviewTest extends TestCase
             'reference' => 'ATT-'.Str::ulid(), 'authority_type' => 'neighborhood', 'recipient_name' => 'Synthetic official', 'status' => 'approved',
             'created_by' => $form->user_id, 'decided_by' => $staff->id, 'decided_at' => now(), 'verified_at' => now(), 'verification_source' => 'local_employee_confirmation'])->save();
         $this->completeInitialEvidence($form, $staff);
+
         return [$form->fresh(), $staff];
     }
 
@@ -150,14 +158,14 @@ class InitialIdentityReviewTest extends TestCase
     public function test_missing_task_proofs_block_preliminary_acceptance(): void
     {
         $form = $this->form();
-        $checks = app(InitialIdentityReview::class)->requirements($form->application, \App\Enums\ServiceRequestStatus::Accepted);
+        $checks = app(InitialIdentityReview::class)->requirements($form->application, ServiceRequestStatus::Accepted);
         $this->assertCount(3, $checks);
         foreach ($checks as $check) {
             $this->assertTrue($check->mandatory);
-            $this->assertSame(\App\Enums\RequirementState::NeedsReview, $check->state);
+            $this->assertSame(RequirementState::NeedsReview, $check->state);
         }
         $form->forceFill(['journey_version' => null])->save();
-        $this->assertSame([], app(InitialIdentityReview::class)->requirements($form->application->fresh(), \App\Enums\ServiceRequestStatus::Accepted));
+        $this->assertSame([], app(InitialIdentityReview::class)->requirements($form->application->fresh(), ServiceRequestStatus::Accepted));
     }
 
     public function test_existing_version_one_acceptance_keeps_its_downstream_path(): void
@@ -166,8 +174,8 @@ class InitialIdentityReviewTest extends TestCase
         $staff = User::factory()->create(['role' => 'employee']);
         $application = $form->application;
         DB::table('citizen_service_requests')->where('id', $application->id)->update(['status' => 'accepted']);
-        app(\App\Services\Review\ReviewActions::class)->save($application->fresh(), $staff, 'accept', 'under_review', null, []);
-        $this->assertSame([], app(InitialIdentityReview::class)->requirements($application->fresh(), \App\Enums\ServiceRequestStatus::Processing));
+        app(ReviewActions::class)->save($application->fresh(), $staff, 'accept', 'under_review', null, []);
+        $this->assertSame([], app(InitialIdentityReview::class)->requirements($application->fresh(), ServiceRequestStatus::Processing));
     }
 
     public function test_employee_can_record_missing_evidence_without_an_optional_note(): void

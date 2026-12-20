@@ -183,6 +183,6 @@ class RemoteActivationTest extends TestCase
         $this->withoutMiddleware(ValidateCsrfToken::class);
         $this->app['env'] = 'local';
         $u->forceFill(['registration_status' => 'initial_account', 'identity_path' => 'no_identity'])->save();
-        $this->post(route('citizen.account.remote.code'),['national_id' => $u->national_id, 'phone' => '777123456', 'phone_change_confirmed' => '1'])->assertSessionHasErrors('activation');
+        $this->post(route('citizen.account.remote.code'), ['national_id' => $u->national_id, 'phone' => '777123456', 'phone_change_confirmed' => '1'])->assertSessionHasErrors('activation');
     }
 }

@@ -6,8 +6,8 @@ use App\Enums\RequirementState;
 use App\Enums\ServiceRequestStatus;
 use App\Models\AppointmentSlot;
 use App\Models\CitizenAppointment;
-use App\Models\GovernmentService;
 use App\Models\DrivingLicenseTestAttempt;
+use App\Models\GovernmentService;
 use App\Models\ManualPayment;
 use App\Models\MedicalExamination;
 use App\Models\RequestCharge;
@@ -20,11 +20,13 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Tests\Support\GrantsWorkspacePermissions;
 use Tests\TestCase;
 
 class RequestOperationsTest extends TestCase
 {
-    use \Tests\Support\GrantsWorkspacePermissions;
+    use GrantsWorkspacePermissions;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -45,7 +47,10 @@ class RequestOperationsTest extends TestCase
         $user = User::factory()->create();
         $user->forceFill(['role' => $role, 'username' => 'OPS-'.$user->id])->save();
 
-        if ($role === 'employee') $this->grantWorkspaceServices($user, \App\Models\GovernmentService::pluck('code')->all());
+        if ($role === 'employee') {
+            $this->grantWorkspaceServices($user, GovernmentService::pluck('code')->all());
+        }
+
         return $user;
     }
 

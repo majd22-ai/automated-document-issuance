@@ -27,7 +27,7 @@ class WorkspaceIsolationTest extends TestCase
             (new ServiceReviewPermission)->forceFill(['user_id' => $u->id, 'government_service_id' => GovernmentService::where('code', 'identity-first-issue')->value('id'), 'granted_by' => $u->id] + array_fill_keys($abilities, true))->save();
         }
 
-return $u;
+        return $u;
     }
 
     public function test_employee_without_grants_cannot_open_other_modules_or_see_their_links(): void
@@ -49,6 +49,8 @@ return $u;
 
     public function test_neighborhood_official_and_regular_employee_have_separate_modules(): void
     {
+        app()->detectEnvironment(fn () => 'local');
+        config(['identity_card.simulation_enabled' => true]);
         $official = $this->employee();
         $district = ResidenceDistrict::firstOrFail();
         (new NeighborhoodOfficial)->forceFill(['user_id' => $official->id, 'district_id' => $district->id, 'full_name' => $official->name, 'national_id' => '123456789012', 'phone' => '+967777123456', 'neighborhood' => 'حي الاختبار', 'is_active' => true, 'can_attest' => true])->save();

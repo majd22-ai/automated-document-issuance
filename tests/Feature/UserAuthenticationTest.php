@@ -4,10 +4,13 @@ namespace Tests\Feature;
 
 use App\Contracts\RegistrationSms;
 use App\Models\User;
+use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Password;
 use Tests\TestCase;
 
 class UserAuthenticationTest extends TestCase
@@ -169,7 +172,7 @@ class UserAuthenticationTest extends TestCase
     private function registration(array $overrides = []): array
     {
         return array_merge([
-            'name' => 'مواطن تجريبي', 'national_id' => '1000000001', 'username' => 'citizen_test', 'identity_path' => 'has_identity',
+            'name' => 'مواطن تجريبي أحمد محمد', 'national_id' => '1000000001', 'username' => 'citizen_test', 'identity_path' => 'has_identity',
             'email' => 'citizen@example.test', 'phone' => '777123456', 'confirmed_phone' => '777123456', 'terms' => '1', 'captcha' => 'ABC234',
             'password' => 'SecurePassword123!', 'password_confirmation' => 'SecurePassword123!',
         ], $overrides);
@@ -461,5 +464,116 @@ class UserAuthenticationTest extends TestCase
         $this->get('/profile')->assertRedirect(route('login'));
         $this->post(route('login.post'), ['identifier' => $user->email, 'password' => 'password'])
             ->assertRedirect('/profile');
+    }
+
+    public function test_production_citizen_mail_password_recovery_prevents_enumeration_and_enforces_role_password_strength(): void
+    {
+        Notification::fake();
+        config(['auth.local_password_recovery' => false, 'auth.mail_password_recovery' => true, 'mail.default' => 'smtp']);
+
+        $citizen = $this->user('citizen');
+        $inactive = $this->user('citizen', false);
+        $employee = $this->user('employee');
+        $oldVersion = (int) $citizen->auth_version;
+
+        $this->get('/forgot-password')->assertOk()->assertSee('إرسال رابط استعادة كلمة المرور');
+
+        $expectedMessage = 'إذا كان البريد الإلكتروني مسجلًا لحساب نشط، فسيصلك رابط إعادة تعيين كلمة المرور خلال دقائق.';
+        $this->post('/forgot-password', ['email' => 'missing@example.test'])
+            ->assertRedirect('/forgot-password')
+            ->assertSessionHas('status', $expectedMessage);
+        $this->post('/forgot-password', ['email' => $inactive->email])
+            ->assertRedirect('/forgot-password')
+            ->assertSessionHas('status', $expectedMessage);
+        Notification::assertNothingSent();
+
+        $this->post('/forgot-password', ['email' => $citizen->email])
+            ->assertRedirect('/forgot-password')
+            ->assertSessionHas('status', $expectedMessage);
+
+        $token = null;
+        Notification::assertSentTo(
+            $citizen,
+            ResetPassword::class,
+            function (ResetPassword $notification) use (&$token) {
+                $token = $notification->token;
+
+                return filled($token);
+            }
+        );
+
+        $this->get(route('password.reset', ['token' => $token, 'email' => $citizen->email]))
+            ->assertOk()
+            ->assertSee('استعادة كلمة المرور');
+
+        $newCitizenPass = 'CitizenPass1!';
+        $this->post(route('password.update'), [
+            'token' => $token,
+            'email' => $citizen->email,
+            'password' => $newCitizenPass,
+            'password_confirmation' => $newCitizenPass,
+        ])->assertRedirect(route('login'));
+
+        $this->assertTrue(Hash::check($newCitizenPass, $citizen->fresh()->password));
+        $this->assertSame($oldVersion + 1, (int) $citizen->fresh()->auth_version);
+
+        // Single-use token cannot be replayed
+        $this->post(route('password.update'), [
+            'token' => $token,
+            'email' => $citizen->email,
+            'password' => 'AnotherPass2!',
+            'password_confirmation' => 'AnotherPass2!',
+        ])->assertSessionHasErrors('email');
+
+        // Employee accounts still require 12+ characters with mixed case
+        $empToken = Password::broker()->createToken($employee);
+        $this->post(route('password.update'), [
+            'token' => $empToken,
+            'email' => $employee->email,
+            'password' => 'ShortPass1!',
+            'password_confirmation' => 'ShortPass1!',
+        ])->assertSessionHasErrors('password');
+    }
+
+    public function test_citizen_password_reset_rejects_expired_token_and_throttles_repeat_requests(): void
+    {
+        Notification::fake();
+        config(['auth.local_password_recovery' => false, 'auth.mail_password_recovery' => true, 'mail.default' => 'smtp']);
+
+        $citizen = $this->user('citizen');
+        $originalHash = $citizen->password;
+
+        // First request succeeds and sends notification once
+        $this->post('/forgot-password', ['email' => $citizen->email])->assertRedirect('/forgot-password');
+        $token = null;
+        Notification::assertSentTo($citizen, ResetPassword::class, function (ResetPassword $n) use (&$token) {
+            $token = $n->token;
+
+            return filled($token);
+        });
+
+        // Second request within 60s broker cooldown does NOT send a duplicate email
+        $this->post('/forgot-password', ['email' => $citizen->email])->assertRedirect('/forgot-password');
+        Notification::assertSentTimes(ResetPassword::class, 1);
+
+        // Expire the stored token (config expire = 60 minutes)
+        DB::table('password_reset_tokens')
+            ->where('email', $citizen->email)
+            ->update(['created_at' => now()->subMinutes(61)]);
+
+        $this->post(route('password.update'), [
+            'token' => $token,
+            'email' => $citizen->email,
+            'password' => 'ExpiredTry1!',
+            'password_confirmation' => 'ExpiredTry1!',
+        ])->assertSessionHasErrors('email');
+
+        $this->assertSame($originalHash, $citizen->fresh()->password);
+
+        // Route throttle: 6 requests per minute allowed, 7th returns 429
+        for ($i = 0; $i < 4; $i++) {
+            $this->post('/forgot-password', ['email' => "throttle{$i}@example.test"])->assertRedirect('/forgot-password');
+        }
+        $this->post('/forgot-password', ['email' => 'throttle-over@example.test'])->assertStatus(429);
     }
 }

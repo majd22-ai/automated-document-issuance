@@ -46,7 +46,26 @@ class DocumentRenewalTest extends TestCase
             'document_code' => $attachmentCode, 'file' => UploadedFile::fake()->image('evidence.png', 600, 600),
         ])->assertSessionHasNoErrors()->assertRedirect();
         $submission = app(ServiceRequestSubmission::class);
-        $preview = $submission->preview($citizen, $service, ['data' => ['previous_document_id' => $old->id]]);
+        $extraData = $code === 'passport-renewal'
+            ? [
+                'full_name' => $citizen->name,
+                'national_id' => $citizen->national_id,
+                'previous_passport_number' => $old->document_number,
+                'current_expiry' => $old->expires_at->toDateString(),
+                'validity_years' => '5 سنوات',
+                'issuing_branch' => 'مركز صنعاء التجريبي',
+                'phone' => '777123456',
+            ]
+            : [
+                'full_name' => $citizen->name,
+                'national_id' => $citizen->national_id,
+                'current_license_number' => $old->document_number,
+                'license_class' => 'خصوصي',
+                'current_expiry' => $old->expires_at->toDateString(),
+                'medical_check_reference' => 'MED-RENEWAL-001',
+                'phone' => '777123456',
+            ];
+        $preview = $submission->preview($citizen, $service, ['data' => ['previous_document_id' => $old->id] + $extraData]);
         $request = $submission->submit($citizen, $service, (string) Str::uuid(), $preview);
         $request = $request->transitionTo(ServiceRequestStatus::UnderReview, $employee);
         $attachment = $request->attachments()->sole();
@@ -96,7 +115,7 @@ class DocumentRenewalTest extends TestCase
         $this->post($issueUrl, $issue())->assertSessionHasErrors('document');
         $this->post(route('employee.documents.delivery.status', $document), [
             'operation_token' => (string) Str::uuid(), 'expected_version' => $document->workflow_version,
-            'status' => 'delivered', 'recipient_name' => $citizen->name, 'proof_reference' => 'TEST-RENEWAL-PICKUP',
+            'status' => 'delivered', 'recipient_name' => $citizen->name, 'proof_reference' => $request->reference,
         ])->assertSessionHasNoErrors();
         $this->assertSame('completed', $request->fresh()->status);
 

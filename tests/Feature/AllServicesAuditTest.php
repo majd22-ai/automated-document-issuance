@@ -9,6 +9,7 @@ use App\Models\GovernmentService;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -34,7 +35,7 @@ class AllServicesAuditTest extends TestCase
             'document_type' => 'بطاقة شخصية',
             'document_type_code' => 'identity',
             'document_number' => 'ID-1002003004',
-            'status' => 'valid',
+            'status' => 'active',
             'issued_at' => now()->subYears(5),
             'expires_at' => now()->addDays(15),
         ]);
@@ -42,7 +43,7 @@ class AllServicesAuditTest extends TestCase
             'document_type' => 'جواز سفر',
             'document_type_code' => 'passport',
             'document_number' => 'PP-998877',
-            'status' => 'valid',
+            'status' => 'active',
             'issued_at' => now()->subYears(5),
             'expires_at' => now()->addDays(15),
         ]);
@@ -50,7 +51,7 @@ class AllServicesAuditTest extends TestCase
             'document_type' => 'رخصة قيادة',
             'document_type_code' => 'driving_license',
             'document_number' => 'DL-554433',
-            'status' => 'valid',
+            'status' => 'active',
             'issued_at' => now()->subYears(5),
             'expires_at' => now()->addDays(15),
         ]);
@@ -116,7 +117,7 @@ class AllServicesAuditTest extends TestCase
     public function test_all_form_services_end_to_end_lifecycle(): void
     {
         Storage::fake('attachments');
-        $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class);
+        $this->withoutMiddleware(ThrottleRequests::class);
 
         $citizen = $this->createVerifiedCitizen();
         $admin = $this->createAdmin();
@@ -137,6 +138,13 @@ class AllServicesAuditTest extends TestCase
         $references = [];
 
         foreach ($services as $service) {
+            // Explicitly activate and approve service rules within test setup (migration 000008 only auto-activates in local).
+            $service->forceFill([
+                'is_active' => true,
+                'rules_approved' => true,
+                'source_reference' => $service->source_reference ?: 'TEST-AUDIT-POLICY',
+            ])->save();
+
             // Ensure citizen has verified assessment for this service
             $service->assessments()->create([
                 'user_id' => $citizen->id,

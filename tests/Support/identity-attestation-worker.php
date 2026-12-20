@@ -19,7 +19,20 @@ while (microtime(true) < (float) $argv[4]) {
     usleep(1000);
 }
 try {
-    app(IdentityAttestations::class)->decide(User::findOrFail($argv[1]), IdentityCardAttestation::findOrFail($argv[2]), ['decision' => $argv[3], 'reason' => 'TEST-only concurrent decision', 'verification_method' => 'fingerprint']);
+    $actor = User::findOrFail($argv[1]);
+    $attestation = IdentityCardAttestation::findOrFail($argv[2]);
+    $payload = ['decision' => $argv[3], 'reason' => 'TEST-only concurrent decision', 'verification_method' => 'fingerprint'];
+    if ($argv[3] === 'approved' && data_get($attestation->recipient_scope, 'employee_id')) {
+        $confirmToken = 'TEST-CONFIRM-TOKEN';
+        session()->put('neighborhood_confirmation.'.$attestation->id, [
+            'actor' => $actor->id,
+            'revision' => $attestation->form->revision,
+            'expires' => time() + 300,
+            'token_hash' => hash('sha256', $confirmToken),
+        ]);
+        $payload['confirmation_token'] = $confirmToken;
+    }
+    app(IdentityAttestations::class)->decide($actor, $attestation, $payload);
     echo json_encode(['result' => 'saved']);
 } catch (HttpExceptionInterface $error) {
     if ($error->getStatusCode() !== 409) {

@@ -15,9 +15,11 @@ use App\Services\Notifications\CitizenUpdates;
 use App\Services\Notifications\NotificationMail;
 use App\Services\ServiceRequestSubmission;
 use App\Services\Tracking\ApplicationTimeline;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -99,9 +101,9 @@ class TrackingNotificationsTest extends TestCase
             ->assertDontSee('حفظ التغييرات');
         $this->get(route('profile.portrait'))->assertNotFound();
 
-        \Illuminate\Support\Facades\Storage::fake('attachments');
-        $photo = \Illuminate\Http\UploadedFile::fake()->image('portrait.jpg', 600, 600);
-        \Illuminate\Support\Facades\Storage::disk('attachments')
+        Storage::fake('attachments');
+        $photo = UploadedFile::fake()->image('portrait.jpg', 600, 600);
+        Storage::disk('attachments')
             ->put('mock-registry/portraits/profile-test.jpg', file_get_contents($photo->getPathname()));
 
         $this->get(route('profile.edit'))->assertOk()->assertSee(route('profile.portrait'))
@@ -236,12 +238,13 @@ class TrackingNotificationsTest extends TestCase
         $choice = ['operation_token' => (string) Str::uuid(), 'expected_version' => 0, 'method' => 'pickup', 'center' => 'TEST center'];
         $manager->choose($citizen, $document, $choice);
         $manager->choose($citizen, $document, $choice);
-        $manager->status($employee, $document, ['operation_token' => (string) Str::uuid(), 'expected_version' => 1, 'status' => 'delivered', 'proof_reference' => 'PRIVATE HANDOVER PROOF']);
+        $manager->status($employee, $document, ['operation_token' => (string) Str::uuid(), 'expected_version' => 1, 'status' => 'delivered', 'proof_reference' => $request->reference]);
         $kinds = $citizen->notifications()->get()->pluck('data.kind')->all();
         foreach (['issued', 'delivery_ready', 'delivery_delivered', 'completed'] as $kind) {
             $this->assertSame(1, count(array_filter($kinds, fn ($value) => $value === $kind)));
         }
-        $this->assertStringNotContainsString('PRIVATE HANDOVER PROOF', json_encode($citizen->notifications()->get()->toArray()));
+        $deliveredBody = (string) $citizen->fresh()->notifications()->where('data->kind', 'delivery_delivered')->sole()->data['body'];
+        $this->assertStringNotContainsString($request->reference, $deliveredBody);
         $rows = app(ApplicationTimeline::class)->rows($request->fresh());
         $this->assertContains('issued', collect($rows->items())->pluck('action')->all());
     }

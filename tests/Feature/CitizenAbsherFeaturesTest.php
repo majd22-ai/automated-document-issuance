@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Models\CitizenDependent;
-use App\Models\CitizenDocument;
 use App\Models\CitizenVehicle;
 use App\Models\TrafficViolation;
 use App\Models\User;

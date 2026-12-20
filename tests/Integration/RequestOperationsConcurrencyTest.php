@@ -7,6 +7,7 @@ use App\Models\CitizenAppointment;
 use App\Models\GovernmentService;
 use App\Models\ManualPayment;
 use App\Models\RequestCharge;
+use App\Models\ServiceReviewPermission;
 use App\Models\User;
 use App\Services\Operations\RequestCharges;
 use Illuminate\Support\Facades\DB;
@@ -43,6 +44,7 @@ class RequestOperationsConcurrencyTest extends TestCase
             DB::table('request_charges')->whereIn('id', $chargeIds)->delete();
             DB::table('citizen_appointments')->whereIn('citizen_service_request_id', $requestIds)->delete();
             DB::table('appointment_slots')->where('government_service_id', $this->service->id)->delete();
+            DB::table('service_review_permissions')->where('government_service_id', $this->service->id)->delete();
             DB::table('citizen_service_requests')->whereIn('id', $requestIds)->delete();
             DB::table('government_services')->where('id', $this->service->id)->delete();
         }
@@ -94,6 +96,7 @@ class RequestOperationsConcurrencyTest extends TestCase
         $employee = User::factory()->create();
         $employee->forceFill(['role' => 'employee'])->save();
         $this->users[] = $employee->id;
+        (new ServiceReviewPermission)->forceFill(['user_id' => $employee->id, 'government_service_id' => $this->service->id, 'can_review' => true, 'granted_by' => $employee->id])->save();
         $slot = (new AppointmentSlot)->forceFill(['government_service_id' => $this->service->id, 'center' => 'TEST race center', 'starts_at' => now()->addDay(), 'ends_at' => now()->addDay()->addHour(), 'capacity' => 1, 'is_active' => true, 'created_by' => $employee->id]);
         $slot->save();
         $this->assertSame(['blocked', 'saved'], $this->runRace('booking', $citizens, $requests, ['slot_id' => $slot->id]));
@@ -106,6 +109,7 @@ class RequestOperationsConcurrencyTest extends TestCase
         $employee = User::factory()->create();
         $employee->forceFill(['role' => 'employee'])->save();
         $this->users[] = $employee->id;
+        (new ServiceReviewPermission)->forceFill(['user_id' => $employee->id, 'government_service_id' => $this->service->id, 'can_review' => true, 'granted_by' => $employee->id])->save();
         foreach ($requests as $request) {
             app(RequestCharges::class)->ensure($request);
         }

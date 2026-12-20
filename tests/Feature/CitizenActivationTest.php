@@ -120,10 +120,9 @@ class CitizenActivationTest extends TestCase
         foreach (['employee.accounts.index'] as $route) {
             $this->assertSame(1, $xpath->query('//*[@id="gov-account-menu"]//a[@href="'.route($route).'"]')->length);
         }
-        foreach (['employee.notifications.index', 'profile.edit'] as $route) {
-            $this->assertSame(0, $xpath->query('//*[@id="gov-account-menu"]//a[@href="'.route($route).'"]')->length);
-            $this->assertSame(1, $xpath->query('//*[@id="gov-navigation"]//a[@href="'.route($route).'"]')->length);
-        }
+        $this->assertSame(0, $xpath->query('//*[@id="gov-account-menu"]//a[@href="'.route('employee.notifications.index').'"]')->length);
+        $this->assertSame(1, $xpath->query('//*[@id="gov-navigation"]//a[@href="'.route('employee.notifications.index').'"]')->length);
+        $this->assertSame(1, $xpath->query('//*[@id="gov-account-menu"]//a[@href="'.route('profile.edit').'"]')->length);
         $staff->reviewPermissions()->update(['can_activate' => false]);
         $this->get('/')->assertDontSee('href="'.route('employee.accounts.index').'"', false);
     }
@@ -134,7 +133,7 @@ class CitizenActivationTest extends TestCase
         $dom = new \DOMDocument;
         @$dom->loadHTML('<?xml encoding="UTF-8">'.$html);
         $xpath = new \DOMXPath($dom);
-        foreach (['citizen.account.status', 'citizen.data', 'citizen.applications.index'] as $route) {
+        foreach (['profile.edit', 'citizen.account.status'] as $route) {
             $this->assertSame(1, $xpath->query('//*[@id="gov-account-menu"]//a[@href="'.route($route).'"]')->length);
         }
         $this->assertSame(0, $xpath->query('//*[@id="gov-account-menu"]//a[@href="'.route('citizen.notifications.index').'"]')->length);

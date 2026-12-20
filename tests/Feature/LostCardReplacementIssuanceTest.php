@@ -4,20 +4,21 @@ namespace Tests\Feature;
 
 use App\Enums\ServiceRequestStatus;
 use App\Models\AuditEvent;
-use App\Models\CitizenDocument;
 use App\Models\CitizenServiceRequest;
 use App\Models\GovernmentService;
-use App\Models\LostCardCase;
 use App\Models\MockWalletPayment;
 use App\Models\RequestCharge;
 use App\Models\ServiceReviewPermission;
 use App\Models\User;
-use App\Services\Issuance\ElectronicCopies;
 use App\Services\Issuance\IssueDocuments;
 use App\Services\LostCardWorkflow;
 use App\Services\Payment\MockPaymentGateway;
+use App\Services\Pdf\Contracts\PdfRenderer;
+use App\Services\Pdf\Contracts\PdfTemplateInterface;
+use App\Services\Pdf\PdfGenerator;
 use App\Services\Review\ReviewSnapshot;
 use App\Services\ServiceRequestSubmission;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -278,7 +279,7 @@ class LostCardReplacementIssuanceTest extends TestCase
         try {
             app(IssueDocuments::class)->issue($unauthorized, $ctx['application'], $this->issuePayload($ctx['application']));
             $this->fail('Expected AuthorizationException for unauthorized employee');
-        } catch (\Illuminate\Auth\Access\AuthorizationException) {
+        } catch (AuthorizationException) {
         }
 
         $this->assertTrue(
@@ -314,15 +315,17 @@ class LostCardReplacementIssuanceTest extends TestCase
     public function test_mid_issuance_failure_rolls_back_and_retry_succeeds(): void
     {
         $ctx = $this->setupScenario();
-        $realCopies = app(ElectronicCopies::class);
+        $realRenderer = app(PdfRenderer::class);
 
-        $failingCopies = new class extends ElectronicCopies {
-            public function generate(CitizenDocument $document, User $actor): \App\Models\DocumentCopy
+        $failingRenderer = new class implements PdfRenderer
+        {
+            public function render(string $html, PdfTemplateInterface $template): string
             {
-                throw new \RuntimeException('Simulated storage failure');
+                throw new \RuntimeException('Simulated PDF rendering failure');
             }
         };
-        app()->instance(ElectronicCopies::class, $failingCopies);
+        app()->instance(PdfRenderer::class, $failingRenderer);
+        app()->forgetInstance(PdfGenerator::class);
 
         try {
             app(IssueDocuments::class)->issue($ctx['staff'], $ctx['application'], $this->issuePayload($ctx['application']));
@@ -333,8 +336,9 @@ class LostCardReplacementIssuanceTest extends TestCase
 
         $this->assertNull($ctx['application']->fresh()->issuedDocument);
 
-        // Restore working ElectronicCopies and retry
-        app()->instance(ElectronicCopies::class, $realCopies);
+        // Restore working PdfRenderer and retry
+        app()->instance(PdfRenderer::class, $realRenderer);
+        app()->forgetInstance(PdfGenerator::class);
         $document = app(IssueDocuments::class)->issue($ctx['staff'], $ctx['application']->fresh(), $this->issuePayload($ctx['application']->fresh()));
         $this->assertSame('active', $document->status);
     }

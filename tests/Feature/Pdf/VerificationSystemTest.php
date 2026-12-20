@@ -6,15 +6,16 @@ use App\Enums\DocumentVerificationState;
 use App\Enums\ServiceRequestStatus;
 use App\Models\BirthCertificate;
 use App\Models\CitizenDocument;
-use App\Models\CitizenServiceRequest;
 use App\Models\DocumentCopy;
 use App\Models\GovernmentService;
 use App\Models\PassportDocumentRecord;
+use App\Models\PassportOffice;
 use App\Models\ServiceReviewPermission;
 use App\Models\User;
 use App\Services\Issuance\IssueDocuments;
 use App\Services\Pdf\VerificationService;
 use App\Services\Review\ReviewSnapshot;
+use Database\Seeders\PassportFirstIssueSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -146,8 +147,8 @@ class VerificationSystemTest extends TestCase
 
     public function test_passport_record_verification_code_resolves_through_verification_service(): void
     {
-        $this->seed(\Database\Seeders\PassportFirstIssueSeeder::class);
-        $office = \App\Models\PassportOffice::firstOrFail();
+        $this->seed(PassportFirstIssueSeeder::class);
+        $office = PassportOffice::firstOrFail();
 
         $citizen = User::factory()->create();
         $citizen->forceFill(['role' => 'citizen', 'is_active' => true, 'national_id' => '9988112233'])->save();

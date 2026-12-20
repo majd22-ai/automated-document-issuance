@@ -9,6 +9,9 @@ use App\Models\IdentityCardForm;
 use App\Models\LostCardCase;
 use App\Models\ServiceReviewPermission;
 use App\Models\User;
+use App\Services\FingerprintService;
+use App\Services\Identity\InitialIdentityReview;
+use App\Services\Identity\VisitEvidence;
 use App\Services\Review\ReviewSnapshot;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Http\UploadedFile;
@@ -272,7 +275,7 @@ class LostCardWorkflowTest extends TestCase
         $reviewView = $this->actingAs($staff)->get(route('employee.applications.review', $application->id));
         $reviewView->assertOk()->assertSee('أدلة الفقد والنشر التجريبية');
 
-        $tasks = app(\App\Services\Identity\InitialIdentityReview::class)->tasks($form->fresh());
+        $tasks = app(InitialIdentityReview::class)->tasks($form->fresh());
         $this->actingAs($staff)->post(route('employee.applications.identity-step', $application->id), [
             'task' => 'photo',
             'outcome' => 'approved',
@@ -314,17 +317,17 @@ class LostCardWorkflowTest extends TestCase
         // Renewal-style attendance / photo / fingerprint / administrative approval & issuance
         $booking = $application->appointments()->with('slot')->latest('id')->firstOrFail();
         $booking->slot->forceFill(['starts_at' => now()->startOfHour(), 'ends_at' => now()->startOfHour()->addHours(2), 'is_active' => true])->save();
-        $fingerprints = app(\App\Services\FingerprintService::class);
+        $fingerprints = app(FingerprintService::class);
         $form->fresh()->forceFill(['status' => 'pending_fingerprint_attendance'])->save();
         $form = $fingerprints->arrive($staff, $form->fresh(), ['version' => $form->fresh()->version, 'evidence_reference' => 'ARR-LOST-1']);
-        $evidenceRow = app(\App\Services\Identity\VisitEvidence::class)->store(
+        $evidenceRow = app(VisitEvidence::class)->store(
             $staff,
             $form->fresh(),
             'card_photo',
             UploadedFile::fake()->image('card_photo.png', 600, 600),
             $form->fresh()->version
         );
-        app(\App\Services\Identity\VisitEvidence::class)->review($staff, $evidenceRow, 'approved', null, $form->fresh()->version);
+        app(VisitEvidence::class)->review($staff, $evidenceRow, 'approved', null, $form->fresh()->version);
         $fingerprints->capture($staff, $form->fresh(), ['version' => $form->fresh()->version, 'operation_token' => (string) Str::uuid()]);
         $fingerprints->administer($staff, $form->fresh(), [
             'version' => $form->fresh()->version,
@@ -338,7 +341,7 @@ class LostCardWorkflowTest extends TestCase
             'operation_token' => (string) Str::uuid(),
             'expected_version' => $application->review_version,
             'expected_rules_version' => $service->fresh()->rules_version,
-            'expected_fingerprint' => app(\App\Services\Review\ReviewSnapshot::class)->fingerprint($application),
+            'expected_fingerprint' => app(ReviewSnapshot::class)->fingerprint($application),
         ];
         $this->actingAs($staff)->post(route('employee.issuance.store', $application), $issueData)->assertSessionHasNoErrors()->assertRedirect();
         $document = $application->fresh()->issuedDocument()->sole();

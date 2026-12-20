@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Enums\ServiceRequestStatus;
 use App\Models\AppointmentSlot;
 use App\Models\CitizenAppointment;
 use App\Models\CitizenAttachment;
@@ -10,9 +9,10 @@ use App\Models\CitizenServiceRequest;
 use App\Models\GovernmentService;
 use App\Models\IdentityCardForm;
 use App\Models\IdentityDocumentReview;
-use App\Models\IdentityDocumentReviewLog;
 use App\Models\ServiceReviewPermission;
 use App\Models\User;
+use App\Services\Identity\IdentityJourney;
+use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -31,7 +31,7 @@ class IdentityDocumentPreviewTest extends TestCase
         Storage::fake('attachments');
         Storage::fake('documents');
         $this->app['env'] = 'local';
-        $this->withoutMiddleware(\Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class);
+        $this->withoutMiddleware(ValidateCsrfToken::class);
     }
 
     private function createFixture(string $status = 'accepted', bool $hasAppointment = true, bool $withPhoto = true): array
@@ -349,7 +349,7 @@ class IdentityDocumentPreviewTest extends TestCase
 
         $response->assertStatus(200);
         $response->assertHeader('content-type', 'application/pdf');
-        $this->assertStringContainsString('document-preview-' . $request->reference . '.pdf', $response->headers->get('content-disposition'));
+        $this->assertStringContainsString('document-preview-'.$request->reference.'.pdf', $response->headers->get('content-disposition'));
     }
 
     public function test_first_issue_without_prior_national_id_uses_reference_with_temporary_note(): void
@@ -373,7 +373,7 @@ class IdentityDocumentPreviewTest extends TestCase
     {
         [$citizen, $employee, $service, $request, $form] = $this->createFixture('accepted', true, true);
 
-        $journey = app(\App\Services\Identity\IdentityJourney::class);
+        $journey = app(IdentityJourney::class);
         $booking = $request->appointments()->first();
 
         // 1. Move time to 3 hours AFTER the 30-min slot ends, but on the SAME DAY

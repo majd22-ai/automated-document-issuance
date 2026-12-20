@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Models\CitizenServiceRequest;
 use App\Models\GovernmentService;
-use App\Models\MockWalletPayment;
 use App\Models\RequestCharge;
 use App\Models\User;
 use App\Services\Payment\MockPaymentGateway;
@@ -16,8 +15,11 @@ class MockWalletPaymentTest extends TestCase
     use RefreshDatabase;
 
     private User $citizen;
+
     private User $admin;
+
     private CitizenServiceRequest $application;
+
     private RequestCharge $charge;
 
     protected function setUp(): void

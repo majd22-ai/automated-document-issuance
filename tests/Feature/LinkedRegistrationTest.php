@@ -39,6 +39,8 @@ class LinkedRegistrationTest extends TestCase
     {
         $person = DB::table('mock_civil_persons')->where('fixture_key', 'match')->first();
         $this->assertSame('خالد أحمد عبد الله العمري', $person->name);
+        // MockPortraits intentionally hides the placeholder illustration; provide a real 600x600 PNG portrait for the admin display test.
+        Storage::disk('attachments')->put('mock-registry/portraits/match.jpg', UploadedFile::fake()->image('match.png', 600, 600)->get());
         $admin = User::factory()->create(['role' => 'admin']);
         $this->actingAs($admin)->get(route('admin.mock-civil-registry.show', $person->id))->assertOk()->assertSee('عرض الصورة')->assertSee('خالد أحمد عبد الله العمري');
         $this->get(route('admin.mock-systems.portrait', $person->id))->assertOk()->assertHeader('Content-Type', 'image/png');
