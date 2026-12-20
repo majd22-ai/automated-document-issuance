@@ -1,112 +1,89 @@
 # منصة الإصدار الآلي للوثائق الرسمية (`e-issuance`)
 
-منصة خدمات حكومية إلكترونية متكاملة مبنية بـ **Laravel 12 / PHP 8.2.12**، تمثّل **مشروع تخرج أكاديمي ومحاكاة تعليمية مستقلة** لإدارة وإصدار الوثائق الرسمية (البطاقة الشخصية، جواز السفر، رخصة القيادة، وشهادة الميلاد) عبر 4 بوابات متكاملة (المواطن، الموظف، المدير، ومحصل البريد) مع التحقق الإلكتروني عبر رمز QR.
+منصة خدمات حكومية إلكترونية متكاملة مبنية بـ **Laravel 12 / PHP 8.2** و**MariaDB 10.4**، تمثّل **محاكاة أكاديمية مستقلة** لإدارة وإصدار الوثائق الرسمية (البطاقة الشخصية، جواز السفر، رخصة القيادة، وشهادة الميلاد) عبر 4 بوابات: **المواطن، الموظف، المدير، ومحصّل البريد التجريبي**.
 
-> **تنبيه أكاديمي:** هذه المنصة محاكاة تعليمية مستقلة تمامًا وليست خدمة حكومية رسمية أو مرتبطة بأي جهة حكومية فعلية.
-
----
-
-## 1. التقنيات المستخدمة (البيئة الفعلية)
-
-| الطبقة | التقنية والإصدار الفعلي |
-| --- | --- |
-| **Backend** | PHP `8.2.12` • Laravel Framework `12.77.0` • Eloquent ORM • Policies & Gates |
-| **Database** | MariaDB `10.4.32` (InnoDB / `utf8mb4_unicode_ci` عبر XAMPP) • SQLite للاختبارات السريعة |
-| **Frontend** | Blade Templates • Tailwind CSS v4 • Vite `7.3.8` • Vanilla JS • RTL عربي كامل |
-| **PDF & QR** | `mpdf/mpdf ^8.3` • `barryvdh/laravel-dompdf` • `endroid/qr-code` |
-| **Testing & Quality** | PHPUnit `11.5` (655 Unit/Feature + 20 Integration) • Playwright E2E • Laravel Pint • GitHub Actions CI |
+> **تنبيه:** هذه المنصة نموذج لمشروع تخرج أكاديمي وليست خدمة حكومية رسمية أو مرتبطة بأي جهة حكومية فعلية.
 
 ---
 
-## 2. المتطلبات اللازمة للتشغيل
-
-- **XAMPP (Windows)** مع Apache/MariaDB `10.4.32` و**PHP 8.2.12+** (الإضافات: `pdo_mysql`, `pdo_sqlite`, `mbstring`, `openssl`, `fileinfo`, `gd`).
-- **Composer 2.x**
-- **Node.js 20+** و**npm**
-- *(اختياري لفحص جودة الصور الحية)* Python 3.11 مع OpenCV (`cv2`) في `.venv-photo`.
-- *(اختياري لبريد العرض المحلي)* Mailpit على المنفذ `1025` (SMTP) و`8025` (واجهة الويب).
+## التقنيات المستخدمة
+- **Backend:** PHP `8.2.12`، Laravel `12`، Eloquent ORM، Policies & Gates، Form Requests.
+- **Frontend:** Blade Templates، Vite، Vanilla JS (متوافق مع `CSP script-src 'self'`)، RTL كامل.
+- **قواعد البيانات:** MariaDB `10.4.32` (XAMPP / InnoDB / `utf8mb4_unicode_ci`) عبر Laravel Migrations.
+- **الوثائق والرموز:** `mpdf/mpdf` (`^8.3`) لملفات PDF العربية، و`endroid/qr-code` لتوليد رموز QR.
 
 ---
 
-## 3. التثبيت والتشغيل السريع (بضغطة واحدة)
+## المتطلبات اللازمة للتشغيل
+- Windows + XAMPP (`PHP 8.2.12` مع `pdo_mysql`, `mbstring`, `openssl`, `fileinfo`, `gd`, `intl`, `zip`، و`MariaDB 10.4.32`).
+- Composer (2.x).
+- Node.js وNPM (لبناء أصول Vite).
 
-بعد تشغيل **MySQL/MariaDB** من لوحة تحكم XAMPP وإنشاء قاعدة البيانات `e_issuance`:
+---
 
-```bat
-setup-demo.bat
-```
+## التشغيل السريع (بضغطة واحدة)
+1. شغّل **MySQL/MariaDB** من لوحة XAMPP وأنشئ قاعدة البيانات `e_issuance` بترميز `utf8mb4_unicode_ci`.
+2. شغّل السكربت:
+   ```bat
+   setup-demo.bat
+   ```
+3. افتح المتصفح على: `http://127.0.0.1:8000`
 
-أو يدويًا خطوة بخطوة:
-
+### التشغيل اليدوي
 ```powershell
-# 1. إعداد ملف البيئة ومفتاح التطبيق
-Copy-Item .env.example .env
+copy .env.example .env
 php artisan key:generate
-
-# 2. تثبيت التبعيات وبناء الأصول
 composer install --no-interaction --prefer-dist
 npm ci
 npm run build
-
-# 3. تشغيل الترحيلات وبذر بيانات العرض الأكاديمي (قابل للتكرار بأمان)
 php artisan migrate --force
 php artisan db:seed --class=DemoDataSeeder --force
 php artisan storage:link
-
-# 4. تشغيل الخادم المحلي (يدعم الترويسات التخزينية وملفات images/)
+php artisan optimize:clear
 php -d variables_order=EGPCS -S 127.0.0.1:8000 server.php
 ```
 
 ---
 
-## 4. حسابات العرض الأكاديمي (`DemoDataSeeder`)
+## الحسابات التجريبية (للأغراض الأكاديمية فقط)
 
-جميع الحسابات التالية اختبارية ولا تحتوي أي بيانات مواطنين حقيقيين:
-
-| الدور | البريد / اسم المستخدم | كلمة المرور | المسار |
-| --- | --- | --- | --- |
-| **مدير النظام (Admin)** | `demo_admin@e-issuance.local` (`demo_admin`) | `DemoAdmin123!` | `/admin/dashboard` |
-| **موظف المراجعة والإصدار** | `demo_employee@e-issuance.local` (`demo_employee`) | `DemoEmp123!` | `/employee/dashboard` |
-| **المواطن التجريبي** | `demo_citizen@e-issuance.local` (`demo_citizen` / `97000000003`) | `DemoCitizen123!` | `/citizen/dashboard` |
-| **محصل البريد التجريبي** | `demo_postal` | `DemoPostal123!` | `/postal/login` |
-
-**وثائق تجريبية مُصدرة وجاهزة للتحقق الفوري عبر `/verify`:**
-- البطاقة الشخصية: `DEMO-ID-2026-0001`
-- جواز السفر: `DEMO-PASS-2026-0001` (وجواز منتهٍ للتجديد: `DEMO-PASS-OLD-0001`)
-- رخصة القيادة: `DEMO-LIC-2026-0001`
-- شهادة الميلاد: `DEMO-BC-2026-0001`
+| الدور | اسم المستخدم / البريد | كلمة المرور |
+| --- | --- | --- |
+| مدير النظام | `demo_admin@e-issuance.local` | `DemoAdmin123!` |
+| الموظف المختص | `demo_employee@e-issuance.local` | `DemoEmp123!` |
+| المواطن | `demo_citizen@e-issuance.local` | `DemoCitizen123!` |
+| محصّل البريد | `demo_postal` | `DemoPostal123!` |
 
 ---
 
-## 5. تشغيل الاختبارات وفحوصات الجودة
-
+## الاختبارات وفحوصات الجودة
 ```powershell
-# 1. اختبارات الوحدة والميزات (SQLite)
-php vendor/bin/phpunit --testsuite Unit,Feature
+# اختبارات PHPUnit (Unit + Feature)
+php artisan test
 
-# 2. اختبارات التزامن Integration (على قاعدة MariaDB اختبارية معزولة تنتهي بـ _testing)
-$env:DB_CONNECTION='mysql'; $env:DB_DATABASE='e_issuance_integration_testing'
-php -d variables_order=EGPCS vendor/bin/phpunit --testsuite Integration
+# اختبارات التزامن (MariaDB Integration)
+php artisan test --testsuite=Integration
 
-# 3. اختبارات المتصفح الشاملة (Playwright — سطح المكتب والجوال 390×844)
-npx playwright test e2e/smoke.spec.js
-npx playwright test e2e/full-journeys.spec.js
-npx playwright test e2e/closure-journeys.spec.js
+# فحص تنسيق الكود
+vendor/bin/pint --test
 
-# 4. جودة الكود والأمان والبناء
-php vendor/bin/pint --test
-php scripts/test_blade.php
-composer audit --no-interaction
-npm audit
+# بناء الأصول
 npm run build
+
+# فحص ثغرات التبعيات
+composer audit
+npm audit
 ```
 
 ---
 
-## 6. الوثائق المرجعية في المستودع
-
-- [DEMO_SCRIPT.md](file:///c:/Users/w3h333/e-issuance/DEMO_SCRIPT.md) — سيناريو العرض أمام لجنة المناقشة (10 دقائق) وأسئلة اللجنة المتوقعة.
-- [ARCHITECTURE.md](file:///c:/Users/w3h333/e-issuance/ARCHITECTURE.md) — المعمارية العامة للنظام ومخططات التدفق.
-- [DESIGN_SYSTEM.md](file:///c:/Users/w3h333/e-issuance/DESIGN_SYSTEM.md) — نظام التصميم (Design Tokens) ومخطط قاعدة البيانات (ERD).
-- [DEPLOYMENT.md](file:///c:/Users/w3h333/e-issuance/DEPLOYMENT.md) — دليل التشغيل المحلي والنشر الإنتاجي وMailpit والنسخ الاحتياطي.
-- [FINAL_COMPLETION_REPORT.md](file:///c:/Users/w3h333/e-issuance/FINAL_COMPLETION_REPORT.md) و[BROWSER_E2E_REPORT.md](file:///c:/Users/w3h333/e-issuance/BROWSER_E2E_REPORT.md) — تقارير التحقق والاختبارات.
+## ملفات التوثيق والتسليم
+- [`DEMO_SCRIPT.md`](DEMO_SCRIPT.md) — سيناريو العرض أمام لجنة المناقشة (10 دقائق) والأسئلة المتوقعة.
+- [`DEPLOYMENT.md`](DEPLOYMENT.md) — دليل التشغيل المحلي والنشر الإنتاجي المقترح.
+- [`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md) — نظام التصميم الموحد (الألوان، الخطوط، المكونات، وقواعد RTL).
+- [`PROJECT_COMPLETION_MATRIX.md`](PROJECT_COMPLETION_MATRIX.md) — مصفوفة اكتمال المشروع.
+- [`DEFENSE_READINESS_ROADMAP.md`](DEFENSE_READINESS_ROADMAP.md) — خارطة طريق الجاهزية للمناقشة.
+- [`docs/MIGRATION_PLAN_2026-12-20.md`](docs/MIGRATION_PLAN_2026-12-20.md) — خطة الترحيل الآمن لقاعدة البيانات.
+- [`docs/SYSTEM_DOCUMENTATION.md`](docs/SYSTEM_DOCUMENTATION.md) — التوثيق الفني للنظام.
+- [`docs/DATABASE_DOCUMENTATION.md`](docs/DATABASE_DOCUMENTATION.md) — توثيق قاعدة البيانات.
+- [`docs/API_DOCUMENTATION.md`](docs/API_DOCUMENTATION.md) — توثيق المسارات والواجهات.

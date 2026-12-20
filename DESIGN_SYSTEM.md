@@ -1,74 +1,69 @@
-# نظام التصميم ومخطط قاعدة البيانات (`DESIGN_SYSTEM.md`)
+# نظام التصميم الموحد — `DESIGN_SYSTEM.md`
 
-**المشروع:** منصة الإصدار الآلي للوثائق الرسمية (`e-issuance`)  
-**المصدر:** مستخلص وموحّد من القياسات الفعلية في [HCI_PHASE2_DESIGN_TOKENS.md](file:///c:/Users/w3h333/e-issuance/HCI_PHASE2_DESIGN_TOKENS.md) و[HCI_PHASE3_DESIGN_SYSTEM.md](file:///c:/Users/w3h333/e-issuance/HCI_PHASE3_DESIGN_SYSTEM.md) وهيكلة جداول MariaDB الفعلية.
+مرجع مختصر للهوية البصرية، متغيرات التصميم (Design Tokens)، وقواعد واجهات RTL في منصة `e-issuance`.  
+**المصدر:** مستخرج فعليًا من [HCI_PHASE2_DESIGN_TOKENS.md](HCI_PHASE2_DESIGN_TOKENS.md) و[HCI_PHASE3_DESIGN_SYSTEM.md](HCI_PHASE3_DESIGN_SYSTEM.md) دون تغيير الألوان أو الطابع الرسمي القائم.
 
 ---
 
-## 1. الهوية البصرية وDesign Tokens الفعالة
+## 1. مبادئ الهوية
+- **طابع حكومي رسمي وهادئ** باللغة العربية الكاملة (`dir="rtl"`).
+- **الحالات قبل الشاشات:** كل مكوّن يغطي حالات الاستخدام (default / hover / focus / disabled / loading / error / empty).
+- **اللون لا يحمل المعنى وحده:** تُقرن كل حالة لونية بنص أو أيقونة أو موضع واضح.
+- **المرجع الفعلي:** القيمة المحسوبة في المتصفح (`platform-colors.css` و`portal-theme.css` بعد Vite) هي القيمة المعتمدة.
 
-تعتمد المنصة تصميمًا حكوميًا رسميًا باللغة العربية (**RTL كامل `dir="rtl"`**) مع **43 متغير CSS جذري** دون تحميل خطوط ويب خارجية (لضمان سرعة العرض والعمل بدون إنترنت Offline).
+---
 
-### 1.1 لوحة الألوان (Semantic Colors)
+## 2. الألوان المعتمدة (Effective Semantic Tokens)
 
-| الدور الدلالي | المتغير الفعلي | القيمة | الاستخدام |
+| الدور الدلالي | المتغير الحالي | القيمة الفعالة | الاستخدام |
 | --- | --- | --- | --- |
-| أساسي العلامة | `--primary-cyan` | `#149fbe` | الأزرار الأساسية والروابط |
-| تمرير أساسي | `--primary-cyan-hover` | `#107f98` | حالة Hover والتركيز |
-| خلفية ناعمة للعلامة | `--primary-cyan-light` | `#edf9fc` | الشارات والبطاقات التمييزية |
-| الذهبي الرسمي | `--primary-gold` | `#d9b83f` | الفواصل والشرائط العلوية |
-| النص الرئيسي | `--text-main` | `#30343b` | النصوص والعناوين |
-| النص الثانوي | `--text-secondary` | `#60666d` | الأوصاف والتوضيحات |
-| خلفية الصفحة/البطاقة | `--background-main` | `#ffffff` | الأسطح الرئيسية |
-| رأس الجداول | `--background-table-header` | `#f3f8fa` | ترويسات الجداول |
-| حدود البطاقات | `--border-light` | `#e2e7eb` | فواصل البطاقات |
-| حدود الحقول | `--border-input` | `#d6dde3` / `#64748b` (البريد) | حقول الإدخال |
-| نجاح | `--success` / `--success-light` | `#28a745` / `#e6f4ea` | قبول / إصدار / سداد |
-| تحذير | `--warning` / `--warning-light` | `#ffc107` / `#fff8e1` | قيد الانتظار / استكمال |
-| خطر / رفض | `--danger` / `--danger-light` | `#dc3545` / `#fdeaec` | رفض / أخطاء تحقق |
-
-### 1.2 الطباعة والأبعاد والاستجابة (Typography & Responsive)
-
-- **الخط:** `system-ui, sans-serif` (توافق فوري مع العربية على Windows/macOS/Android دون تأخير تحميل).
-- **مقياس الأحجام:** النص الأساسي `16px` (`line-height: 1.7`)، الجداول والحقول `14px`، النصوص المساعدة `13px`.
-- **أهداف اللمس (WCAG 2.2 AA):** حد أدنى `44px` لارتفاع الحقول وأزرار الإجراءات الأساسية.
-- **نقاط التوقف المختبرة:** سطح المكتب (`1366px`, `1440px`, `1920px`)، الأجهزة اللوحية (`768px`)، الجوال (`360px`, `390×844` مع تحويل زر المحاكاة `.operations-tools-launcher` إلى `position: static` دون أي تداخل أو تمرير أفقي).
-- **أمان السكربتات (CSP):** جميع مكونات الواجهة (بما فيها `confirm-dialog.js` و`postal-collection.js`) محمّلة كملفات خارجية متوافقة مع `script-src 'self'`.
+| أساسي العلامة | `--primary-cyan` | `#149fbe` | الأزرار الأساسية، الروابط النشطة |
+| تفاعل الأساسي | `--primary-cyan-hover` | `#107f98` | Hover/Focus للعناصر الأساسية |
+| خلفية أساسية خفيفة | `--primary-cyan-light` | `#edf9fc` | خلفيات الشارات والأقسام اللطيفة |
+| ذهبي الهوية | `--primary-gold` | `#d9b83f` | الفواصل الذهبية، حدود التركيز والهوية |
+| ذهبي خفيف | `--primary-gold-light` | `#f5e9b9` | خلفيات التنويه والشارات |
+| داكن رئيسي | `--primary-black` | `#080808` | الأشرطة والأزرار الداكنة |
+| سطح الصفحة/البطاقة | `--background-main` | `#FFFFFF` | الخلفية الرئيسية والبطاقات |
+| سطح ثانوي | `--background-secondary` | `#F5F5F5` | الأسطح المساندة |
+| سطح ناعم | `--background-soft` | `#F9FAFB` | مناطق التجميع الهادئة |
+| رأس الجدول | `--background-table-header` | `#F3F8FA` | صفوف العناوين في الجداول |
+| نص رئيسي | `--text-main` | `#30343b` | العناوين والنصوص الأساسية |
+| نص ثانوي | `--text-secondary` | `#60666d` | الأوصاف والتلميحات |
+| نص باهت | `--text-muted` | `#777777` | التسميات المساعدة |
+| حدود خفيفة | `--border-light` | `#e2e7eb` | حدود البطاقات |
+| حدود الحقول | `--border-input` | `#D6DDE3` | حقول الإدخال |
+| نجاح | `--success` / `--success-light` | `#28A745` / `#E6F4EA` | الحالات المكتملة والمعتمدة |
+| تحذير | `--warning` / `--warning-light` | `#FFC107` / `#FFF8E1` | التنبيهات وحالات الانتظار |
+| خطأ/خطر | `--danger` / `--danger-light` | `#DC3545` / `#FDEAEC` | الأخطاء والإجراءات المدمرة |
+| معلومات | `--info` / `--info-light` | `#17A2B8` / `#E3F4F7` | الملاحظات الإرشادية |
 
 ---
 
-## 2. مخطط علاقات قاعدة البيانات الأساسية (ERD)
+## 3. الطباعة (Typography)
+- **العائلة:** خطوط النظام (`system-ui, sans-serif`) للعمل الكامل دون اتصال بالإنترنت (Offline).
+- **الأحجام القياسية:**
+  - النص الأساسي: `16px` / ارتفاع سطر `1.7`.
+  - عناصر التحكم (`.btn`, `.form-control`): `15px`.
+  - الجداول والتلميحات (`.text-sm`): `14px`.
+  - التسميات الصغيرة (`.text-muted`): `13px`.
+- **الأوزان:** `400` عادي، `600` متوسط، `700` عريض، `800` عناوين بارزة.
 
-```mermaid
-erDiagram
-    DEPARTMENTS ||--o{ USERS : "employs"
-    USERS ||--o{ SERVICE_REVIEW_PERMISSIONS : "granted"
-    GOVERNMENT_SERVICES ||--o{ SERVICE_REVIEW_PERMISSIONS : "scoped_to"
+---
 
-    USERS ||--o{ CITIZEN_SERVICE_REQUESTS : "submits"
-    GOVERNMENT_SERVICES ||--o{ CITIZEN_SERVICE_REQUESTS : "defines"
+## 4. التخطيطات والمكونات الأساسية
+- **التخطيط العام (`layouts/public.blade.php`):** يخدم البوابة العامة، المواطن، الموظف، والمدير، ويحمّل:
+  - رابط تخطّي المحتوى (`gov-skip-link`).
+  - `design-system.css` و`citizen.css` (عبر Vite) + `platform-colors.css` + `portal-theme.css`.
+  - `form-errors.js` تلقائيًا عند وجود أخطاء تحقق.
+- **بوابة البريد (`postal/layout.blade.php`):** تخطيط مستقل معزول؛ زُوّد برابط تخطّي المحتوى (`postal-skip-link`) و`form-errors.js`.
+- **نوافذ التأكيد (`components/confirm-dialog.blade.php`):** عنصر `<dialog>` دلالي يدعم Focus Trap، زر الإلغاء كتركيز افتراضي، `Escape`، وحالة `aria-busy`؛ يُربط تصريحيًا بالنماذج المدمرة عبر `public/js/confirm-form.js` دون سكربتات مدمجة (متوافق مع `CSP`).
+- **صفحات الأخطاء (`resources/views/errors/`):** صفحات عربية مستقلة (`403`, `404`, `419`, `500`) بنفس الهوية البصرية وأزرار عودة واضحة.
 
-    CITIZEN_SERVICE_REQUESTS ||--o{ CITIZEN_ATTACHMENTS : "has"
-    CITIZEN_SERVICE_REQUESTS ||--o{ APPLICATION_REVIEWS : "reviewed_by"
-    CITIZEN_SERVICE_REQUESTS ||--o{ CITIZEN_APPOINTMENTS : "books"
-    APPOINTMENT_SLOTS ||--o{ CITIZEN_APPOINTMENTS : "reserves"
+---
 
-    CITIZEN_SERVICE_REQUESTS ||--o| REQUEST_CHARGES : "incurs"
-    REQUEST_CHARGES ||--o| POSTAL_COLLECTIONS : "collected_via"
-    POSTAL_OFFICES ||--o{ POSTAL_COLLECTORS : "assigns"
-    POSTAL_COLLECTORS ||--o{ POSTAL_COLLECTIONS : "records"
-
-    CITIZEN_SERVICE_REQUESTS ||--o| IDENTITY_CARD_FORMS : "wizard_form"
-    CITIZEN_SERVICE_REQUESTS ||--o| CITIZEN_DOCUMENTS : "issues"
-    CITIZEN_DOCUMENTS ||--o{ DOCUMENT_COPIES : "renders_pdf"
-    CITIZEN_DOCUMENTS ||--o| DOCUMENT_DELIVERIES : "tracks_delivery"
-    CITIZEN_DOCUMENTS ||--o| BIRTH_CERTIFICATES : "birth_record"
-
-    USERS ||--o{ AUDIT_EVENTS : "acts_in"
-    MOCK_CIVIL_PERSONS ||--o{ MOCK_CIVIL_DOCUMENTS : "owns_mock"
-```
-
-### أبرز خصائص سلامة البيانات
-1. **عدم قابلية تعديل الوثيقة الصادرة:** نموذج `CitizenDocument` يمنع تعديل الحقول الأساسية أو الحذف بعد تعيين `issued_by`.
-2. **البحث العربي المفهرس:** عمود `normalized_name` (مع فهرس مستقل) في `users` و`mock_civil_persons` عبر `ArabicNameNormalizer`.
-3. **حماية التزامن:** مفاتيح فريدة (`operation_token`, `invoice_number`, `verification_token_hash`, `active_request_key`) مع أقفال `lockForUpdate()`.
+## 5. قواعد RTL وإمكانية الوصول
+- استخدام الخصائص المنطقية (`margin-inline`, `padding-inline`, `inset-inline-start`, `border-inline-start`) بدل اليمين/اليسار الثابت.
+- عزل الأرقام المرجعية والرموز اللاتينية بـ `dir="ltr"`.
+- إبقاء حد أدنى لمساحة اللمس (`min-height: 44px`) في الأزرار وحقول الإدخال.
+- ربط كل خطأ تحقق بالحقل المقابل عبر `aria-invalid` و`aria-describedby`.
+- عدم استخدام Inline Scripts للحفاظ على سياسة `CSP` (`script-src 'self'`).

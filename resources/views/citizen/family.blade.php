@@ -73,7 +73,11 @@
                   <input type="date" name="document_expiry" class="form-control" value="{{ $dep->document_expiry?->format('Y-m-d') }}" style="width:140px;" aria-label="تاريخ الانتهاء">
                   <button type="submit" class="btn btn-outline">تحديث</button>
                 </form>
-                <form method="POST" action="{{ route('citizen.family.dependents.destroy', $dep->id) }}">
+                <form method="POST" action="{{ route('citizen.family.dependents.destroy', $dep->id) }}"
+                      data-confirm-dialog="family_delete_dialog"
+                      data-confirm-title="تأكيد حذف التابع"
+                      data-confirm-message="هل أنت متأكد من حذف التابع «{{ $dep->full_name }}» من قائمة التابعين؟"
+                      data-confirm-text="حذف التابع">
                   @csrf
                   @method('DELETE')
                   <button type="submit" class="btn btn-outline">حذف</button>
@@ -135,4 +139,15 @@
     </div>
   </article>
 </x-workspace-dashboard>
+@include('components.confirm-dialog', [
+  'id' => 'family_delete_dialog',
+  'title' => 'تأكيد حذف التابع',
+  'message' => 'هل أنت متأكد من حذف هذا التابع من حسابك؟',
+  'confirmText' => 'حذف التابع',
+  'cancelText' => 'إلغاء',
+  'confirmVariant' => 'danger',
+])
+@pushOnce('scripts')
+  <script src="{{ asset('js/confirm-form.js') }}?v={{ filemtime(public_path('js/confirm-form.js')) }}" defer></script>
+@endPushOnce
 @endsection
