@@ -13,8 +13,11 @@ use Illuminate\Support\Str;
 class DemoNeighborhoods
 {
     public const SABEEN = 'YE1305';
+
     public const GOVERNORATES = ['YE11', 'YE15', 'YE23'];
+
     public const EMAIL_SUFFIX = '@neighborhood.demo.invalid';
+
     public const SABEEN_NEIGHBORHOODS = [
         'حي السبعين', 'حي القادسية', 'حي القلفان', 'حي بير عبيد', 'حي الجرداء',
         'حي السواد الشمالي', 'حي شرق حدين', 'حي بيت معياد', 'حي حدين الغربية',
@@ -46,6 +49,7 @@ class DemoNeighborhoods
                 foreach ($neighborhoods as $slot => $neighborhood) {
                     if ($district->officials()->where('neighborhood', $neighborhood)->exists()) {
                         $counts['existing']++;
+
                         continue;
                     }
                     $number = (int) substr($district->code, 2) * 100 + $slot + 1;

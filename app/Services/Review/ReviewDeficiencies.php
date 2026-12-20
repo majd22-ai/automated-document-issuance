@@ -8,6 +8,8 @@ use App\Models\CitizenServiceRequest;
 use App\Models\GovernmentService;
 use App\Models\RequestDeficiency;
 use App\Models\ReviewDecision;
+use App\Services\DocumentRenewal;
+use App\Services\Identity\InitialIdentityReview;
 use App\Services\ServiceEligibility;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
@@ -50,7 +52,7 @@ class ReviewDeficiencies
         $open = $request->deficiencies()->where('status', '!=', 'resolved')->get();
         $allowed = $open->where('target_type', 'field')->pluck('target_key')->all();
         $data = $context['data'] ?? [];
-        if (\App\Services\DocumentRenewal::applies($request) && array_key_exists('previous_document_id', $data)) {
+        if (DocumentRenewal::applies($request) && array_key_exists('previous_document_id', $data)) {
             throw ValidationException::withMessages(['data' => 'الوثيقة السابقة ثابتة بعد تقديم الطلب.']);
         }
         if (! is_array($data) || array_diff(array_keys($data), $allowed)) {
@@ -93,10 +95,11 @@ class ReviewDeficiencies
         } elseif (in_array($row->target_type, ['attachment', 'requirement'], true)) {
             $code = $row->target_type === 'attachment' ? 'attachment.'.$row->target_key : $row->target_key;
             if ($request->identityCardForm?->isRenewal() && $row->target_type === 'attachment' && in_array($row->target_key, ['renewal_previous_card', 'renewal_previous_card_back'], true)) {
-                $task = app(\App\Services\Identity\InitialIdentityReview::class)->tasks($request->identityCardForm)['previous_card'];
+                $task = app(InitialIdentityReview::class)->tasks($request->identityCardForm)['previous_card'];
                 if (! $task['approved']) {
                     throw ValidationException::withMessages(['deficiencies' => 'يلزم اعتماد مراجعة صورة البطاقة السابقة للنسخة الحالية أولًا.']);
                 }
+
                 return;
             }
             $check = app(ServiceEligibility::class)->evaluate($request->citizen, $request->service, $request)->checks[$code] ?? null;

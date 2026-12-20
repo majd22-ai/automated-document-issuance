@@ -2,12 +2,23 @@
 
 namespace App\Services\Payment;
 
+use App\Enums\PassportApplicationStatus;
+use App\Models\AppointmentSlot;
+use App\Models\CitizenAppointment;
 use App\Models\CitizenServiceRequest;
 use App\Models\MockWalletPayment;
 use App\Models\RequestCharge;
 use App\Models\User;
+use App\Services\DocumentRenewal;
+use App\Services\Identity\IdentityJourney;
+use App\Services\Identity\IdentityRenewals;
+use App\Services\LostCardWorkflow;
 use App\Services\Notifications\CitizenUpdates;
+use App\Services\Operations\AppointmentBookings;
 use App\Services\Operations\RequestCharges;
+use App\Services\Operations\RequestPrerequisites;
+use App\Services\Passport\PassportWorkflow;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -15,9 +26,13 @@ use Illuminate\Validation\ValidationException;
 class MockPaymentGateway
 {
     public const STATUS_SUCCESS = 'SUCCESS';
+
     public const STATUS_FAILED = 'FAILED';
+
     public const STATUS_PENDING = 'PENDING';
+
     public const STATUS_EXPIRED = 'EXPIRED';
+
     public const STATUS_ALREADY_USED = 'ALREADY_USED';
 
     public function __construct(
@@ -27,11 +42,12 @@ class MockPaymentGateway
 
     public static function normalizePhone(?string $phone): string
     {
-        if (!$phone) {
+        if (! $phone) {
             return '';
         }
         $digits = preg_replace('/\D+/', '', $phone);
         $digits = preg_replace('/^(?:00967|967)/', '', $digits);
+
         return ltrim($digits, '0');
     }
 
@@ -47,19 +63,19 @@ class MockPaymentGateway
     ): MockWalletPayment {
         $this->assertWalletAvailable($request);
         $walletType = strtolower($walletType);
-        if (!in_array($walletType, ['jaib', 'jawali'], true)) {
+        if (! in_array($walletType, ['jaib', 'jawali'], true)) {
             throw ValidationException::withMessages(['wallet' => 'نوع المحفظة غير مدعوم.']);
         }
 
-        if ($request->service_code === 'license-first-issue' && ! app(\App\Services\Operations\RequestPrerequisites::class)->paymentAvailable($request)) {
+        if ($request->service_code === 'license-first-issue' && ! app(RequestPrerequisites::class)->paymentAvailable($request)) {
             throw ValidationException::withMessages(['charge' => 'لم يصل طلب رخصة القيادة إلى مرحلة استحقاق الدفع.']);
         }
 
         $charge = $this->charges->ensure($request);
-        if (!$charge) {
+        if (! $charge) {
             $charge = RequestCharge::where('citizen_service_request_id', $request->id)->first();
         }
-        if (!$charge) {
+        if (! $charge) {
             // إنشاء الالتزام المالي إذا كان الطلب يحمل رسوماً
             if ($request->service_fee && $request->service_fee > 0) {
                 try {
@@ -73,20 +89,20 @@ class MockPaymentGateway
                         'invoice_number' => (string) random_int(10000000, 99999999),
                     ]);
                     $charge->save();
-                } catch (\Illuminate\Database\QueryException $e) {
+                } catch (QueryException $e) {
                     $charge = RequestCharge::where('citizen_service_request_id', $request->id)->first();
-                    if (!$charge) {
+                    if (! $charge) {
                         throw $e;
                     }
                 }
             }
         }
 
-        if (!$charge || $charge->amount === '0.00') {
+        if (! $charge || $charge->amount === '0.00') {
             throw ValidationException::withMessages(['charge' => 'لا توجد رسوم مستحقة لهذا الطلب.']);
         }
 
-        if ($request->service_code === 'license-first-issue' && ! app(\App\Services\Operations\RequestPrerequisites::class)->paymentAvailable($request)) {
+        if ($request->service_code === 'license-first-issue' && ! app(RequestPrerequisites::class)->paymentAvailable($request)) {
             throw ValidationException::withMessages(['charge' => 'لم يصل طلب رخصة القيادة إلى مرحلة استحقاق الدفع.']);
         }
 
@@ -97,7 +113,7 @@ class MockPaymentGateway
         // توليد كود دفع تجريبي فريد مكون من 6 أرقام
         $paymentCode = (string) random_int(100000, 999999);
         $prefix = strtoupper($walletType === 'jaib' ? 'JB' : 'JW');
-        $transactionReference = $prefix . '-' . date('Ymd') . '-' . strtoupper(Str::random(8));
+        $transactionReference = $prefix.'-'.date('Ymd').'-'.strtoupper(Str::random(8));
 
         // رقم الهاتف المسجل لصاحب الطلب
         $registeredPhone = collect([
@@ -171,10 +187,10 @@ class MockPaymentGateway
         }
 
         $charge = $request->charge()->first();
-        if ($request->service_code === 'license-first-issue' && ! app(\App\Services\Operations\RequestPrerequisites::class)->paymentAvailable($request)) {
+        if ($request->service_code === 'license-first-issue' && ! app(RequestPrerequisites::class)->paymentAvailable($request)) {
             throw ValidationException::withMessages(['charge' => 'لم يصل طلب رخصة القيادة إلى مرحلة استحقاق الدفع.']);
         }
-        if (!$charge || $charge->status === 'paid') {
+        if (! $charge || $charge->status === 'paid') {
             return [
                 'status' => self::STATUS_ALREADY_USED,
                 'message' => 'هذا الطلب تم سداد رسومه مسبقاً ولا يمكن دفعها مجدداً.',
@@ -207,6 +223,7 @@ class MockPaymentGateway
         // 777777 -> كود مستخدم مسبقاً
         if ($inputCode === '999999') {
             $payment = $this->recordFailedAttempt($request, $charge, $walletType, $inputCode, $phone, self::STATUS_FAILED, 'رصيد المحفظة غير كافٍ لإتمام العملية (محاكاة فشل).');
+
             return [
                 'status' => self::STATUS_FAILED,
                 'message' => 'فشلت عملية الدفع: رصيد المحفظة غير كافٍ أو تم رفض العملية من المحفظة.',
@@ -216,6 +233,7 @@ class MockPaymentGateway
 
         if ($inputCode === '888888') {
             $payment = $this->recordFailedAttempt($request, $charge, $walletType, $inputCode, $phone, self::STATUS_EXPIRED, 'انتهت صلاحية كود الدفع.');
+
             return [
                 'status' => self::STATUS_EXPIRED,
                 'message' => 'انتهت صلاحية كود الدفع، يرجى طلب كود جديد.',
@@ -225,6 +243,7 @@ class MockPaymentGateway
 
         if ($inputCode === '777777') {
             $payment = $this->recordFailedAttempt($request, $charge, $walletType, $inputCode, $phone, self::STATUS_ALREADY_USED, 'تم استخدام هذا الكود في عملية سابقة.');
+
             return [
                 'status' => self::STATUS_ALREADY_USED,
                 'message' => 'كود الدفع مستخدم مسبقاً، يرجى إنشاء كود جديد.',
@@ -239,7 +258,7 @@ class MockPaymentGateway
             ->latest('id')
             ->first();
 
-        if (!$payment) {
+        if (! $payment) {
             return [
                 'status' => self::STATUS_FAILED,
                 'message' => 'لا يوجد كود دفع نشط لهذا الطلب. يرجى طلب كود التحقق أولاً.',
@@ -252,6 +271,7 @@ class MockPaymentGateway
                 'status' => self::STATUS_EXPIRED,
                 'failure_reason' => 'انتهت صلاحية كود الدفع',
             ]);
+
             return [
                 'status' => self::STATUS_EXPIRED,
                 'message' => 'انتهت صلاحية كود الدفع، يرجى طلب كود جديد.',
@@ -274,6 +294,7 @@ class MockPaymentGateway
                 'status' => self::STATUS_FAILED,
                 'failure_reason' => "مبلغ كود الشراء ({$payment->amount} {$payment->currency}) أقل من رسوم الخدمة المطلوبة ({$charge->amount} {$charge->currency}).",
             ]);
+
             return [
                 'status' => self::STATUS_FAILED,
                 'message' => "فشل الدفع: قيمة كود الشراء المُولد ({$payment->amount} {$payment->currency}) أقل من إجمالي الرسوم المستحقة للخدمة ({$charge->amount} {$charge->currency}). يرجى توليد كود شراء بالمبلغ المطلوب كاملاً.",
@@ -283,7 +304,7 @@ class MockPaymentGateway
 
         // تنفيذ الدفع الناجح ذرياً (Atomic Transaction)
         return DB::transaction(function () use ($payment, $charge, $request, $phone, $idempotencyKey) {
-            if (in_array($request->service_code, ['identity-renewal', 'identity-lost'], true) && \App\Services\Identity\IdentityJourney::applies($request)) {
+            if (in_array($request->service_code, ['identity-renewal', 'identity-lost'], true) && IdentityJourney::applies($request)) {
                 $request = CitizenServiceRequest::whereKey($request->id)->lockForUpdate()->firstOrFail();
                 $charge = RequestCharge::whereKey($charge->id)->lockForUpdate()->firstOrFail();
                 $this->assertWalletAvailable($request);
@@ -291,7 +312,7 @@ class MockPaymentGateway
                     throw ValidationException::withMessages(['charge' => 'الفاتورة مسددة أو بيانات عملية الدفع لا تطابقها.']);
                 }
             }
-            $replacement = \App\Services\LostCardWorkflow::applies($request) && ! \App\Services\Identity\IdentityJourney::applies($request);
+            $replacement = LostCardWorkflow::applies($request) && ! IdentityJourney::applies($request);
             if ($replacement) {
                 $request = CitizenServiceRequest::whereKey($request->id)->lockForUpdate()->firstOrFail();
                 $charge = RequestCharge::whereKey($charge->id)->lockForUpdate()->firstOrFail();
@@ -301,7 +322,7 @@ class MockPaymentGateway
             }
             $passport = $request->service_code === 'passport-first-issue'
                 ? $request->passportApplication()->lockForUpdate()->first() : null;
-            if ($passport && $passport->statusEnum() !== \App\Enums\PassportApplicationStatus::AwaitingPayment) {
+            if ($passport && $passport->statusEnum() !== PassportApplicationStatus::AwaitingPayment) {
                 throw ValidationException::withMessages(['charge' => 'تمت معالجة فاتورة الجواز مسبقًا.']);
             }
             $paidAt = now();
@@ -327,25 +348,25 @@ class MockPaymentGateway
 
             // جدولة موعد الحضور لمصلحة الأحوال المدنية تلقائياً إن لم يكن هناك موعد سابق
             if ($passport) {
-                app(\App\Services\Passport\PassportWorkflow::class)->confirmPayment($passport);
+                app(PassportWorkflow::class)->confirmPayment($passport);
 
                 return ['status' => self::STATUS_SUCCESS, 'message' => 'تم سداد رسوم الجواز وتأكيد الموعد.', 'payment' => $payment];
             }
-            if ($replacement && ! \App\Services\Identity\IdentityJourney::applies($request)) {
-                app(\App\Services\Identity\IdentityJourney::class)->notify($request->citizen, $request, 'wallet:'.$payment->id,
+            if ($replacement && ! IdentityJourney::applies($request)) {
+                app(IdentityJourney::class)->notify($request->citizen, $request, 'wallet:'.$payment->id,
                     'تم سداد رسوم بدل الفاقد', 'تم السداد بنجاح. سيصلك إشعار عند تجهيز البطاقة للاستلام.');
 
                 return ['status' => self::STATUS_SUCCESS, 'message' => 'تم سداد رسوم بدل الفاقد.', 'payment' => $payment];
             }
 
-            if (in_array($request->service_code, ['identity-renewal', 'identity-lost'], true) && \App\Services\Identity\IdentityJourney::applies($request)) {
-                app(\App\Services\Identity\IdentityRenewals::class)->notifyPaid($request);
+            if (in_array($request->service_code, ['identity-renewal', 'identity-lost'], true) && IdentityJourney::applies($request)) {
+                app(IdentityRenewals::class)->notifyPaid($request);
 
                 return ['status' => self::STATUS_SUCCESS, 'message' => $replacement ? 'تم تأكيد سداد رسوم بدل الفاقد.' : 'تم تأكيد سداد رسوم التجديد.', 'payment' => $payment];
             }
 
             $appointment = $request->appointments()->whereIn('status', ['booked', 'confirmed'])->with('slot')->latest('id')->first();
-            if (!$appointment) {
+            if (! $appointment) {
                 $start = now()->addDays(3)->setTime(9, 30, 0);
                 if ($start->isFriday()) {
                     $start = $start->addDays(2);
@@ -353,11 +374,11 @@ class MockPaymentGateway
                     $start = $start->addDay();
                 }
                 $end = $start->copy()->addMinutes(30);
-                $center = !empty($request->request_data['residence_district'])
+                $center = ! empty($request->request_data['residence_district'])
                     ? "مصلحة الأحوال المدنية والسجل المدني - فرع {$request->request_data['residence_district']}"
-                    : "مصلحة الأحوال المدنية والسجل المدني - المركز الرئيسي";
+                    : 'مصلحة الأحوال المدنية والسجل المدني - المركز الرئيسي';
 
-                $slot = (new \App\Models\AppointmentSlot)->forceFill([
+                $slot = (new AppointmentSlot)->forceFill([
                     'government_service_id' => $request->government_service_id,
                     'center' => $center,
                     'starts_at' => $start->utc(),
@@ -368,7 +389,7 @@ class MockPaymentGateway
                 ]);
                 $slot->save();
 
-                (new \App\Models\CitizenAppointment)->forceFill([
+                (new CitizenAppointment)->forceFill([
                     'user_id' => $request->user_id,
                     'government_service_id' => $request->government_service_id,
                     'citizen_service_request_id' => $request->id,
@@ -389,7 +410,7 @@ class MockPaymentGateway
 
             $this->updates->notify(
                 $request->citizen,
-                'payment:' . $payment->id . ':success',
+                'payment:'.$payment->id.':success',
                 $isIdentity ? 'identity_first_issue_paid' : 'payment_success',
                 $title,
                 $body,
@@ -406,22 +427,22 @@ class MockPaymentGateway
 
     private function assertWalletAvailable(CitizenServiceRequest $request): void
     {
-        if (in_array($request->service_code, ['identity-renewal', 'identity-lost'], true) && \App\Services\Identity\IdentityJourney::applies($request)
+        if (in_array($request->service_code, ['identity-renewal', 'identity-lost'], true) && IdentityJourney::applies($request)
             && (! in_array($request->status, ['accepted', 'approved'], true)
-                || ! app(\App\Services\Operations\AppointmentBookings::class)->existingForAcceptance($request)
+                || ! app(AppointmentBookings::class)->existingForAcceptance($request)
                 || ! $request->charge()->whereNotNull('invoice_number')->exists())) {
             throw ValidationException::withMessages(['charge' => 'تتاح رسوم الخدمة بعد مراجعة الطلب وحجز الموعد وإصدار الفاتورة.']);
         }
-        if (\App\Services\DocumentRenewal::applies($request)) {
+        if (DocumentRenewal::applies($request)) {
             throw ValidationException::withMessages(['charge' => 'تسدد فاتورة التجديد في مكتب البريد التجريبي.']);
         }
-        if (\App\Services\LostCardWorkflow::applies($request) && ! $request->charge()->exists()) {
+        if (LostCardWorkflow::applies($request) && ! $request->charge()->exists()) {
             throw ValidationException::withMessages(['charge' => 'تتاح الفاتورة بعد اعتماد طلب بدل الفاقد.']);
         }
         if ($request->service_code === 'passport-first-issue' && $request->passportApplication && ! $request->charge) {
             throw ValidationException::withMessages(['charge' => 'تتاح فاتورة الجواز بعد الموافقة على الطلب وحجز الموعد.']);
         }
-        if ($request->service_code === 'identity-first-issue' && \App\Services\Identity\IdentityJourney::applies($request)) {
+        if ($request->service_code === 'identity-first-issue' && IdentityJourney::applies($request)) {
             throw ValidationException::withMessages(['charge' => 'تُسدّد رسوم إصدار البطاقة لأول مرة برقم الفاتورة في مكتب البريد التجريبي.']);
         }
     }
@@ -436,12 +457,13 @@ class MockPaymentGateway
         string $reason
     ): MockWalletPayment {
         $prefix = strtoupper($walletType === 'jaib' ? 'JB' : 'JW');
+
         return MockWalletPayment::create([
             'citizen_service_request_id' => $request->id,
             'request_charge_id' => $charge->id,
             'user_id' => $request->user_id,
             'wallet_type' => $walletType,
-            'transaction_reference' => $prefix . '-' . date('Ymd') . '-' . strtoupper(Str::random(8)),
+            'transaction_reference' => $prefix.'-'.date('Ymd').'-'.strtoupper(Str::random(8)),
             'payment_code' => $code,
             'phone_number' => $phone,
             'amount' => $charge->amount,

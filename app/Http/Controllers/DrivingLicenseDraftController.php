@@ -17,8 +17,8 @@ class DrivingLicenseDraftController extends Controller
         abort_unless($service->code === 'license-first-issue' && $service->is_active && $service->rules_approved, 404);
         $fields = $service->application_fields ?? [];
         $configuredKeys = array_column($fields, 'key');
-        $allowed = array_values(array_unique(['license_class','city','residence_address','street','building_number','alternate_phone','social_status','education_level','blood_type',
-            'relative_one_name','relative_one_relation','relative_one_phone','relative_two_name','relative_two_relation','relative_two_phone', ...$configuredKeys]));
+        $allowed = array_values(array_unique(['license_class', 'city', 'residence_address', 'street', 'building_number', 'alternate_phone', 'social_status', 'education_level', 'blood_type',
+            'relative_one_name', 'relative_one_relation', 'relative_one_phone', 'relative_two_name', 'relative_two_relation', 'relative_two_phone', ...$configuredKeys]));
         $dataRules = ['data' => ['sometimes', 'array:'.implode(',', $allowed)], 'notes' => ['nullable', 'string', 'max:2000']];
         foreach ($allowed as $key) {
             $field = collect($fields)->firstWhere('key', $key);

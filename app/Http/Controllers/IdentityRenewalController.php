@@ -41,6 +41,7 @@ class IdentityRenewalController extends Controller
         $requiresBack = $renewals->requiresCardBack($form);
         $reviewToken = (string) Str::uuid();
         $request->session()->put('identity_card_reviews.'.$reviewToken, ['fingerprint' => $forms->reviewFingerprint($request->user(), $form), 'expires_at' => now()->addMinutes(30)->timestamp]);
+
         return response()->view('citizen.identity-card.renewal', compact('form', 'previous', 'copy', 'back', 'requiresBack', 'reviewToken'))->header('Cache-Control', 'no-store, private');
     }
 
@@ -102,6 +103,7 @@ class IdentityRenewalController extends Controller
             if ($input['action'] === 'lookup') {
                 abort_if($form->submitted_at, 409);
                 $renewals->lookup($form, $citizen, $input['national_id']);
+
                 return;
             }
 

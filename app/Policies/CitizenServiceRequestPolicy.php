@@ -96,7 +96,7 @@ class CitizenServiceRequestPolicy
             return false;
         }
         if (in_array($application->status, ['accepted', 'approved'], true) && in_array($next, [ServiceRequestStatus::RequiresCorrection, ServiceRequestStatus::Rejected], true)
-            && \App\Services\Identity\IdentityJourney::applies($application)) {
+            && IdentityJourney::applies($application)) {
             return $user->canReviewService($application->government_service_id, 'can_approve');
         }
         if ($next === ServiceRequestStatus::Approved) {
@@ -117,7 +117,10 @@ class CitizenServiceRequestPolicy
             return false;
         }
 
-        if (\App\Services\Identity\IdentityJourney::applies($application) && ($user->role !== 'employee' || ! $user->canReviewService($application->government_service_id, 'can_review'))) { return false; }
+        if (IdentityJourney::applies($application) && ($user->role !== 'employee' || ! $user->canReviewService($application->government_service_id, 'can_review'))) {
+            return false;
+        }
+
         return $this->view($user, $application) && in_array($application->status, ['submitted', 'under_review', 'requires_correction', 'accepted', 'approved'], true);
     }
 

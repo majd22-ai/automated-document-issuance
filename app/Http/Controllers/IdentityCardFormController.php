@@ -3,8 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\SaveIdentityCardForm;
-use App\Models\IdentityCardForm;
 use App\Models\GovernmentService;
+use App\Models\IdentityCardForm;
+use App\Services\IdentityAttestations;
 use App\Services\IdentityCardForms;
 use App\Services\Registration\MockCivilSystems;
 use Illuminate\Http\Request;
@@ -57,7 +58,7 @@ class IdentityCardFormController extends Controller
         $request->validate(['step' => ['nullable', 'integer', 'between:1,7']]);
         $step = $form->submitted_at && ! $form->correctionIsOpen() ? 7 : min((int) $request->input('step', $form->current_step), $form->current_step);
         if ($step === 7 && (! $form->submitted_at || $form->correctionIsOpen())
-            && ! \App\Services\IdentityAttestations::approvedForSubmission($form->attestation)) {
+            && ! IdentityAttestations::approvedForSubmission($form->attestation)) {
             $step = 6;
         }
         $form->load(['witnesses', 'photo', 'application']);

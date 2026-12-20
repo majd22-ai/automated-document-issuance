@@ -6,6 +6,10 @@ use App\Enums\RequirementState as State;
 use App\Enums\ServiceRequestStatus;
 use App\Models\CitizenServiceRequest;
 use App\Models\GovernmentService;
+use App\Services\DocumentRenewal;
+use App\Services\Identity\IdentityJourney;
+use App\Services\LostCardWorkflow;
+use App\Services\Payment\MockPaymentGateway;
 use App\Services\Requirements\RequirementResult;
 
 class RequestPrerequisites
@@ -43,8 +47,8 @@ class RequestPrerequisites
 
     public function checks(GovernmentService $service, ?CitizenServiceRequest $request, ?ServiceRequestStatus $target): array
     {
-        if ($request && \App\Services\Identity\IdentityJourney::applies($request)) {
-            return app(\App\Services\Identity\IdentityJourney::class)->checks($request, $target);
+        if ($request && IdentityJourney::applies($request)) {
+            return app(IdentityJourney::class)->checks($request, $target);
         }
         $rules = $this->rules($service, $request);
         $valid = ! array_diff(array_keys($rules), ['appointment', 'medical_stage', 'payment', 'tests', 'training', 'license_classes']);
@@ -76,8 +80,8 @@ class RequestPrerequisites
             $checks[] = new RequirementResult('appointment', 'موعد الخدمة', $met ? State::Met : State::Unmet, $met ? 'الموعد يستوفي حالة الخدمة المسجلة.' : 'يلزم موعد بالحالة المعتمدة قبل مرحلة '.$rule['stage'].'.', 'citizen', $due);
         }
         $amount = $request ? $request->service_fee : $service->fee;
-        $replacement = $request && \App\Services\LostCardWorkflow::applies($request);
-        $renewal = $request && \App\Services\DocumentRenewal::applies($request);
+        $replacement = $request && LostCardWorkflow::applies($request);
+        $renewal = $request && DocumentRenewal::applies($request);
         $required = $renewal || $replacement || ($rules['payment']['required'] ?? ($amount !== null && RequestCharges::money($amount) !== '0.00'));
         if ($required) {
             $due = $request?->service_code === 'license-first-issue' && $target === ServiceRequestStatus::Accepted
@@ -88,7 +92,7 @@ class RequestPrerequisites
             }
             $charge = $request?->charge;
             $receipt = $charge?->payment;
-            $walletReceipt = $charge?->mockWalletPayments()->where('status', \App\Services\Payment\MockPaymentGateway::STATUS_SUCCESS)->latest('id')->first();
+            $walletReceipt = $charge?->mockWalletPayments()->where('status', MockPaymentGateway::STATUS_SUCCESS)->latest('id')->first();
             $zero = $charge && $charge->amount === '0.00' && $charge->status === 'not_required';
             $manualPaid = $receipt && $receipt->amount === $charge?->amount && $receipt->currency === $charge?->currency
                 && $receipt->recorded_by && $receipt->recorded_at->lte(now()) && $receipt->paid_at->lte(today());

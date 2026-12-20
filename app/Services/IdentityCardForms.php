@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\ServiceRequestStatus;
 use App\Http\Requests\SaveIdentityCardForm;
 use App\Models\CitizenAttachment;
 use App\Models\CitizenServiceRequest;
@@ -13,8 +14,10 @@ use App\Models\IdentityCardWitness;
 use App\Models\User;
 use App\Notifications\CitizenActivity;
 use App\Services\Attachments\ValidateAttachmentFile;
+use App\Services\Identity\IdentityRenewals;
 use App\Services\Oversight\AuditTrail;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
@@ -214,7 +217,7 @@ class IdentityCardForms
     {
         return hash('sha256', json_encode([
             'owner' => $actor->id, 'form' => $form->id, 'version' => $form->version,
-            'renewal' => $form->isRenewal() ? app(\App\Services\Identity\IdentityRenewals::class)->fingerprint($form) : null,
+            'renewal' => $form->isRenewal() ? app(IdentityRenewals::class)->fingerprint($form) : null,
             'photo' => $form->photo?->only(['id', 'version_token', 'sha256', 'review_status', 'rules_version']),
             'witnesses' => $form->witnesses()->orderBy('position')->get()->map(fn ($witness) => $witness->only(['id', 'name', 'document_type', 'document_number', 'issued_place', 'issued_at', 'employer', 'work_address', 'phone', 'address', 'nearby_landmark', 'selfie_sha256']))->all(),
             'attestation' => $form->attestation?->only(['id', 'form_revision', 'status', 'verified_at', 'verification_source']),
@@ -258,7 +261,7 @@ class IdentityCardForms
             }
             unset($witness);
             if ($form->isRenewal()) {
-                app(\App\Services\Identity\IdentityRenewals::class)->assertReady($form);
+                app(IdentityRenewals::class)->assertReady($form);
             } else {
                 Validator::make(['data' => $form->data, 'witnesses' => $witnesses], SaveIdentityCardForm::dataRules() + SaveIdentityCardForm::witnessRules(true), SaveIdentityCardForm::validationMessages())->validate();
             }
@@ -306,7 +309,7 @@ class IdentityCardForms
                         $allowed = $application->deficiencies()->where('status', '!=', 'resolved')->where('target_type', 'field')->pluck('target_key')->all();
                         $context['data'] = array_intersect_key($form->data, array_flip($allowed));
                     }
-                    $application->transitionTo(\App\Enums\ServiceRequestStatus::Submitted, $actor, null, $context);
+                    $application->transitionTo(ServiceRequestStatus::Submitted, $actor, null, $context);
                 }
                 app(AuditTrail::class)->record('identity_correction_resubmitted', IdentityCardForm::class, $form->id, $actor,
                     changes: ['changed_fields' => ['data', 'witnesses', 'citizen_attachment_id', 'declared_at', 'resubmitted_at'], 'status' => $form->status]);
@@ -320,7 +323,7 @@ class IdentityCardForms
             $submission = app(ServiceRequestSubmission::class);
             try {
                 $preview = $submission->preview($actor, $form->service, [
-                    'data' => \Illuminate\Support\Arr::except($form->data, ['residence_official_id', 'photo_print_copies', 'renewal_card_sides']),
+                    'data' => Arr::except($form->data, ['residence_official_id', 'photo_print_copies', 'renewal_card_sides']),
                 ], firstIssueIntake: $firstIssue, identityRenewalIntake: $form->isRenewal());
             } catch (ValidationException $exception) {
                 if (! array_key_exists('service', $exception->errors())) {

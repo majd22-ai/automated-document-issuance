@@ -4,6 +4,8 @@ namespace App\Http\Requests;
 
 use App\Models\CitizenServiceRequest;
 use App\Models\GovernmentService;
+use App\Services\DocumentRenewal;
+use App\Services\LostCardWorkflow;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -37,7 +39,7 @@ class PreviewServiceRequest extends FormRequest
                 $fields[] = ['key' => 'birth_date', 'type' => 'date', 'required' => false];
             }
         }
-        if (\App\Services\DocumentRenewal::applies($service)) {
+        if (DocumentRenewal::applies($service)) {
             $fields[] = ['key' => 'previous_document_id', 'type' => 'integer', 'required' => true];
         }
         if ($service->code === 'license-first-issue') {
@@ -48,7 +50,7 @@ class PreviewServiceRequest extends FormRequest
                 }
             }
         }
-        if ($service->code === 'identity-lost' && \App\Services\LostCardWorkflow::enabled()) {
+        if ($service->code === 'identity-lost' && LostCardWorkflow::enabled()) {
             $existing = array_column($fields, 'key');
             foreach (['applicant_name', 'phone', 'birth_date', 'birth_place', 'loss_circumstances',
                 'given_name', 'father_name', 'grandfather_name', 'family_name', 'issuing_governorate',
@@ -70,7 +72,7 @@ class PreviewServiceRequest extends FormRequest
                 'integer' => ['integer'],
                 'date' => ['date_format:Y-m-d'],
                 'boolean' => ['boolean'],
-                'select' => ['string', \Illuminate\Validation\Rule::in($field['options'] ?? [])],
+                'select' => ['string', Rule::in($field['options'] ?? [])],
                 default => ['prohibited'],
             };
             $rules['data.'.$field['key']] = [($field['required'] ?? false) ? 'required' : 'nullable', ...$typeRule];
@@ -87,7 +89,7 @@ class PreviewServiceRequest extends FormRequest
             }
             $configuredClasses = $service->workflow_rules['license_classes'] ?? [];
             if (is_array($configuredClasses) && $configuredClasses !== []) {
-                $rules['data.license_class'][] = \Illuminate\Validation\Rule::in($configuredClasses);
+                $rules['data.license_class'][] = Rule::in($configuredClasses);
             }
         }
 

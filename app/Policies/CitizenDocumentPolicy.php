@@ -12,6 +12,7 @@ class CitizenDocumentPolicy
         if ($document->document_type_code === 'passport' && $document->application?->passportApplication) {
             return $user->can('view', $document->application->passportApplication);
         }
+
         return $user->is_active && (($user->role === 'citizen' && $document->user_id === $user->id)
             || $user->canReviewService($document->government_service_id, 'can_issue') || $user->canReviewService($document->government_service_id, 'can_deliver'));
     }
@@ -26,6 +27,7 @@ class CitizenDocumentPolicy
         if ($document->document_type_code === 'passport' && $document->application?->passportApplication) {
             return false;
         }
+
         return $this->view($user, $document) && $user->canReviewService($document->government_service_id, 'can_issue');
     }
 
@@ -35,6 +37,7 @@ class CitizenDocumentPolicy
             || $document->application?->service_code === 'identity-renewal') {
             return false;
         }
+
         return $this->view($user, $document) && ($user->role === 'citizen' || $user->canReviewService($document->government_service_id, 'can_deliver'));
     }
 
@@ -44,6 +47,7 @@ class CitizenDocumentPolicy
             || $document->application?->service_code === 'identity-renewal') {
             return false;
         }
-        return $this->view($user, $document) && $user->canReviewService($document->government_service_id,'can_deliver');
+
+        return $this->view($user, $document) && $user->canReviewService($document->government_service_id, 'can_deliver');
     }
 }

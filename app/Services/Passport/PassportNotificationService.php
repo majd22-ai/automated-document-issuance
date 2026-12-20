@@ -33,7 +33,7 @@ class PassportNotificationService
             ->eachById(function (User $employee) use ($app, $kind, $eventSuffix, $title, $body) {
                 $this->sendToUser(
                     $employee,
-                    'passport:' . $app->id . ':' . $eventSuffix,
+                    'passport:'.$app->id.':'.$eventSuffix,
                     $kind,
                     $title,
                     $body,
@@ -58,7 +58,7 @@ class PassportNotificationService
 
         $this->sendToUser(
             $citizen,
-            'passport:' . $app->id . ':' . $eventSuffix,
+            'passport:'.$app->id.':'.$eventSuffix,
             $kind,
             $title,
             $body,

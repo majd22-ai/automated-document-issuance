@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\DocumentVerificationState;
 use App\Enums\PassportApplicationStatus as Status;
 use App\Models\CitizenDocument;
 use App\Models\PassportApplication;
@@ -9,12 +10,20 @@ use App\Models\PassportApplicationAttachment;
 use App\Models\PassportFeeSetting;
 use App\Models\PassportOffice;
 use App\Models\PassportOfficeEmployee;
+use App\Models\RequestCharge;
 use App\Models\ResidenceGovernorate;
 use App\Services\Issuance\ElectronicCopies;
 use App\Services\Oversight\AuditTrail;
 use App\Services\Passport\PassportCivilLookupService;
 use App\Services\Passport\PassportNotificationService;
 use App\Services\Passport\PassportWorkflow;
+use App\Services\Pdf\Contracts\PdfRenderer;
+use App\Services\Pdf\DocumentStorageService;
+use App\Services\Pdf\DocumentTemplateManager;
+use App\Services\Pdf\DocumentVersionService;
+use App\Services\Pdf\PdfGenerator;
+use App\Services\Pdf\QrCodeService;
+use App\Services\Pdf\VerificationService;
 use App\Services\Registration\MockCivilSystems;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -190,7 +199,7 @@ class PassportApplicationController extends Controller
         };
         $newCopy = null;
         try {
-            DB::transaction(function () use ($request, $passport, $workflow, $civil, $notifications, $copies, $data, $permission, &$newCopy) {
+            DB::transaction(function () use ($request, $passport, $workflow, $civil, $notifications, $data, $permission, &$newCopy) {
                 $passport = PassportApplication::whereKey($passport->id)->lockForUpdate()->firstOrFail();
                 $actor = $request->user();
                 Gate::authorize('operate', [$passport, $permission]);
@@ -199,10 +208,12 @@ class PassportApplicationController extends Controller
                 switch ($data['action']) {
                     case 'start':
                         $workflow->transition($passport, Status::UnderReview, $actor);
+
                         return;
                     case 'edit':
                         abort_unless(in_array($status, [Status::UnderReview, Status::Resubmitted], true), 409);
                         $this->logChanges($passport, $request, Arr::only($data, array_keys(PassportApplication::EDITABLE_FIELDS)), $note);
+
                         return;
                     case 'return':
                         abort_unless(! empty($data['fields']) || ! empty($data['documents']), 422, 'حدد الحقول أو المرفقات المطلوبة.');
@@ -227,7 +238,7 @@ class PassportApplicationController extends Controller
                         if (! $passport->serviceRequest->charge()->exists()) {
                             do {
                                 $invoiceNumber = (string) random_int(10000000, 99999999);
-                            } while (\App\Models\RequestCharge::where('invoice_number', $invoiceNumber)->exists());
+                            } while (RequestCharge::where('invoice_number', $invoiceNumber)->exists());
                             $passport->serviceRequest->charge()->forceCreate([
                                 'user_id' => $passport->applicant_user_id,
                                 'government_service_id' => $passport->serviceRequest->government_service_id,
@@ -244,7 +255,7 @@ class PassportApplicationController extends Controller
                     case 'issue':
                         abort_unless($status === Status::AppointmentConfirmed && $passport->serviceRequest->charge?->status === 'paid'
                             && $passport->payment_status === 'paid', 409);
-                        $issuedToken = app(\App\Services\Pdf\VerificationService::class)->issueToken();
+                        $issuedToken = app(VerificationService::class)->issueToken();
                         $holderSnapshot = is_array($passport->holder_civil_snapshot) ? $passport->holder_civil_snapshot : [];
                         $photoAttachment = $passport->currentAttachments()->where('document_kind', 'personal_photo')->with('attachment')->first()?->attachment;
                         if ($photoAttachment && $photoAttachment->intact()) {
@@ -267,7 +278,7 @@ class PassportApplicationController extends Controller
                             'workflow_version' => 0,
                         ]);
                         $document->save();
-                        $pdfCopy = app(\App\Services\Pdf\PdfGenerator::class)->generate($document, 'passport', $actor);
+                        $pdfCopy = app(PdfGenerator::class)->generate($document, 'passport', $actor);
                         $newCopy = $pdfCopy->storage_path;
                         $passport->documentRecord()->create(['citizen_document_id' => $document->id, 'passport_number' => $document->document_number,
                             'verification_code' => $issuedToken['token'], 'holder_name' => $passport->holderName(),
@@ -308,7 +319,7 @@ class PassportApplicationController extends Controller
                     'stage-'.$passport->statusHistory()->count(), $next->label(), $note ?: ('طلب الجواز '.$passport->application_number));
             });
         } catch (\Throwable $error) {
-            app(\App\Services\Pdf\DocumentStorageService::class)->discard($newCopy);
+            app(DocumentStorageService::class)->discard($newCopy);
             $copies->discard($newCopy);
             throw $error;
         }
@@ -328,11 +339,11 @@ class PassportApplicationController extends Controller
         $url = $passport->documentRecord?->citizenDocument?->verification_token
             ? route('documents.verify', ['token' => $passport->documentRecord->citizenDocument->verification_token])
             : route($request->user()->role.'.passport.verify', [$passport, $token]);
-        $qr = app(\App\Services\Pdf\QrCodeService::class)->dataUri($url, 180, 4);
+        $qr = app(QrCodeService::class)->dataUri($url, 180, 4);
         $view = ['passport' => $passport, 'qr' => $qr];
         if ($request->boolean('pdf')) {
             $citizenDocument = $passport->documentRecord?->citizenDocument;
-            if ($citizenDocument && ($storedPdf = app(\App\Services\Pdf\DocumentVersionService::class)->latestPdf($citizenDocument)?->contents())) {
+            if ($citizenDocument && ($storedPdf = app(DocumentVersionService::class)->latestPdf($citizenDocument)?->contents())) {
                 return response($storedPdf, 200, [
                     'Content-Type' => 'application/pdf',
                     'Content-Disposition' => 'attachment; filename="'.$passport->application_number.'.pdf"',
@@ -344,9 +355,9 @@ class PassportApplicationController extends Controller
             $snapshot = is_array($passport->holder_civil_snapshot) ? $passport->holder_civil_snapshot : [];
             $photoAttachment = $passport->currentAttachments()->where('document_kind', 'personal_photo')->with('attachment')->first()?->attachment;
             $photoDataUri = ($photoAttachment && $photoAttachment->intact())
-                ? 'data:'.$photoAttachment->mime_type.';base64,'.base64_encode(\Illuminate\Support\Facades\Storage::disk('attachments')->get($photoAttachment->storage_path))
+                ? 'data:'.$photoAttachment->mime_type.';base64,'.base64_encode(Storage::disk('attachments')->get($photoAttachment->storage_path))
                 : null;
-            $template = app(\App\Services\Pdf\DocumentTemplateManager::class)->resolve('passport');
+            $template = app(DocumentTemplateManager::class)->resolve('passport');
             $docNum = $passport->documentRecord?->passport_number ?? $passport->application_number;
             $barcodeCode = preg_replace('/[^A-Za-z0-9\-]/', '', (string) $docNum);
             $draftData = [
@@ -370,7 +381,7 @@ class PassportApplicationController extends Controller
                 'photo_data_uri' => $photoDataUri,
                 'qr_code' => $qr,
             ];
-            $pdfBytes = app(\App\Services\Pdf\Contracts\PdfRenderer::class)->render(
+            $pdfBytes = app(PdfRenderer::class)->render(
                 view($template->view(), $draftData)->render(),
                 $template,
             );
@@ -393,7 +404,7 @@ class PassportApplicationController extends Controller
         $issuedCode = $record?->verification_code;
         abort_unless(($issuedCode || $request->user()->role !== 'citizen')
             && hash_equals($issuedCode ?? hash_hmac('sha256', $passport->application_number, config('app.key')), $token), 404);
-        if ($record?->citizenDocument && app(\App\Services\Pdf\VerificationService::class)->stateFor($record->citizenDocument) !== \App\Enums\DocumentVerificationState::Valid) {
+        if ($record?->citizenDocument && app(VerificationService::class)->stateFor($record->citizenDocument) !== DocumentVerificationState::Valid) {
             abort(404);
         }
 

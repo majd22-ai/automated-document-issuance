@@ -7,6 +7,7 @@ use App\Models\CitizenAttachment;
 use App\Models\CitizenServiceRequest;
 use App\Models\GovernmentService;
 use App\Models\PassportApplication;
+use App\Models\PassportOffice;
 use App\Models\PassportOfficeSchedule;
 use App\Models\User;
 use App\Services\Attachments\ValidateAttachmentFile;
@@ -43,7 +44,7 @@ class PassportWorkflow
             return DB::transaction(function () use ($citizen, $input, $files, &$paths) {
                 $citizen = User::whereKey($citizen->id)->lockForUpdate()->firstOrFail();
                 $service = GovernmentService::where('code', self::CODE)->where('is_active', true)->where('rules_approved', true)->firstOrFail();
-                $office = \App\Models\PassportOffice::whereKey($input['office_id'])->where('governorate_id', $input['governorate_id'])
+                $office = PassportOffice::whereKey($input['office_id'])->where('governorate_id', $input['governorate_id'])
                     ->where('is_active', true)->where('accepts_new_issuance', true)->firstOrFail();
                 [$holder, $guardian] = $this->identity($citizen, $input);
                 DB::table('mock_civil_persons')->where('id', $holder['civil_record_id'])->lockForUpdate()->first();

@@ -2,12 +2,11 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\CitizenServiceRequest;
+use App\Services\Registration\MockCivilSystems;
 use Endroid\QrCode\Builder\Builder;
 use Endroid\QrCode\Writer\SvgWriter;
-use App\Services\Registration\MockCivilSystems;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
 class DrivingLicenseFormController extends Controller

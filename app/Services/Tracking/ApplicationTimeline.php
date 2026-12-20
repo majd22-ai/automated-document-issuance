@@ -3,6 +3,8 @@
 namespace App\Services\Tracking;
 
 use App\Models\CitizenServiceRequest;
+use App\Services\Identity\IdentityJourney;
+use App\Services\Payment\MockPaymentGateway;
 use Illuminate\Support\Facades\DB;
 
 class ApplicationTimeline
@@ -33,13 +35,13 @@ class ApplicationTimeline
         $official = DB::table('citizen_account_confirmations')->where('citizen_service_request_id', $application->id)->where('user_id', $application->user_id)->where('action', 'confirm_issuance')->where('result', 'confirmed')
             ->selectRaw("id, 'official_identity_confirmed' as action, confirmed_at as occurred_at, NULL as public_reason, 'completed' as to_status, 3 as source_order");
 
-        if (\App\Services\Identity\IdentityJourney::applies($application)) {
+        if (IdentityJourney::applies($application)) {
             $formId = $application->identityCardForm->id;
             $submission->unionAll(DB::table('postal_collections')->whereIn('request_charge_id', $application->charge()->select('id'))->selectRaw("id, 'postal_paid' as action, collected_at as occurred_at, NULL as public_reason, NULL as to_status, 4 as source_order"));
-            if ($staffView || app(\App\Services\Identity\IdentityJourney::class)->paid($application)) {
+            if ($staffView || app(IdentityJourney::class)->paid($application)) {
                 $appointmentAction = in_array($application->service_code, ['identity-renewal', 'identity-lost'], true) ? 'identity_pickup' : 'identity_appointment';
                 $submission->unionAll(DB::table('citizen_appointments')->where('citizen_service_request_id', $application->id)
-                    ->selectRaw("id, ? as action, created_at as occurred_at, NULL as public_reason, status as to_status, 5 as source_order", [$appointmentAction]));
+                    ->selectRaw('id, ? as action, created_at as occurred_at, NULL as public_reason, status as to_status, 5 as source_order', [$appointmentAction]));
             }
             $submission->unionAll(DB::table('identity_card_forms')->where('id', $formId)->whereNotNull('arrived_at')->selectRaw("id, 'identity_arrival' as action, arrived_at as occurred_at, NULL as public_reason, NULL as to_status, 6 as source_order"));
             $submission->unionAll(DB::table('identity_visit_evidence')->where('identity_card_form_id', $formId)->selectRaw("id, 'identity_evidence' as action, created_at as occurred_at, NULL as public_reason, status as to_status, 7 as source_order"));
@@ -83,18 +85,17 @@ class ApplicationTimeline
             $status === 'completed' => [$delivery?->status === 'delivered' ? 'مكتمل — تم التسليم' : (in_array($application->service_code, ['identity-renewal', 'identity-lost'], true) ? 'مكتمل — البطاقة الإلكترونية متاحة' : 'جاهز ومكتمل'), 'success'],
             $status === 'requires_correction' && $needsAttachment => ['مطلوب إعادة رفع صورة / مرفق', 'warning'],
             $status === 'requires_correction' => ['مطلوب استكمال بيانات أو مرفقات', 'warning'],
-            $renewalPaymentStatus === \App\Services\Payment\MockPaymentGateway::STATUS_PENDING => ['الدفع قيد المعالجة', 'info'],
+            $renewalPaymentStatus === MockPaymentGateway::STATUS_PENDING => ['الدفع قيد المعالجة', 'info'],
             in_array($renewalPaymentStatus, [
-                \App\Services\Payment\MockPaymentGateway::STATUS_FAILED,
-                \App\Services\Payment\MockPaymentGateway::STATUS_EXPIRED,
-                \App\Services\Payment\MockPaymentGateway::STATUS_ALREADY_USED,
+                MockPaymentGateway::STATUS_FAILED,
+                MockPaymentGateway::STATUS_EXPIRED,
+                MockPaymentGateway::STATUS_ALREADY_USED,
             ], true) => ['تعذّر السداد — أعد المحاولة', 'warning'],
             $feeDue => [$status === 'accepted' ? 'مقبول — بانتظار دفع الرسوم' : 'بانتظار دفع الرسوم', 'warning'],
             $needsAttachment => ['مطلوب إعادة رفع صورة / مرفق', 'warning'],
             $status === 'processing' => [$delivery?->status === 'ready' ? 'جاهز للاستلام' : 'قيد التنفيذ والتجهيز', 'info'],
             $status === 'approved' => ['معتمد — بانتظار التنفيذ والإصدار', 'info'],
-            $status === 'accepted' && in_array($application->service_code, ['identity-renewal', 'identity-lost'], true) && $charge?->status === 'paid'
-                => ['تم السداد — بانتظار تجهيز البطاقة', 'info'],
+            $status === 'accepted' && in_array($application->service_code, ['identity-renewal', 'identity-lost'], true) && $charge?->status === 'paid' => ['تم السداد — بانتظار تجهيز البطاقة', 'info'],
             $status === 'accepted' => ['مقبول مبدئياً', 'info'],
             $status === 'under_review' => ['قيد المراجعة والمعاملة', 'info'],
             default => ['مقدّم — بانتظار المراجعة', 'neutral'],
@@ -154,8 +155,8 @@ class ApplicationTimeline
 
     public function nextAction(CitizenServiceRequest $application): string
     {
-        if ($application->status === 'accepted' && \App\Services\Identity\IdentityJourney::applies($application)) {
-            return app(\App\Services\Identity\IdentityJourney::class)->paid($application)
+        if ($application->status === 'accepted' && IdentityJourney::applies($application)) {
+            return app(IdentityJourney::class)->paid($application)
                 ? 'تم تأكيد السداد. تابع موعد الحضور من تفاصيل الطلب لاستكمال إجراءات البطاقة في المركز.'
                 : 'قُبل الطلب مبدئيًا. سدد الفاتورة عبر البريد لعرض موعد الحضور.';
         }

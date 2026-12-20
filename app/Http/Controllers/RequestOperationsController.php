@@ -8,6 +8,7 @@ use App\Models\AppointmentSlot;
 use App\Models\CitizenServiceRequest;
 use App\Models\RequestCharge;
 use App\Models\User;
+use App\Services\Identity\IdentityJourney;
 use App\Services\Operations\RecordExamination;
 use App\Services\Operations\RequestCharges;
 use App\Services\ServiceEligibility;
@@ -29,8 +30,8 @@ class RequestOperationsController extends Controller
             ->whereRaw('(select count(*) from citizen_appointments where appointment_slot_id = appointment_slots.id and status in (?,?,?,?)) < capacity', ['booked', 'confirmed', 'completed', 'no_show'])
             ->orderBy('starts_at')->paginate(12);
         $appointments = $application->appointments()->with('slot')->latest('id')->get();
-        if ($request->user()->role === 'citizen' && \App\Services\Identity\IdentityJourney::applies($application)
-            && ! app(\App\Services\Identity\IdentityJourney::class)->paid($application)) {
+        if ($request->user()->role === 'citizen' && IdentityJourney::applies($application)
+            && ! app(IdentityJourney::class)->paid($application)) {
             $appointments = $appointments->take(0);
         }
         $examinations = $application->examinations()->latest('id')->limit(20)->get();

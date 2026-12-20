@@ -3,7 +3,6 @@
 namespace App\Services\DemoCivilRegistry;
 
 use App\Models\DemoCivilRegistryAudit;
-use App\Models\User;
 use Illuminate\Http\Request;
 
 class AuditLogger

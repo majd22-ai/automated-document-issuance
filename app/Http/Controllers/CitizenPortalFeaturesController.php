@@ -6,6 +6,7 @@ use App\Models\CitizenDependent;
 use App\Models\CitizenVehicle;
 use App\Models\TrafficViolation;
 use App\Services\Notifications\CitizenUpdates;
+use App\Services\Pdf\QrCodeService;
 use Endroid\QrCode\Builder\Builder;
 use Endroid\QrCode\Writer\SvgWriter;
 use Illuminate\Http\RedirectResponse;
@@ -32,8 +33,8 @@ class CitizenPortalFeaturesController extends Controller
     public function digitalDocuments(Request $request): Response
     {
         $citizen = $request->user();
-        $qrService = app(\App\Services\Pdf\QrCodeService::class);
-        $documents = $citizen->documents()->latest('id')->get()->map(function ($doc) use ($qrService) {
+        $qrService = app(QrCodeService::class);
+        $documents = $citizen->documents()->latest('id')->get()->map(function ($doc) {
             $verifyUrl = $doc->verification_token
                 ? route('documents.verify', ['token' => $doc->verification_token])
                 : route('public.verify', ['code' => $doc->document_number]);

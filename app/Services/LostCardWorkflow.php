@@ -2,16 +2,14 @@
 
 namespace App\Services;
 
-use App\Http\Requests\SaveIdentityCardForm;
+use App\Enums\ServiceRequestStatus;
 use App\Models\CitizenAttachment;
 use App\Models\CitizenDocument;
 use App\Models\CitizenServiceRequest;
 use App\Models\GovernmentService;
-use App\Models\IdentityAdministrativeDecision;
 use App\Models\IdentityCardForm;
 use App\Models\LostCardCase;
 use App\Models\MockNewspaperLossNotice;
-use App\Models\MockPoliceLossReport;
 use App\Models\User;
 use App\Notifications\CitizenActivity;
 use App\Services\Attachments\ValidateAttachmentFile;
@@ -697,7 +695,7 @@ class LostCardWorkflow
                 ])->save();
                 $responses = $application->deficiencies()->where('status', '!=', 'resolved')->get()
                     ->mapWithKeys(fn ($row) => [$row->id => 'تم استكمال صورة ومراجعة طلب بدل الفاقد.'])->all();
-                $application->transitionTo(\App\Enums\ServiceRequestStatus::Submitted, $citizen, null, ['responses' => $responses]);
+                $application->transitionTo(ServiceRequestStatus::Submitted, $citizen, null, ['responses' => $responses]);
                 $this->audit('replacement_resubmitted', $case, $citizen);
 
                 return $application;

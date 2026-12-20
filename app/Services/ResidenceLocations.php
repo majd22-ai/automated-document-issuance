@@ -2,8 +2,8 @@
 
 namespace App\Services;
 
-use App\Models\ResidenceGovernorate;
 use App\Models\ResidenceDistrict;
+use App\Models\ResidenceGovernorate;
 
 class ResidenceLocations
 {
@@ -26,6 +26,7 @@ class ResidenceLocations
                 return $country['code'];
             }
         }
+
         return null;
     }
 
@@ -86,6 +87,7 @@ class ResidenceLocations
                 return ['data.neighborhood' => 'اختر حيًا وعاقلًا مفعّلًا من قائمة المديرية المحددة.'];
             }
         }
+
         return [];
     }
 }

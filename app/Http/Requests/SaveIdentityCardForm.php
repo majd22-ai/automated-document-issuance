@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests;
 
+use App\Services\ResidenceLocations;
+use App\Services\ResidencePhones;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -70,11 +72,11 @@ class SaveIdentityCardForm extends FormRequest
                 $data = array_replace($data, $this->input('data'));
             }
             $witnesses = $this->input('witnesses', []);
-            foreach (app(\App\Services\ResidencePhones::class)->errors($data, is_array($witnesses) ? $witnesses : []) as $key => $message) {
+            foreach (app(ResidencePhones::class)->errors($data, is_array($witnesses) ? $witnesses : []) as $key => $message) {
                 $validator->errors()->add($key, $message);
             }
             if ((int) $this->input('step') === 3 && ($this->input('action') === 'next' || $this->filled('data.residence_official_id')) && ! $validator->errors()->any()) {
-                foreach (app(\App\Services\ResidenceLocations::class)->errors($this->input('data', [])) as $key => $message) {
+                foreach (app(ResidenceLocations::class)->errors($this->input('data', [])) as $key => $message) {
                     $validator->errors()->add($key, $message);
                 }
             }

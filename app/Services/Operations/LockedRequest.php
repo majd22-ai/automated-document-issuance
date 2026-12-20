@@ -6,6 +6,8 @@ use App\Models\CitizenServiceRequest;
 use App\Models\GovernmentService;
 use App\Models\User;
 use App\Services\Notifications\OperationalNotifications;
+use App\Services\Oversight\AuditTrail;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
@@ -26,9 +28,9 @@ class LockedRequest
 
                 return app(OperationalNotifications::class)->asActor($actor, fn () => $work($actor, $owner, $service, $request));
             });
-        } catch (\Illuminate\Auth\Access\AuthorizationException $e) {
+        } catch (AuthorizationException $e) {
             try {
-                app(\App\Services\Oversight\AuditTrail::class)->record(
+                app(AuditTrail::class)->record(
                     'request.unauthorized_'.$ability,
                     'citizen_service_request',
                     $application->id,

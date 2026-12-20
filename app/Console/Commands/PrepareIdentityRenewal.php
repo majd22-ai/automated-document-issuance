@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\DB;
 class PrepareIdentityRenewal extends Command
 {
     protected $signature = 'identity:prepare-renewal {--database= : Explicit local database name}';
+
     protected $description = 'Prepare only the local academic identity renewal service without changing existing configured fees';
 
     public function handle(): int
@@ -20,6 +21,7 @@ class PrepareIdentityRenewal extends Command
             && ! filled($connection->getConfig('url')) && $connection->getDatabaseName() === 'e_issuance';
         if ((! $test && ! $local) || $this->option('database') !== $connection->getDatabaseName()) {
             $this->error('Explicit verified local database required.');
+
             return self::FAILURE;
         }
         DB::transaction(function () {
@@ -30,12 +32,19 @@ class PrepareIdentityRenewal extends Command
             if ($service->fee === null && $service->currency === null) {
                 $patch += ['fee' => '6500.00', 'currency' => 'YER'];
             }
-            if (! $service->renewal_statuses) $patch['renewal_statuses'] = ['active'];
-            if (! filled($service->source_reference)) $patch['source_reference'] = 'Local academic renewal configuration; project service guide';
-            if ($service->verification_rules === null) $patch['verification_rules'] = ['renewal_validity' => 'any'];
+            if (! $service->renewal_statuses) {
+                $patch['renewal_statuses'] = ['active'];
+            }
+            if (! filled($service->source_reference)) {
+                $patch['source_reference'] = 'Local academic renewal configuration; project service guide';
+            }
+            if ($service->verification_rules === null) {
+                $patch['verification_rules'] = ['renewal_validity' => 'any'];
+            }
             $service->update($patch);
         });
         $this->info('Local renewal service prepared; existing fees and issuance policy preserved.');
+
         return self::SUCCESS;
     }
 }

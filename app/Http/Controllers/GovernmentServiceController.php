@@ -3,10 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Models\BirthCertificateDraft;
-use App\Models\GovernmentService;
 use App\Models\DrivingLicenseDraft;
-use App\Services\ServiceEligibility;
+use App\Models\GovernmentService;
+use App\Services\LostCardWorkflow;
 use App\Services\Registration\MockCivilSystems;
+use App\Services\ServiceEligibility;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
@@ -52,7 +54,7 @@ class GovernmentServiceController extends Controller
         return response()->view('public.services.show', compact('service', 'reasons', 'report'))->header('Cache-Control', 'no-store, private');
     }
 
-    public function entry(Request $request, ServiceEligibility $eligibility): Response|\Illuminate\Http\RedirectResponse
+    public function entry(Request $request, ServiceEligibility $eligibility): Response|RedirectResponse
     {
         $data = Validator::make($request->query(), ['service' => ['nullable', 'string', 'max:100']])->validate();
         if (empty($data['service'])) {
@@ -64,7 +66,7 @@ class GovernmentServiceController extends Controller
         return $this->start($request, GovernmentService::resolveCode($data['service']), $eligibility);
     }
 
-    public function start(Request $request, GovernmentService $service, ServiceEligibility $eligibility): Response|\Illuminate\Http\RedirectResponse
+    public function start(Request $request, GovernmentService $service, ServiceEligibility $eligibility): Response|RedirectResponse
     {
         abort_unless($service->isPubliclyOffered(), 404);
 
@@ -77,7 +79,7 @@ class GovernmentServiceController extends Controller
 
             return redirect()->route('citizen.passport.create');
         }
-        if ($service->code === 'identity-lost' && \App\Services\LostCardWorkflow::enabled()) {
+        if ($service->code === 'identity-lost' && LostCardWorkflow::enabled()) {
             return redirect()->route('citizen.lost-cards.index');
         }
         $report = $eligibility->evaluate($request->user(), $service);

@@ -5,8 +5,16 @@ namespace App\Services\Issuance;
 use App\Enums\ServiceRequestStatus;
 use App\Models\CitizenDocument;
 use App\Models\User;
+use App\Services\DocumentRenewal;
+use App\Services\Identity\IdentityJourney;
+use App\Services\LostCardWorkflow;
 use App\Services\Operations\LockedRequest;
+use App\Services\Pdf\DocumentStorageService;
+use App\Services\Pdf\DocumentTemplateManager;
+use App\Services\Pdf\PdfGenerator;
+use App\Services\Pdf\VerificationService;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class ManageDocuments
@@ -44,7 +52,7 @@ class ManageDocuments
             $this->active($document);
             $rules = app(IssuanceRules::class)->get($document->issuance_rules);
             $delivery = $document->delivery;
-            if (\App\Services\LostCardWorkflow::applies($request) || \App\Services\DocumentRenewal::applies($request)) {
+            if (LostCardWorkflow::applies($request) || DocumentRenewal::applies($request)) {
                 throw ValidationException::withMessages(['delivery' => 'استلم الوثيقة شخصيًا من المركز المحدد في الإشعار.']);
             }
             if (! in_array($delivery->status, ['awaiting_choice', 'ready'], true)) {
@@ -77,7 +85,7 @@ class ManageDocuments
             $delivery = $document->delivery;
             $next = $data['status'];
             $from = $delivery->status;
-            if (\App\Services\Identity\IdentityJourney::applies($request) && $next === 'delivered' && $from === 'ready') {
+            if (IdentityJourney::applies($request) && $next === 'delivered' && $from === 'ready') {
                 throw ValidationException::withMessages(['delivery' => 'سجل تجهيز بطاقة الهوية قبل تأكيد تسليمها.']);
             }
             $allowed = match ($from) {
@@ -92,13 +100,13 @@ class ManageDocuments
                 throw ValidationException::withMessages(['reason' => 'سبب موثق مطلوب للفشل أو الإرجاع أو إعادة التجهيز.']);
             }
             if ($next === 'delivered') {
-                if (\App\Services\LostCardWorkflow::applies($request) || \App\Services\DocumentRenewal::applies($request)) {
-                    $name = \Illuminate\Support\Str::squish($data['recipient_name'] ?? '');
-                    if ($name === '' || $name !== \Illuminate\Support\Str::squish($document->holder_snapshot['name'] ?? '')) {
+                if (LostCardWorkflow::applies($request) || DocumentRenewal::applies($request)) {
+                    $name = Str::squish($data['recipient_name'] ?? '');
+                    if ($name === '' || $name !== Str::squish($document->holder_snapshot['name'] ?? '')) {
                         throw ValidationException::withMessages(['recipient_name' => 'اكتب اسم المواطن المطابق لسجل البطاقة لتأكيد الاستلام الشخصي.']);
                     }
                     $delivery->recipient_name = $name;
-                    if (\App\Services\DocumentRenewal::applies($request)) {
+                    if (DocumentRenewal::applies($request)) {
                         $request->appointments()->where('status', 'confirmed')->update(['status' => 'completed', 'active_request_key' => null]);
                     }
                 }
@@ -131,15 +139,15 @@ class ManageDocuments
                 if (($document->issuance_rules['electronic_copy'] ?? 'none') === 'none') {
                     throw ValidationException::withMessages(['copy' => 'لا تتضمن سياسة هذه الوثيقة نسخة إلكترونية.']);
                 }
-                $templates = app(\App\Services\Pdf\DocumentTemplateManager::class);
+                $templates = app(DocumentTemplateManager::class);
                 if ($templates->supports((string) $document->document_type_code)) {
                     $isPdf = true;
                     if (! empty($data['rotate_token'])) {
-                        app(\App\Services\Pdf\VerificationService::class)->renew($document, $actor);
+                        app(VerificationService::class)->renew($document, $actor);
                         $document->refresh();
                     }
                     try {
-                        $copy = app(\App\Services\Pdf\PdfGenerator::class)->generate($document, (string) $document->document_type_code, $actor);
+                        $copy = app(PdfGenerator::class)->generate($document, (string) $document->document_type_code, $actor);
                         $path = $copy->storage_path;
                         if ($cert = $document->birthCertificate()->first()) {
                             $cert->forceFill([
@@ -167,7 +175,7 @@ class ManageDocuments
             });
         } catch (\Throwable $error) {
             if ($isPdf) {
-                app(\App\Services\Pdf\DocumentStorageService::class)->discard($path);
+                app(DocumentStorageService::class)->discard($path);
             } else {
                 $this->copies->discard($path);
             }

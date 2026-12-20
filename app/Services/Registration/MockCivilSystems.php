@@ -2,6 +2,7 @@
 
 namespace App\Services\Registration;
 
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -109,7 +110,7 @@ class MockCivilSystems
         ];
     }
 
-    private function familyParent(?int $familyId, string $role): \Illuminate\Database\Query\Builder
+    private function familyParent(?int $familyId, string $role): Builder
     {
         $linkedMother = $role === 'mother'
             ? DB::table('mock_civil_families')->where('id', $familyId)->value('mother_person_id') : null;

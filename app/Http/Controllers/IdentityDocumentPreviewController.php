@@ -5,9 +5,11 @@ namespace App\Http\Controllers;
 use App\Models\CitizenServiceRequest;
 use App\Models\IdentityDocumentReview;
 use App\Models\IdentityDocumentReviewLog;
+use App\Services\Pdf\Contracts\PdfRenderer;
+use App\Services\Pdf\Contracts\PdfTemplateInterface;
+use App\Services\Pdf\DocumentDataPreparer;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 
@@ -72,13 +74,13 @@ class IdentityDocumentPreviewController extends Controller
         // Check completion criteria
         if ($newStatus === IdentityDocumentReview::STATUS_REVIEW_COMPLETED && ! $validation['is_complete']) {
             throw ValidationException::withMessages([
-                'status' => 'لا يمكن إنهاء واعتماد مراجعة الوثيقة لوجود بيانات ناقصة: ' . implode('، ', array_column($validation['deficiencies'], 'label')),
+                'status' => 'لا يمكن إنهاء واعتماد مراجعة الوثيقة لوجود بيانات ناقصة: '.implode('، ', array_column($validation['deficiencies'], 'label')),
             ]);
         }
 
         $reviewNotes = $data['notes'] ?? null;
         if ($newStatus === IdentityDocumentReview::STATUS_NEEDS_CORRECTION && filled($data['correction_details'] ?? null)) {
-            $reviewNotes = ($reviewNotes ? $reviewNotes . "\n\n" : '') . "تفاصيل التصحيح المطلوب: " . $data['correction_details'];
+            $reviewNotes = ($reviewNotes ? $reviewNotes."\n\n" : '').'تفاصيل التصحيح المطلوب: '.$data['correction_details'];
         }
 
         $review->status = $newStatus;
@@ -150,24 +152,52 @@ class IdentityDocumentPreviewController extends Controller
             'reviewer' => $request->user(),
         ])->render();
 
-        $bytes = app(\App\Services\Pdf\Contracts\PdfRenderer::class)->render(
+        $bytes = app(PdfRenderer::class)->render(
             $html,
-            new class implements \App\Services\Pdf\Contracts\PdfTemplateInterface {
-                public function code(): string { return 'identity_preview_report'; }
-                public function view(): string { return 'employee.identity-document-preview.pdf'; }
-                public function paperSize(): array|string { return 'A4'; }
-                public function orientation(): string { return 'P'; }
-                public function marginsMm(): array { return ['top' => 12.0, 'right' => 12.0, 'bottom' => 12.0, 'left' => 12.0]; }
-                public function requiredFields(): array { return []; }
-                public function watermark(): string { return 'معاينة غير رسمية — للتدقيق الإداري فقط'; }
+            new class implements PdfTemplateInterface
+            {
+                public function code(): string
+                {
+                    return 'identity_preview_report';
+                }
+
+                public function view(): string
+                {
+                    return 'employee.identity-document-preview.pdf';
+                }
+
+                public function paperSize(): array|string
+                {
+                    return 'A4';
+                }
+
+                public function orientation(): string
+                {
+                    return 'P';
+                }
+
+                public function marginsMm(): array
+                {
+                    return ['top' => 12.0, 'right' => 12.0, 'bottom' => 12.0, 'left' => 12.0];
+                }
+
+                public function requiredFields(): array
+                {
+                    return [];
+                }
+
+                public function watermark(): string
+                {
+                    return 'معاينة غير رسمية — للتدقيق الإداري فقط';
+                }
             }
         );
 
-        $filename = 'document-preview-' . $app->reference . '.pdf';
+        $filename = 'document-preview-'.$app->reference.'.pdf';
 
         return response($bytes, 200, [
             'Content-Type' => 'application/pdf',
-            'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+            'Content-Disposition' => 'attachment; filename="'.$filename.'"',
             'Cache-Control' => 'no-store, private',
             'X-Content-Type-Options' => 'nosniff',
         ]);
@@ -227,7 +257,7 @@ class IdentityDocumentPreviewController extends Controller
         $formData = $form->data ?? [];
         $citizen = $app->citizen;
 
-        $unified = app(\App\Services\Pdf\DocumentDataPreparer::class)->prepareIdentityPreviewFromRequest($app);
+        $unified = app(DocumentDataPreparer::class)->prepareIdentityPreviewFromRequest($app);
         $hasPhoto = filled($unified['photo_data_uri'] ?? null);
         $photoUrl = $hasPhoto ? route('citizen.identity-card.photo', $form) : null;
         $photoDataUri = $unified['photo_data_uri'] ?? null;
@@ -291,8 +321,8 @@ class IdentityDocumentPreviewController extends Controller
             },
             'label' => match (true) {
                 ! $labEvidence => 'بانتظار إجراء فحص الدم المخبري في المركز عند الحضور',
-                $detectedLabBlood && $detectedLabBlood === $bloodGroup => 'فصيلة الدم متطابقة مع فحص المركز المخبري (' . $bloodGroup . ')',
-                $detectedLabBlood && $detectedLabBlood !== $bloodGroup => 'تنبيه تعارض: فصيلة الاستمارة (' . $bloodGroup . ') تختلف عن نتيجة فحص المركز (' . $detectedLabBlood . ')',
+                $detectedLabBlood && $detectedLabBlood === $bloodGroup => 'فصيلة الدم متطابقة مع فحص المركز المخبري ('.$bloodGroup.')',
+                $detectedLabBlood && $detectedLabBlood !== $bloodGroup => 'تنبيه تعارض: فصيلة الاستمارة ('.$bloodGroup.') تختلف عن نتيجة فحص المركز ('.$detectedLabBlood.')',
                 default => 'تم تسجيل فحص الدم الإداري',
             },
         ];

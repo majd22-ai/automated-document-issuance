@@ -8,6 +8,7 @@ use App\Services\Oversight\AuditTrail;
 use App\Services\Registration\CitizenIdentifiers;
 use App\Services\Registration\MockCivilSystems;
 use App\Services\Registration\MockIdentityVerification;
+use App\Services\Registration\MockPortraits;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -156,7 +157,7 @@ class MockActivationController extends Controller
         abort_unless(MockCivilSystems::enabled() && $request->user()->is_active && $request->user()->role === 'admin', 403);
         $record = DB::table('mock_civil_persons')->find($person);
         abort_unless($record, 404);
-        $image = app(\App\Services\Registration\MockPortraits::class)->viewableImage($record);
+        $image = app(MockPortraits::class)->viewableImage($record);
         abort_unless($image, 404);
 
         return response()->file($image['path'], ['Content-Type' => $image['mime'], 'Cache-Control' => 'no-store, private', 'X-Content-Type-Options' => 'nosniff']);

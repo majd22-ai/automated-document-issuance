@@ -9,6 +9,7 @@ use App\Models\CitizenServiceRequest;
 use App\Models\GovernmentService;
 use App\Models\IdentityCardForm;
 use App\Models\User;
+use App\Services\Registration\MockCivilSystems;
 use App\Services\Requirements\PriorDocumentRequirements;
 use App\Services\Requirements\RequirementResult;
 use Illuminate\Support\Facades\DB;
@@ -48,6 +49,7 @@ class IdentityRenewals
                     'status' => 'draft', 'journey_version' => 1, 'current_step' => 4, 'version' => 1,
                     'data' => array_replace($data, ['applicant_name' => $actor->name, 'phone' => $actor->phone])])->save();
             }
+
             return $form;
         });
     }
@@ -61,7 +63,7 @@ class IdentityRenewals
 
         $registry = null;
         $documents = $citizen->documents()->where('document_type_code', 'identity');
-        if (app()->environment(['local', 'testing']) && \App\Services\Registration\MockCivilSystems::enabled() && $citizen->mock_person_id) {
+        if (app()->environment(['local', 'testing']) && MockCivilSystems::enabled() && $citizen->mock_person_id) {
             $registry = DB::table('mock_civil_persons')->where('id', $citizen->mock_person_id)->first();
             if (! $registry || $registry->national_id !== $nationalId || ! $citizen->matchesSimulationRecord($registry)) {
                 throw ValidationException::withMessages(['national_id' => 'تعذرت مطابقة الرقم الوطني مع القيد المدني المرتبط بحسابك.']);
@@ -141,6 +143,7 @@ class IdentityRenewals
         if (! $candidate) {
             throw ValidationException::withMessages(['previous_document_id' => $check->message]);
         }
+
         return $previous;
     }
 
@@ -160,7 +163,7 @@ class IdentityRenewals
         $nationalId = (string) data_get($form->data, 'national_id');
         $validNumber = ctype_digit($nationalId) && $nationalId === $citizen->nationalIdentity();
         $registryAvailable = app()->environment(['local', 'testing'])
-            && \App\Services\Registration\MockCivilSystems::enabled();
+            && MockCivilSystems::enabled();
         $record = $registryAvailable && $citizen->mock_person_id
             ? DB::table('mock_civil_persons')->where('id', $citizen->mock_person_id)->first()
             : null;

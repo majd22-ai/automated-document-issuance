@@ -28,6 +28,7 @@ class ResidencePhones
                 $errors[$key] = 'رقم الهاتف اليمني يجب ألا يتجاوز 9 أرقام بعد رمز الدولة +967.';
             }
         }
+
         return $errors;
     }
 }

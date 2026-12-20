@@ -7,9 +7,13 @@ use App\Models\GovernmentService;
 use App\Models\ManualPayment;
 use App\Models\RequestCharge;
 use App\Models\User;
+use App\Services\DocumentRenewal;
+use App\Services\Identity\IdentityJourney;
+use App\Services\LostCardWorkflow;
 use App\Services\Notifications\CitizenUpdates;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class RequestCharges
@@ -31,13 +35,21 @@ class RequestCharges
             User::whereKey($application->user_id)->lockForUpdate()->firstOrFail();
             GovernmentService::whereKey($application->government_service_id)->lockForUpdate()->firstOrFail();
             $application = CitizenServiceRequest::whereKey($application->id)->lockForUpdate()->firstOrFail();
-            $journey = \App\Services\Identity\IdentityJourney::applies($application);
-            $replacement = \App\Services\LostCardWorkflow::applies($application) && ! $journey;
-            $renewal = \App\Services\DocumentRenewal::applies($application);
-            if ($renewal && ! in_array($application->status, ['approved', 'processing', 'completed'], true)) { return null; }
-            if ($replacement && ! in_array($application->status, ['approved', 'processing', 'completed'], true)) { return null; }
-            if ($journey && ! in_array($application->status, ['accepted', 'approved', 'processing', 'completed'], true)) { return null; }
-            if ($application->service_code === 'license-first-issue' && ! in_array($application->status, ['accepted', 'approved', 'processing'], true)) { return null; }
+            $journey = IdentityJourney::applies($application);
+            $replacement = LostCardWorkflow::applies($application) && ! $journey;
+            $renewal = DocumentRenewal::applies($application);
+            if ($renewal && ! in_array($application->status, ['approved', 'processing', 'completed'], true)) {
+                return null;
+            }
+            if ($replacement && ! in_array($application->status, ['approved', 'processing', 'completed'], true)) {
+                return null;
+            }
+            if ($journey && ! in_array($application->status, ['accepted', 'approved', 'processing', 'completed'], true)) {
+                return null;
+            }
+            if ($application->service_code === 'license-first-issue' && ! in_array($application->status, ['accepted', 'approved', 'processing'], true)) {
+                return null;
+            }
             $existing = $application->charge()->first();
             if ($existing) {
                 return $existing;
@@ -51,7 +63,7 @@ class RequestCharges
             }
             $charge = (new RequestCharge)->forceFill(['user_id' => $application->user_id, 'government_service_id' => $application->government_service_id, 'citizen_service_request_id' => $application->id, 'amount' => $amount, 'currency' => $application->service_currency, 'status' => $amount === '0.00' ? 'not_required' : 'due', 'source_reference' => $application->service_snapshot['source_reference'] ?? null]);
             if ($journey || $replacement || $renewal) {
-                $invoice = 'INV-'.\Illuminate\Support\Str::ulid();
+                $invoice = 'INV-'.Str::ulid();
                 if (in_array($application->service_code, ['identity-first-issue', 'identity-renewal', 'identity-lost'], true) || $renewal) {
                     do {
                         $invoice = (string) random_int(10000000, 99999999);
@@ -72,14 +84,18 @@ class RequestCharges
     {
         try {
             return $this->locks->run($actor, $application, 'recordOperations', function ($actor, $owner, $service, $request) use ($data) {
-                if (\App\Services\DocumentRenewal::applies($request)) {
+                if (DocumentRenewal::applies($request)) {
                     throw ValidationException::withMessages(['charge' => 'سدد فاتورة التجديد من مكتب البريد التجريبي.']);
                 }
-                if (\App\Services\LostCardWorkflow::applies($request)) {
+                if (LostCardWorkflow::applies($request)) {
                     throw ValidationException::withMessages(['charge' => 'سدد فاتورة بدل الفاقد عبر البريد التجريبي أو المحفظة.']);
                 }
-                if (\App\Services\Identity\IdentityJourney::applies($request)) { throw ValidationException::withMessages(['charge' => 'سداد رحلة الهوية الجديدة من بوابة البريد فقط.']); }
-                if ($request->service_code === 'license-first-issue' && ! $actor->canReviewService($service->id, 'can_manage_finance')) { abort(403); }
+                if (IdentityJourney::applies($request)) {
+                    throw ValidationException::withMessages(['charge' => 'سداد رحلة الهوية الجديدة من بوابة البريد فقط.']);
+                }
+                if ($request->service_code === 'license-first-issue' && ! $actor->canReviewService($service->id, 'can_manage_finance')) {
+                    abort(403);
+                }
                 if ($request->service_code === 'license-first-issue' && ! app(RequestPrerequisites::class)->paymentAvailable($request)) {
                     throw ValidationException::withMessages(['charge' => 'لم يصل طلب رخصة القيادة إلى مرحلة استحقاق الدفع.']);
                 }

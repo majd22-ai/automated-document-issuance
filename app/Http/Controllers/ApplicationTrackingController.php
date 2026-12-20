@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\CitizenServiceRequest;
 use App\Models\GovernmentService;
+use App\Services\Identity\IdentityJourney;
 use App\Services\Tracking\ApplicationTimeline;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -102,7 +103,7 @@ class ApplicationTrackingController extends Controller
         }
         Gate::authorize('track', $application);
         if ($request->user()->role === 'citizen' && $application->service_code === 'identity-first-issue'
-            && \App\Services\Identity\IdentityJourney::applies($application)) {
+            && IdentityJourney::applies($application)) {
             return ($application->status === 'requires_correction'
                 ? redirect()->route('citizen.identity-card.show', $application->identityCardForm)
                 : redirect()->route('citizen.notifications.index'))->header('Cache-Control', 'no-store, private');
@@ -117,6 +118,7 @@ class ApplicationTrackingController extends Controller
 
         return response()->view('tracking.show', compact('application', 'timeline', 'nextAction', 'lastDecision', 'returnRoute', 'returnFilters'))->header('Cache-Control', 'no-store, private');
     }
+
     private function trackingReturnContext(Request $request): array
     {
         $employee = $request->user()->role === 'employee';

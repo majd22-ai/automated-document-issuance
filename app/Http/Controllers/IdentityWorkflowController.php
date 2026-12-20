@@ -4,11 +4,17 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\IdentityWorkflowAction;
 use App\Models\IdentityCardForm;
+use App\Models\MockWalletPayment;
+use App\Models\ReviewDecision;
+use App\Models\User;
 use App\Services\FingerprintService;
 use App\Services\Identity\IdentityJourney;
 use App\Services\Identity\VisitEvidence;
 use App\Services\Issuance\IssueDocuments;
+use App\Services\Payment\MockPaymentGateway;
+use App\Services\Pdf\DocumentDataPreparer;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -68,7 +74,7 @@ class IdentityWorkflowController extends Controller
         }
         $reasons = $service->prerequisiteReasons($form, true);
         if ($form->journey_version === 1) {
-            $reasons = array_merge($reasons, app(\App\Services\Identity\IdentityJourney::class)->evidenceReasons($form));
+            $reasons = array_merge($reasons, app(IdentityJourney::class)->evidenceReasons($form));
         }
         $operationToken = (string) Str::uuid();
         $operations = $form->operations()->with('operator')->get();
@@ -77,7 +83,7 @@ class IdentityWorkflowController extends Controller
         $toolsFragment = $request->header('X-Operations-Tools') === 'fingerprint-device';
 
         // الصفحة المستقلة محذوفة — الوصول المباشر يُعاد توجيهه للاستقبال
-        if (!$toolsFragment) {
+        if (! $toolsFragment) {
             return redirect()->route('identity-workflow.reception', [
                 'reference' => $form->application?->reference,
             ]);
@@ -136,7 +142,7 @@ class IdentityWorkflowController extends Controller
             : redirect($url);
     }
 
-    private function recordConfirmedVisit(\App\Models\User $actor, IdentityCardForm $form, FingerprintService $fingerprints): IdentityCardForm
+    private function recordConfirmedVisit(User $actor, IdentityCardForm $form, FingerprintService $fingerprints): IdentityCardForm
     {
         if ($fingerprints->successfulOperation($form)) {
             return $form;
@@ -173,7 +179,7 @@ class IdentityWorkflowController extends Controller
         return $form->refresh();
     }
 
-    private function ensureSimulationPrerequisites(\App\Models\User $actor, IdentityCardForm $form): void
+    private function ensureSimulationPrerequisites(User $actor, IdentityCardForm $form): void
     {
         $app = $form->application;
         if (! $app) {
@@ -192,7 +198,7 @@ class IdentityWorkflowController extends Controller
         // 2. ضمان وجود قرار القبول المبدئي وحالة accepted
         if (! in_array($app->status, ['accepted', 'approved', 'processing', 'completed'], true)) {
             if (! $app->reviewDecisions()->where('action', 'accept')->exists()) {
-                (new \App\Models\ReviewDecision)->forceFill([
+                (new ReviewDecision)->forceFill([
                     'citizen_service_request_id' => $app->id,
                     'actor_id' => $actor->id,
                     'action' => 'accept',
@@ -206,7 +212,7 @@ class IdentityWorkflowController extends Controller
                     'decided_at' => now(),
                 ])->save();
             }
-            \Illuminate\Support\Facades\DB::table('citizen_service_requests')
+            DB::table('citizen_service_requests')
                 ->where('id', $app->id)
                 ->update(['status' => 'accepted']);
 
@@ -218,11 +224,11 @@ class IdentityWorkflowController extends Controller
         }
 
         // 3. تأكيد سداد الرسوم للمحاكاة إن لم يكن مسدداً
-        if ($app->charge && ! app(\App\Services\Identity\IdentityJourney::class)->paid($app)) {
+        if ($app->charge && ! app(IdentityJourney::class)->paid($app)) {
             if ($app->charge->status !== 'paid') {
                 $app->charge->forceFill(['status' => 'paid'])->save();
             }
-            \App\Models\MockWalletPayment::firstOrCreate(
+            MockWalletPayment::firstOrCreate(
                 ['citizen_service_request_id' => $app->id],
                 [
                     'request_charge_id' => $app->charge->id,
@@ -230,7 +236,7 @@ class IdentityWorkflowController extends Controller
                     'wallet_account' => '777000111',
                     'amount' => $app->charge->amount,
                     'currency' => $app->charge->currency,
-                    'status' => \App\Services\Payment\MockPaymentGateway::STATUS_SUCCESS,
+                    'status' => MockPaymentGateway::STATUS_SUCCESS,
                     'transaction_reference' => 'SIM-PAY-'.Str::ulid(),
                     'paid_at' => now(),
                 ]
@@ -261,7 +267,7 @@ class IdentityWorkflowController extends Controller
         } else {
             $pdfCopy = $document->copies()->where('format', 'pdf')->latest('id')->first();
             abort_if($pdfCopy?->contents() === null, 409, 'نسخة البطاقة غير متوفرة أو تالفة.');
-            $prepared = app(\App\Services\Pdf\DocumentDataPreparer::class)->prepare($document);
+            $prepared = app(DocumentDataPreparer::class)->prepare($document);
             $html = view('documents.copies.identity-card', [
                 'document' => $document,
                 'identityPhoto' => $prepared['photo_data_uri'] ?? null,

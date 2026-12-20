@@ -5,7 +5,9 @@ namespace App\Http\Controllers;
 use App\Models\PostalCollector;
 use App\Models\PostalOffice;
 use App\Models\RequestCharge;
+use App\Services\DocumentRenewal;
 use App\Services\Identity\IdentityJourney;
+use App\Services\LostCardWorkflow;
 use App\Services\Postal\PostalCollections;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -33,10 +35,10 @@ class CitizenDemoPostalController extends Controller
         );
         $charge = RequestCharge::where('user_id', $request->user()->id)
             ->where('invoice_number', $invoice)
-            ->whereHas('application', fn ($query) => $query->whereIn('service_code', ['identity-first-issue', 'identity-renewal', 'identity-lost', ...\App\Services\DocumentRenewal::CODES]))->first();
+            ->whereHas('application', fn ($query) => $query->whereIn('service_code', ['identity-first-issue', 'identity-renewal', 'identity-lost', ...DocumentRenewal::CODES]))->first();
         if (! $charge || (! IdentityJourney::applies($charge->application)
-                && ! \App\Services\LostCardWorkflow::applies($charge->application)
-                && ! \App\Services\DocumentRenewal::applies($charge->application))) {
+                && ! LostCardWorkflow::applies($charge->application)
+                && ! DocumentRenewal::applies($charge->application))) {
             throw ValidationException::withMessages(['invoice' => 'أدخل رقم فاتورة السداد المرتبط بحسابك. يُتاح رقم الفاتورة بعد مراجعة الطلب وحجز الموعد.']);
         }
         $office = PostalOffice::firstOrCreate(['code' => 'DEMO-ONLINE'], [

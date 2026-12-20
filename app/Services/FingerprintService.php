@@ -13,6 +13,8 @@ use App\Models\IdentityCardForm;
 use App\Models\IdentityFingerprintOperation;
 use App\Models\User;
 use App\Notifications\CitizenActivity;
+use App\Services\Identity\IdentityJourney;
+use App\Services\Identity\IdentityRenewals;
 use App\Services\Oversight\AuditTrail;
 use App\Services\Requirements\RequirementResult;
 use Illuminate\Support\Facades\DB;
@@ -79,8 +81,8 @@ class FingerprintService
         })->all();
         if ($form->isRenewal()) {
             try {
-                app(\App\Services\Identity\IdentityRenewals::class)->assertReady($form);
-            } catch (\Illuminate\Validation\ValidationException $error) {
+                app(IdentityRenewals::class)->assertReady($form);
+            } catch (ValidationException $error) {
                 $reasons = array_merge($reasons, $error->validator->errors()->all());
             }
         } elseif ($form->isLostReplacement()) {
@@ -108,9 +110,10 @@ class FingerprintService
             $reasons[] = 'يلزم تسجيل حضور المواطن وفحص هويته ووثائقه مع مرجع الإجراء أولًا.';
         }
 
-        if (! $form->isLostReplacement() && \App\Services\Identity\IdentityJourney::applies($form->application)) {
-            $reasons = array_merge($reasons, app(\App\Services\Identity\IdentityJourney::class)->arrivalReasons($form));
+        if (! $form->isLostReplacement() && IdentityJourney::applies($form->application)) {
+            $reasons = array_merge($reasons, app(IdentityJourney::class)->arrivalReasons($form));
         }
+
         return array_values(array_unique($reasons));
     }
 
@@ -183,7 +186,7 @@ class FingerprintService
                 return $existing;
             }
             $form = $this->lock($actor, $form, 'recordFingerprint', (int) $data['version']);
-            if ($form->journey_version === 1 && ($reasons = app(\App\Services\Identity\IdentityJourney::class)->evidenceReasons($form))) {
+            if ($form->journey_version === 1 && ($reasons = app(IdentityJourney::class)->evidenceReasons($form))) {
                 throw ValidationException::withMessages(['requirements' => $reasons]);
             }
             abort_unless(in_array($form->status, ['pending_fingerprint_attendance', 'fingerprint_failed'], true), 409, 'لا يمكن تكرار نجاح المرحلة؛ يلزم إجراء تصحيح مخول لفتح نسخة جديدة.');
@@ -219,8 +222,8 @@ class FingerprintService
     public function administrationReasons(IdentityCardForm $form): array
     {
         $reasons = $this->prerequisiteReasons($form, true);
-        if (\App\Services\Identity\IdentityJourney::applies($form->application)) {
-            $reasons = array_merge($reasons, app(\App\Services\Identity\IdentityJourney::class)->evidenceReasons($form));
+        if (IdentityJourney::applies($form->application)) {
+            $reasons = array_merge($reasons, app(IdentityJourney::class)->evidenceReasons($form));
         }
         if (! $this->successfulOperation($form)) {
             $reasons[] = 'يلزم نجاح خطوة البصمة للنسخة الحالية دون تغير بياناتها أو صورتها أو مصادقتها.';
@@ -233,7 +236,7 @@ class FingerprintService
     {
         return DB::transaction(function () use ($actor, $form, $data) {
             $form = $this->lock($actor, $form, 'administer', (int) $data['version']);
-            $journey = \App\Services\Identity\IdentityJourney::applies($form->application);
+            $journey = IdentityJourney::applies($form->application);
             if ($journey) {
                 abort_unless(in_array($form->application->status, ['accepted', 'approved'], true) && ! $form->application->issuedDocument()->exists(), 409);
                 if ($data['action'] === 'approved' && ! Gate::forUser($actor)->allows('simulateIdentityVisit', $form->application)) {
@@ -309,7 +312,7 @@ class FingerprintService
             return [];
         }
         $stage = $target?->value ?? $application->status;
-        if (\App\Services\Identity\IdentityJourney::applies($application)) {
+        if (IdentityJourney::applies($application)) {
             $mandatory = in_array($stage, ['approved', 'processing', 'completed'], true);
             $photo = $form->photo;
             $preliminary = $photo && $photo->review_status === 'approved' && $photo->reviewed_by && $photo->reviewed_at?->lte(now()) && $photo->intact();
@@ -320,6 +323,7 @@ class FingerprintService
             $checks[] = new RequirementResult('identity_fingerprint_stage', 'البصمة التجريبية', self::enabled() && $this->successfulOperation($form) ? RequirementState::Met : RequirementState::NeedsReview, 'يلزم نجاح محاكاة البصمة للنسخة الحالية.', mandatory: $mandatory);
             $approved = $form->status === 'demo_completed' && $form->administrativeDecisions()->where('form_revision', $form->revision)->where('action', 'approved')->exists();
             $checks[] = new RequirementResult('identity_trial_administration', 'الاعتماد الإداري النهائي', $approved ? RequirementState::Met : RequirementState::NeedsReview, 'يلزم اعتماد إداري موثق قبل الإصدار.', mandatory: $mandatory);
+
             return $checks;
         }
         $success = self::enabled() && $this->successfulOperation($form);

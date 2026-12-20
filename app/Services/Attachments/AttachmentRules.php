@@ -37,6 +37,7 @@ class AttachmentRules
                 'requires_review' => true, 'allowed_mime_types' => ['image/jpeg', 'image/png'],
                 'max_kb' => (int) config('attachments.document_max_kb'), 'mandatory' => false];
         }
+
         return $result;
     }
 

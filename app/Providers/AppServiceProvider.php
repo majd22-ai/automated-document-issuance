@@ -11,6 +11,7 @@ use App\Models\CitizenDocument;
 use App\Models\CitizenServiceRequest;
 use App\Models\Department;
 use App\Models\DocumentEvent;
+use App\Models\DrivingLicenseTestAttempt;
 use App\Models\GovernmentService;
 use App\Models\IntegrationAttempt;
 use App\Models\ManualPayment;
@@ -85,7 +86,7 @@ class AppServiceProvider extends ServiceProvider
             $model::observe(OperationalAuditObserver::class);
             $model::observe(OperationalNotificationObserver::class);
         }
-        \App\Models\DrivingLicenseTestAttempt::observe(OperationalAuditObserver::class);
+        DrivingLicenseTestAttempt::observe(OperationalAuditObserver::class);
         Event::listen(Login::class, function ($event) {
             if ($event->guard !== 'web' || ! $event->user instanceof User) {
                 return;

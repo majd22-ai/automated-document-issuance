@@ -3,6 +3,8 @@
 namespace App\Services\Review;
 
 use App\Models\CitizenServiceRequest;
+use App\Services\Identity\IdentityJourney;
+use App\Services\Identity\InitialIdentityReview;
 
 class ReviewSnapshot
 {
@@ -26,11 +28,11 @@ class ReviewSnapshot
             $request->deficiencies()->orderBy('id')->get()->toArray(),
             $request->integrationAttempts()->orderBy('id')->get()->map(fn ($attempt) => $attempt->getAttributes())->all(),
         ];
-        if (\App\Services\Identity\IdentityJourney::applies($request)) {
+        if (IdentityJourney::applies($request)) {
             $form = $request->identityCardForm;
             $values[] = [$form->getAttributes(), $form->visitEvidence()->get()->toArray(), $form->operations()->get()->toArray(),
                 $form->administrativeDecisions()->get()->toArray(), $request->charge?->postalCollection?->toArray()];
-            $values[] = collect(app(\App\Services\Identity\InitialIdentityReview::class)->tasks($form))
+            $values[] = collect(app(InitialIdentityReview::class)->tasks($form))
                 ->map(fn ($task) => [$task['fingerprint'], $task['approved'], $task['decision']?->id])->all();
         }
 

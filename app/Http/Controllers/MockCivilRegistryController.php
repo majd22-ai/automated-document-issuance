@@ -2,16 +2,23 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\User;
 use App\Services\Integrations\LocalCivilRegistryProvider;
 use App\Services\MockCivilRegistry;
 use App\Services\Oversight\AuditTrail;
 use App\Services\Registration\MockCivilSystems;
 use App\Services\Registration\MockPortraits;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class MockCivilRegistryController extends Controller
 {
@@ -23,7 +30,7 @@ class MockCivilRegistryController extends Controller
             'q' => ['nullable', 'string', 'max:120'],
             'account' => ['nullable', 'in:linked,unlinked'],
             'record' => ['nullable', 'in:complete,incomplete'],
-            'service' => ['nullable', \Illuminate\Validation\Rule::in(array_keys(MockCivilRegistry::SERVICE_FILTERS))],
+            'service' => ['nullable', Rule::in(array_keys(MockCivilRegistry::SERVICE_FILTERS))],
             'page' => ['sometimes', 'integer', 'min:1'],
         ]);
         unset($filters['page']);
@@ -37,7 +44,7 @@ class MockCivilRegistryController extends Controller
         }
         $people = $registry->people($filters);
         $totalBeforeRecordFilter = isset($filters['record']) && isset($filters['service'])
-            ? $registry->directoryCount(\Illuminate\Support\Arr::except($filters, ['record']))
+            ? $registry->directoryCount(Arr::except($filters, ['record']))
             : null;
         $audit->record('mock_civil_registry.list', 'mock_civil_person', null, $request->user());
 
@@ -65,7 +72,7 @@ class MockCivilRegistryController extends Controller
         $audit->record('mock_civil_registry.view', 'mock_civil_person', $person, $request->user());
 
         if ($this->canManageAccounts($request)) {
-            $linkedAccount = \App\Models\User::where('mock_person_id', $person)->where('role', 'citizen')->first();
+            $linkedAccount = User::where('mock_person_id', $person)->where('role', 'citizen')->first();
             $profile['linkedAccount'] = $linkedAccount;
             $profile['linkedAccountMatches'] = $linkedAccount?->matchesSimulationRecord($profile['person']) ?? false;
             $profile['reusableAccounts'] = $this->reusableAccounts()->where('mock_person_id', '!=', $person)
@@ -75,24 +82,24 @@ class MockCivilRegistryController extends Controller
         return $this->page($request, 'admin.mock-civil-registry.show', $profile);
     }
 
-    public function reassignAccount(Request $request, int $person, AuditTrail $audit): \Illuminate\Http\RedirectResponse
+    public function reassignAccount(Request $request, int $person, AuditTrail $audit): RedirectResponse
     {
         $this->authorizeAccess($request);
         abort_unless($this->canManageAccounts($request), 403);
         $data = $request->validate(['account_id' => ['required', 'integer', 'min:1']]);
 
         DB::transaction(function () use ($request, $person, $data, $audit) {
-            $account = \App\Models\User::whereKey($data['account_id'])->lockForUpdate()->firstOrFail();
+            $account = User::whereKey($data['account_id'])->lockForUpdate()->firstOrFail();
             $target = DB::table('mock_civil_persons')->where('id', $person)->lockForUpdate()->first();
             abort_unless($target, 404);
-            $error = static fn (string $message) => \Illuminate\Validation\ValidationException::withMessages(['account_id' => $message]);
+            $error = static fn (string $message) => ValidationException::withMessages(['account_id' => $message]);
             if (! $this->reusableAccounts()->whereKey($account->id)->exists()) {
                 throw $error('الحساب غير متاح لإعادة الربط. اختر حساب محاكاة بلا طلبات أو وثائق أو مرفقات.');
             }
-            if (\App\Models\User::where('mock_person_id', $person)->exists()) {
+            if (User::where('mock_person_id', $person)->exists()) {
                 throw $error('يوجد حساب مرتبط بهذا السجل بالفعل.');
             }
-            if ($target->national_id && \App\Models\User::where('id', '!=', $account->id)
+            if ($target->national_id && User::where('id', '!=', $account->id)
                 ->where(fn ($query) => $query->where('national_id', $target->national_id)->orWhere('username', $target->national_id))->exists()) {
                 throw $error('الرقم الوطني مرتبط بحساب آخر.');
             }
@@ -103,9 +110,9 @@ class MockCivilRegistryController extends Controller
             $account->forceFill([
                 'mock_person_id' => $person,
                 'name' => $target->name,
-                'email' => \App\Models\User::simulationEmail($person),
+                'email' => User::simulationEmail($person),
                 'email_verified_at' => null,
-                'password' => \Illuminate\Support\Str::random(64),
+                'password' => Str::random(64),
                 'phone' => null,
                 'phone_verified_at' => null,
                 'national_id' => $hasIdentity ? $target->national_id : null,
@@ -130,9 +137,9 @@ class MockCivilRegistryController extends Controller
         return $request->user()->role === 'admin' && app()->environment(['local', 'testing']);
     }
 
-    private function reusableAccounts(): \Illuminate\Database\Eloquent\Builder
+    private function reusableAccounts(): Builder
     {
-        return \App\Models\User::where('role', 'citizen')->where('is_active', true)->whereNotNull('mock_person_id')
+        return User::where('role', 'citizen')->where('is_active', true)->whereNotNull('mock_person_id')
             ->whereDoesntHave('serviceRequests')->whereDoesntHave('documents')->whereDoesntHave('attachments')
             ->whereDoesntHave('identityCardForms')->whereDoesntHave('passportApplications')
             ->whereDoesntHave('activationRequest')->whereDoesntHave('accountConfirmations');

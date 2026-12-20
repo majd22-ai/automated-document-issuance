@@ -9,7 +9,11 @@ use App\Models\PostalCollector;
 use App\Models\PostalOffice;
 use App\Models\RequestCharge;
 use App\Models\User;
+use App\Services\DocumentRenewal;
 use App\Services\Identity\IdentityJourney;
+use App\Services\Identity\IdentityRenewals;
+use App\Services\LostCardWorkflow;
+use App\Services\Operations\AppointmentBookings;
 use App\Services\Oversight\AuditTrail;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -36,9 +40,9 @@ class PostalCollections
                 GovernmentService::whereKey($request->government_service_id)->lockForUpdate()->firstOrFail();
                 $request = CitizenServiceRequest::whereKey($request->id)->lockForUpdate()->firstOrFail();
                 $charge = RequestCharge::whereKey($charge->id)->lockForUpdate()->firstOrFail();
-                $replacement = \App\Services\LostCardWorkflow::applies($request);
+                $replacement = LostCardWorkflow::applies($request);
                 $replacementJourney = $replacement && IdentityJourney::applies($request);
-                $renewal = \App\Services\DocumentRenewal::applies($request);
+                $renewal = DocumentRenewal::applies($request);
                 if ($payer) {
                     abort_unless($owner->is($payer) && $owner->is_active && $owner->role === 'citizen'
                         && (in_array($request->service_code, ['identity-first-issue', 'identity-renewal'], true) || $replacement || $renewal), 403);
@@ -62,7 +66,7 @@ class PostalCollections
                     return $existing;
                 }
                 $payable = ($replacement && ! $replacementJourney) || $renewal ? $request->status === 'approved' : IdentityJourney::applies($request) && $request->status === 'accepted';
-                if (($renewal || $request->service_code === 'identity-renewal' || $replacementJourney) && ! app(\App\Services\Operations\AppointmentBookings::class)->existingForAcceptance($request)) {
+                if (($renewal || $request->service_code === 'identity-renewal' || $replacementJourney) && ! app(AppointmentBookings::class)->existingForAcceptance($request)) {
                     $this->fail('يلزم موعد استلام قائم قبل سداد الفاتورة.');
                 }
                 if (! $payable || ! $charge->invoice_number
@@ -99,7 +103,7 @@ class PostalCollections
                     ? 'تم دفع رسوم خدمة إصدار بطاقتك الشخصية. يرجى الحضور إلى مصلحة الأحوال المدنية لاستكمال الإجراءات التي تتطلب حضورك. اضغط «فتح التفاصيل» لعرض الموعد وتعليمات الزيارة.'
                     : $body;
                 if ($request->service_code === 'identity-renewal' || $replacementJourney) {
-                    app(\App\Services\Identity\IdentityRenewals::class)->notifyPaid($request);
+                    app(IdentityRenewals::class)->notifyPaid($request);
                 } elseif (! $renewal) {
                     $journey->notify($request->citizen, $request, 'postal:'.$receipt->id,
                         $firstIssue ? 'تم دفع رسوم إصدار بطاقة شخصية' : 'تأكيد سداد رسوم الهوية', $citizenBody,

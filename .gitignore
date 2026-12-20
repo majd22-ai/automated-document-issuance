@@ -38,3 +38,6 @@ auth.json
 /blob-report/
 /playwright/.cache/
 /playwright/.auth/
+
+# Graphify (local knowledge graph — do not commit)
+/graphify-out/

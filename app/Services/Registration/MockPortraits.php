@@ -34,6 +34,7 @@ class MockPortraits
                 return $path;
             }
         }
+
         return $person->reference_photo ?? null;
     }
 }

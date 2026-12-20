@@ -7,10 +7,12 @@ use App\Enums\ServiceRequestStatus;
 use App\Models\CitizenServiceRequest;
 use App\Models\IdentityAdministrativeDecision;
 use App\Models\IdentityCardForm;
+use App\Models\MockWalletPayment;
 use App\Models\User;
 use App\Notifications\CitizenActivity;
 use App\Services\Operations\LockedRequest;
 use App\Services\Oversight\AuditTrail;
+use App\Services\Payment\MockPaymentGateway;
 use App\Services\Requirements\RequirementResult;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -38,8 +40,8 @@ class IdentityJourney
         }
         if ($charge->status === 'paid') {
             // التحقق من السداد الإلكتروني المعتمد عبر محفظة جيب أو جوالي
-            $walletPayment = \App\Models\MockWalletPayment::where('citizen_service_request_id', $request->id)
-                ->where('status', \App\Services\Payment\MockPaymentGateway::STATUS_SUCCESS)
+            $walletPayment = MockWalletPayment::where('citizen_service_request_id', $request->id)
+                ->where('status', MockPaymentGateway::STATUS_SUCCESS)
                 ->latest('id')
                 ->first();
             if ($walletPayment && $walletPayment->amount === $charge->amount && $walletPayment->currency === $charge->currency

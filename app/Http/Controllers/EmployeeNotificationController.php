@@ -4,8 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Models\CitizenServiceRequest;
 use App\Models\IdentityCardAttestation;
+use App\Models\LostCardCase;
+use App\Models\PassportApplication;
 use App\Models\User;
 use App\Services\IdentityAttestations;
+use App\Services\LostCardWorkflow;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 
@@ -29,7 +32,7 @@ class EmployeeNotificationController extends Controller
         if (isset($filters['passport_notice'])) {
             $passportNotice = $request->user()->notifications()->findOrFail($filters['passport_notice']);
             if (isset($passportNotice->data['passport_application_id'])) {
-                $passportApp = \App\Models\PassportApplication::with(['office', 'governorate'])->findOrFail($passportNotice->data['passport_application_id']);
+                $passportApp = PassportApplication::with(['office', 'governorate'])->findOrFail($passportNotice->data['passport_application_id']);
                 Gate::authorize('view', $passportApp);
             }
         }
@@ -44,15 +47,15 @@ class EmployeeNotificationController extends Controller
         $notification = $request->user()->notifications()->findOrFail($id);
         $kind = $notification->data['kind'] ?? null;
         if (isset($notification->data['passport_application_id'])) {
-            $passport = \App\Models\PassportApplication::findOrFail($notification->data['passport_application_id']);
+            $passport = PassportApplication::findOrFail($notification->data['passport_application_id']);
             Gate::authorize('view', $passport);
             $notification->markAsRead();
 
             return redirect()->route('employee.notifications.index', ['passport_notice' => $notification->id]);
         }
         if ($kind === 'lost_card_report') {
-            abort_unless(app(\App\Services\LostCardWorkflow::class)->canOperate($request->user()), 403);
-            $case = \App\Models\LostCardCase::findOrFail($notification->data['lost_card_case_id'] ?? 0);
+            abort_unless(app(LostCardWorkflow::class)->canOperate($request->user()), 403);
+            $case = LostCardCase::findOrFail($notification->data['lost_card_case_id'] ?? 0);
             $notification->markAsRead();
 
             return redirect()->route('employee.lost-cards.show', $case);
@@ -86,6 +89,7 @@ class EmployeeNotificationController extends Controller
                 && Gate::allows('viewReview', $application)) {
                 return redirect()->route('employee.applications.review', $application->id);
             }
+
             return redirect()->route('employee.tracking.show', $application->id);
         }
         abort_unless(in_array($kind, ['activation_request', 'activation_permission'], true), 404);

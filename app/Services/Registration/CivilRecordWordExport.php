@@ -3,6 +3,7 @@
 namespace App\Services\Registration;
 
 use App\Models\User;
+use App\Services\MockCivilRegistry;
 use RuntimeException;
 use ZipArchive;
 
@@ -13,7 +14,7 @@ class CivilRecordWordExport
         $person = $record['person'];
         $roles = ['father' => 'أب', 'mother' => 'أم', 'son' => 'ابن', 'daughter' => 'ابنة', 'child' => 'فرد في الأسرة', 'brother' => 'أخ', 'sister' => 'أخت', 'sibling' => 'أخ أو أخت'];
         $states = ['active' => 'سارية', 'expired' => 'منتهية', 'inactive' => 'غير سارية', 'revoked' => 'ملغاة'];
-        $service = \App\Services\MockCivilRegistry::SERVICE_FILTERS[$person->demo_service_code ?? ''] ?? null;
+        $service = MockCivilRegistry::SERVICE_FILTERS[$person->demo_service_code ?? ''] ?? null;
         $rows = [
             'مرجع القيد التجريبي' => $person->id,
             'فئة الخدمة التجريبية' => $service,

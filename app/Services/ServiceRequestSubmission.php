@@ -5,10 +5,14 @@ namespace App\Services;
 use App\Http\Requests\PreviewServiceRequest;
 use App\Models\CitizenServiceRequest;
 use App\Models\GovernmentService;
+use App\Models\IdentityCardForm;
+use App\Models\LostCardCase;
 use App\Models\User;
 use App\Services\Attachments\AttachmentSubmission;
 use App\Services\Notifications\CitizenUpdates;
+use App\Services\Notifications\OperationalNotifications;
 use App\Services\Operations\RequestCharges;
+use App\Services\Registration\MockCivilSystems;
 use App\Services\Requirements\EligibilityResult;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -74,7 +78,7 @@ class ServiceRequestSubmission
     }
 
     /** Only called after server-side declaration validation; no browser payload is stored here. */
-    public function submit(User $actor, GovernmentService $service, string $token, ?array $preview, ?\App\Models\IdentityCardForm $identityForm = null): CitizenServiceRequest
+    public function submit(User $actor, GovernmentService $service, string $token, ?array $preview, ?IdentityCardForm $identityForm = null): CitizenServiceRequest
     {
         Gate::forUser($actor)->authorize('create', CitizenServiceRequest::class);
         try {
@@ -83,7 +87,7 @@ class ServiceRequestSubmission
                 $citizen = User::whereKey($actor->id)->lockForUpdate()->firstOrFail();
                 Gate::forUser($citizen)->authorize('create', CitizenServiceRequest::class);
                 $service = GovernmentService::whereKey($service->id)->lockForUpdate()->firstOrFail();
-                if ($service->code === 'passport-first-issue' && \App\Services\Registration\MockCivilSystems::enabled()) {
+                if ($service->code === 'passport-first-issue' && MockCivilSystems::enabled()) {
                     throw ValidationException::withMessages(['service' => 'استخدم استمارة إصدار جواز السفر المخصصة.']);
                 }
                 $existing = $citizen->serviceRequests()->where('submission_token', $token)->first();
@@ -93,7 +97,7 @@ class ServiceRequestSubmission
                     return $existing;
                 }
                 if ($service->code === LostCardWorkflow::SERVICE && LostCardWorkflow::enabled()) {
-                    $case = \App\Models\LostCardCase::where('user_id', $citizen->id)->where('submission_token', $token)->first();
+                    $case = LostCardCase::where('user_id', $citizen->id)->where('submission_token', $token)->first();
                     if (! $case || ! ($identityForm?->isLostReplacement() ? $case->confirmedForReplacement() : $case->ready())) {
                         throw ValidationException::withMessages(['service' => 'يلزم استكمال بلاغ الفقدان وتأكيد النشر عبر خدمة «فقدت بطاقتي».']);
                     }
@@ -126,7 +130,7 @@ class ServiceRequestSubmission
                 }
                 app(RequestCharges::class)->ensure($request);
                 app(CitizenUpdates::class)->submitted($request);
-                app(\App\Services\Notifications\OperationalNotifications::class)->requestSubmitted($request);
+                app(OperationalNotifications::class)->requestSubmitted($request);
 
                 return $request;
             }, 3);

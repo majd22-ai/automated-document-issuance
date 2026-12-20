@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\CitizenDocument;
 use App\Models\CitizenServiceRequest;
 use App\Models\User;
+use App\Support\ArabicNameNormalizer;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
@@ -59,6 +60,7 @@ class MockCivilRegistry
                     ->orWhere('family.reference', $filters['q']);
             });
         }
+
         return $query;
     }
 
@@ -120,14 +122,37 @@ class MockCivilRegistry
             return $query->whereRaw('1 = 0');
         }
 
+        $literal = strtr($name, ['!' => '!!', '%' => '!%', '_' => '!_']);
+        $pattern = $exact ? $literal : '%'.$literal.'%';
+        if (ArabicNameNormalizer::hasNormalizedColumn('mock_civil_persons')) {
+            return $query->where(function (Builder $sub) use ($pattern, $exact) {
+                $sub->where(function (Builder $indexed) use ($pattern, $exact) {
+                    $indexed->whereNotNull('person.normalized_name');
+                    if ($exact) {
+                        $indexed->where('person.normalized_name', '=', strtr($pattern, ['!!' => '!', '!%' => '%', '!_' => '_']));
+                    } else {
+                        $indexed->whereRaw("person.normalized_name LIKE ? ESCAPE '!'", [$pattern]);
+                    }
+                })->orWhere(function (Builder $fallback) use ($pattern) {
+                    $column = 'person.name';
+                    $bindings = [];
+                    foreach (self::NAME_REPLACEMENTS as $from => $to) {
+                        $column = "REPLACE($column, ?, ?)";
+                        array_push($bindings, $from, $to);
+                    }
+                    $bindings[] = $pattern;
+                    $fallback->whereNull('person.normalized_name')->whereRaw("$column LIKE ? ESCAPE '!'", $bindings);
+                });
+            });
+        }
+
         $column = 'person.name';
         $bindings = [];
         foreach (self::NAME_REPLACEMENTS as $from => $to) {
             $column = "REPLACE($column, ?, ?)";
             array_push($bindings, $from, $to);
         }
-        $literal = strtr($name, ['!' => '!!', '%' => '!%', '_' => '!_']);
-        $bindings[] = $exact ? $literal : '%'.$literal.'%';
+        $bindings[] = $pattern;
 
         return $query->whereRaw("$column LIKE ? ESCAPE '!'", $bindings);
     }

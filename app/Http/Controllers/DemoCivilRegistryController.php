@@ -16,7 +16,10 @@ use App\Services\Attachments\ValidateAttachmentFile;
 use App\Services\DemoCivilRegistry\AuditLogger;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
@@ -210,7 +213,7 @@ class DemoCivilRegistryController extends Controller
         }, 200, $this->fileHeaders($document->mime_type, $disposition, 'demo-document-'.$document->id.'.'.$this->extension($document->mime_type)));
     }
 
-    public function adminIndex(Request $request): \Illuminate\Http\Response
+    public function adminIndex(Request $request): Response
     {
         $this->authorizeManage();
         $people = DemoCivilPerson::whereNull('archived_at')->orderBy('demo_identifier')->paginate(10, ['*'], 'people_page');
@@ -226,7 +229,7 @@ class DemoCivilRegistryController extends Controller
             ->header('Cache-Control', 'no-store, private');
     }
 
-    public function storePerson(DemoCivilPersonRequest $request, AuditLogger $audit): \Illuminate\Http\RedirectResponse
+    public function storePerson(DemoCivilPersonRequest $request, AuditLogger $audit): RedirectResponse
     {
         $person = new DemoCivilPerson;
         $person->forceFill($request->validated())->save();
@@ -235,7 +238,7 @@ class DemoCivilRegistryController extends Controller
         return back()->with('status', 'أضيف ملف المواطن التجريبي.');
     }
 
-    public function updatePerson(DemoCivilPersonRequest $request, DemoCivilPerson $person, AuditLogger $audit): \Illuminate\Http\RedirectResponse
+    public function updatePerson(DemoCivilPersonRequest $request, DemoCivilPerson $person, AuditLogger $audit): RedirectResponse
     {
         $this->authorizeManage();
         abort_unless(! $person->archived_at && $person->is_synthetic, 404);
@@ -245,7 +248,7 @@ class DemoCivilRegistryController extends Controller
         return back()->with('status', 'حُدّث ملف المواطن التجريبي.');
     }
 
-    public function archivePerson(Request $request, DemoCivilPerson $person, AuditLogger $audit): \Illuminate\Http\RedirectResponse
+    public function archivePerson(Request $request, DemoCivilPerson $person, AuditLogger $audit): RedirectResponse
     {
         $this->authorizeManage();
         abort_unless(! $person->archived_at && $person->is_synthetic, 404);
@@ -255,7 +258,7 @@ class DemoCivilRegistryController extends Controller
         return back()->with('status', 'أُرشف ملف المواطن التجريبي دون حذف أثره.');
     }
 
-    public function storePhoto(Request $request, DemoCivilPerson $person, AuditLogger $audit): \Illuminate\Http\RedirectResponse
+    public function storePhoto(Request $request, DemoCivilPerson $person, AuditLogger $audit): RedirectResponse
     {
         $this->authorizeManage();
         abort_unless(! $person->archived_at && $person->is_synthetic, 404);
@@ -294,7 +297,7 @@ class DemoCivilRegistryController extends Controller
         return back()->with('status', 'رُفعت الصورة التجريبية إلى التخزين الخاص.');
     }
 
-    public function storeFamily(Request $request, AuditLogger $audit): \Illuminate\Http\RedirectResponse
+    public function storeFamily(Request $request, AuditLogger $audit): RedirectResponse
     {
         $this->authorizeManage();
         $data = $request->validate([
@@ -310,7 +313,7 @@ class DemoCivilRegistryController extends Controller
         return back()->with('status', 'أُنشئت الأسرة التجريبية وربط رب الأسرة بها.');
     }
 
-    public function updateFamily(Request $request, DemoCivilFamily $family, AuditLogger $audit): \Illuminate\Http\RedirectResponse
+    public function updateFamily(Request $request, DemoCivilFamily $family, AuditLogger $audit): RedirectResponse
     {
         $this->authorizeManage();
         abort_unless(! $family->archived_at && $family->is_synthetic, 404);
@@ -332,7 +335,7 @@ class DemoCivilRegistryController extends Controller
         return back()->with('status', 'حُدّثت الأسرة التجريبية.');
     }
 
-    public function archiveFamily(Request $request, DemoCivilFamily $family, AuditLogger $audit): \Illuminate\Http\RedirectResponse
+    public function archiveFamily(Request $request, DemoCivilFamily $family, AuditLogger $audit): RedirectResponse
     {
         $this->authorizeManage();
         abort_unless(! $family->archived_at && $family->is_synthetic, 404);
@@ -343,7 +346,7 @@ class DemoCivilRegistryController extends Controller
         return back()->with('status', 'أُرشفت الأسرة التجريبية.');
     }
 
-    public function storeFamilyMember(Request $request, DemoCivilFamily $family, AuditLogger $audit): \Illuminate\Http\RedirectResponse
+    public function storeFamilyMember(Request $request, DemoCivilFamily $family, AuditLogger $audit): RedirectResponse
     {
         $this->authorizeManage();
         abort_unless(! $family->archived_at && $family->is_synthetic, 404);
@@ -364,7 +367,7 @@ class DemoCivilRegistryController extends Controller
         return back()->with('status', 'رُبط المواطن بالأسرة التجريبية.');
     }
 
-    public function storeRecord(Request $request, AuditLogger $audit): \Illuminate\Http\RedirectResponse
+    public function storeRecord(Request $request, AuditLogger $audit): RedirectResponse
     {
         $this->authorizeManage();
         [$data, $parties] = $this->validatedRecord($request);
@@ -380,7 +383,7 @@ class DemoCivilRegistryController extends Controller
         return back()->with('status', 'أُضيفت الواقعة التجريبية.');
     }
 
-    public function updateRecord(Request $request, DemoCivilRecord $record, AuditLogger $audit): \Illuminate\Http\RedirectResponse
+    public function updateRecord(Request $request, DemoCivilRecord $record, AuditLogger $audit): RedirectResponse
     {
         $this->authorizeManage();
         abort_unless(! $record->archived_at && $record->is_synthetic, 404);
@@ -394,7 +397,7 @@ class DemoCivilRegistryController extends Controller
         return back()->with('status', 'حُدّثت الواقعة التجريبية.');
     }
 
-    public function archiveRecord(Request $request, DemoCivilRecord $record, AuditLogger $audit): \Illuminate\Http\RedirectResponse
+    public function archiveRecord(Request $request, DemoCivilRecord $record, AuditLogger $audit): RedirectResponse
     {
         $this->authorizeManage();
         abort_unless(! $record->archived_at && $record->is_synthetic, 404);
@@ -404,7 +407,7 @@ class DemoCivilRegistryController extends Controller
         return back()->with('status', 'أُرشفت الواقعة التجريبية.');
     }
 
-    public function storeDocument(DemoCivilDocumentRequest $request, AuditLogger $audit): \Illuminate\Http\RedirectResponse
+    public function storeDocument(DemoCivilDocumentRequest $request, AuditLogger $audit): RedirectResponse
     {
         $data = $request->validated();
         $person = DemoCivilPerson::whereNull('archived_at')->where('is_synthetic', true)->findOrFail($data['person_id']);
@@ -436,7 +439,7 @@ class DemoCivilRegistryController extends Controller
         return back()->with('status', 'رُفعت الوثيقة التجريبية إلى التخزين الخاص.');
     }
 
-    public function replaceDocument(Request $request, DemoCivilDocument $document, AuditLogger $audit): \Illuminate\Http\RedirectResponse
+    public function replaceDocument(Request $request, DemoCivilDocument $document, AuditLogger $audit): RedirectResponse
     {
         $this->authorizeManage();
         abort_unless(! $document->archived_at && $document->is_synthetic, 404);
@@ -464,7 +467,7 @@ class DemoCivilRegistryController extends Controller
         return back()->with('status', 'استُبدلت الوثيقة التجريبية وحُذف الملف السابق.');
     }
 
-    public function archiveDocument(Request $request, DemoCivilDocument $document, AuditLogger $audit): \Illuminate\Http\RedirectResponse
+    public function archiveDocument(Request $request, DemoCivilDocument $document, AuditLogger $audit): RedirectResponse
     {
         $this->authorizeManage();
         abort_unless(! $document->archived_at && $document->is_synthetic, 404);
@@ -479,7 +482,7 @@ class DemoCivilRegistryController extends Controller
         return back()->with('status', 'أُرشفت الوثيقة وحُذف ملفها من التخزين الخاص.');
     }
 
-    public function audits(Request $request): \Illuminate\Http\Response
+    public function audits(Request $request): Response
     {
         $this->authorizeManage();
         $audits = DemoCivilRegistryAudit::with(['actor:id,name'])->latest('id')->paginate(30);
@@ -554,7 +557,7 @@ class DemoCivilRegistryController extends Controller
         return ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/svg+xml' => 'svg', 'application/pdf' => 'pdf'][$mime] ?? 'bin';
     }
 
-    private function storePrivateFile(\Illuminate\Http\UploadedFile $file, string $directory, string $mime): string
+    private function storePrivateFile(UploadedFile $file, string $directory, string $mime): string
     {
         $extension = $this->extension($mime);
         $path = $directory.'/'.Str::uuid().'.'.$extension;

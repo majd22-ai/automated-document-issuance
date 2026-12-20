@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AuditEvent;
+use App\Models\MockWalletPayment;
 use App\Models\PassportApplication;
 use App\Models\PassportFeeSetting;
 use App\Models\PassportOffice;
@@ -45,14 +47,14 @@ class PassportAdminController extends Controller
             'active_employees' => PassportOfficeEmployee::where('is_active', true)->distinct('user_id')->count('user_id'),
         ];
 
-        $failedPayments = \App\Models\MockWalletPayment::whereIn('status', ['FAILED', 'EXPIRED'])
+        $failedPayments = MockWalletPayment::whereIn('status', ['FAILED', 'EXPIRED'])
             ->whereHas('application', fn ($q) => $q->where('service_code', 'passport-first-issue'))
             ->with('application.passportApplication')
             ->latest('id')
             ->limit(15)
             ->get();
 
-        $auditLogs = \App\Models\AuditEvent::where(function ($q) {
+        $auditLogs = AuditEvent::where(function ($q) {
             $q->where('event', 'like', 'passport.%')
                 ->orWhere('subject_type', 'like', '%Passport%');
         })->with('actor')->latest('occurred_at')->latest('id')->limit(20)->get();
@@ -136,7 +138,7 @@ class PassportAdminController extends Controller
         $schedule = $office->schedules()->whereDate('schedule_date', $data['schedule_date'])
             ->where('start_time', $data['start_time'].':00')->lockForUpdate()->first();
         if ($schedule && ($schedule->booked_count > $data['capacity'] ||
-            ($schedule->booked_count > 0 && ($schedule->end_time !== $data['end_time'].':00' || !$request->boolean('is_active'))))) {
+            ($schedule->booked_count > 0 && ($schedule->end_time !== $data['end_time'].':00' || ! $request->boolean('is_active'))))) {
             throw ValidationException::withMessages(['capacity' => 'يتعارض التغيير مع المواعيد المحجوزة.']);
         }
         $schedule ??= $office->schedules()->make(['created_by' => $request->user()->id]);

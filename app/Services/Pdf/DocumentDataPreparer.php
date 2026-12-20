@@ -8,6 +8,7 @@ use App\Models\CitizenDocument;
 use App\Models\CitizenServiceRequest;
 use App\Models\GovernmentService;
 use App\Models\PassportApplication;
+use App\Services\DocumentRenewal;
 use App\Services\Identity\IdentityJourney;
 use App\Services\Registration\MockCivilSystems;
 use Carbon\Carbon;
@@ -48,7 +49,7 @@ final class DocumentDataPreparer
             'notice' => 'نموذج تجريبي صادر عن منصة محاكاة تعليمية — غير صالح للاستخدام الرسمي',
             'copy_code' => 'SIM-V'.max(1, (int) $document->copies()->where('format', 'pdf')->count() + 1),
             'is_replacement' => (bool) ($holder['replacement'] ?? false),
-            'is_renewal' => $app?->service_code === 'identity-renewal' || \App\Services\DocumentRenewal::applies($app ?? new CitizenServiceRequest),
+            'is_renewal' => $app?->service_code === 'identity-renewal' || DocumentRenewal::applies($app ?? new CitizenServiceRequest),
             'photo_data_uri' => null,
             'qr_code' => null,
         ];

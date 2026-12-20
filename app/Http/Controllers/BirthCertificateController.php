@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\DocumentVerificationState;
 use App\Models\BirthCertificate;
 use App\Models\BirthCertificateDraft;
 use App\Models\CitizenDocument;
 use App\Models\GovernmentService;
+use App\Services\Pdf\VerificationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
@@ -49,7 +51,7 @@ class BirthCertificateController extends Controller
         abort_unless(preg_match('/^[a-f0-9]{64}$/D', $token), 404);
         $certificate = BirthCertificate::where('verification_token_hash', hash('sha256', $token))->with('document')->first();
         abort_unless($certificate && hash_equals($certificate->verification_token, $token), 404);
-        if ($certificate->document && app(\App\Services\Pdf\VerificationService::class)->stateFor($certificate->document) !== \App\Enums\DocumentVerificationState::Valid) {
+        if ($certificate->document && app(VerificationService::class)->stateFor($certificate->document) !== DocumentVerificationState::Valid) {
             abort(404);
         }
 

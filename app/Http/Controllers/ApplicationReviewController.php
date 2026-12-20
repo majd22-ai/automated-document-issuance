@@ -10,15 +10,20 @@ use App\Http\Requests\ReviewDecisionRequest;
 use App\Models\CitizenServiceRequest;
 use App\Models\GovernmentService;
 use App\Models\User;
+use App\Services\Identity\IdentityJourney;
 use App\Services\Identity\InitialIdentityReview;
+use App\Services\Operations\AppointmentBookings;
 use App\Services\Operations\LockedRequest;
 use App\Services\Registration\MockCivilSystems;
 use App\Services\Review\ReviewAdministration;
 use App\Services\Review\ReviewSnapshot;
 use App\Services\ServiceEligibility;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class ApplicationReviewController extends Controller
 {
@@ -107,7 +112,7 @@ class ApplicationReviewController extends Controller
         $rules = [
             'search' => ['nullable', 'string', 'max:100'],
             'service' => ['nullable', 'integer', 'min:1'],
-            'status' => ['nullable', \Illuminate\Validation\Rule::in(array_column(ServiceRequestStatus::cases(), 'value'))],
+            'status' => ['nullable', Rule::in(array_column(ServiceRequestStatus::cases(), 'value'))],
             'from' => ['nullable', 'date_format:Y-m-d'],
             'to' => ['nullable', 'date_format:Y-m-d'],
             'assigned_to' => ['nullable', 'integer', 'min:1'],
@@ -115,7 +120,7 @@ class ApplicationReviewController extends Controller
             'requirements' => ['nullable', 'in:ready,missing,unknown'],
             'page' => ['sometimes', 'integer', 'min:1'],
         ];
-        $filters = \Illuminate\Support\Arr::only($request->query(), array_keys($rules));
+        $filters = Arr::only($request->query(), array_keys($rules));
         if (array_filter($filters, 'is_array')) {
             return [];
         }
@@ -187,10 +192,10 @@ class ApplicationReviewController extends Controller
             'start' => ServiceRequestStatus::UnderReview,'accept' => ServiceRequestStatus::Accepted,'return' => ServiceRequestStatus::RequiresCorrection,'reject' => ServiceRequestStatus::Rejected,'approve' => ServiceRequestStatus::Approved
         };
         if ($next === ServiceRequestStatus::Accepted && $application->service_code === 'identity-first-issue'
-            && \App\Services\Identity\IdentityJourney::applies($application) && ! $request->validated('appointment_slot_id')
+            && IdentityJourney::applies($application) && ! $request->validated('appointment_slot_id')
             && (! $request->validated('visit_starts_at') || ! $request->validated('visit_center'))
-            && ! app(\App\Services\Operations\AppointmentBookings::class)->existingForAcceptance($application)) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['appointment_slot_id' => 'اختر موعد الحضور قبل القبول المبدئي.']);
+            && ! app(AppointmentBookings::class)->existingForAcceptance($application)) {
+            throw ValidationException::withMessages(['appointment_slot_id' => 'اختر موعد الحضور قبل القبول المبدئي.']);
         }
         $application->transitionTo($next, $request->user(), $request->validated('public_reason'), $request->validated());
 
@@ -219,7 +224,7 @@ class ApplicationReviewController extends Controller
         if ($initial->service_code === 'passport-first-issue' && $initial->passportApplication) {
             return redirect()->route('citizen.passport.show', $initial->passportApplication);
         }
-        if (\App\Services\Identity\IdentityJourney::applies($initial) && $initial->status === 'requires_correction') {
+        if (IdentityJourney::applies($initial) && $initial->status === 'requires_correction') {
             return redirect()->route('citizen.identity-card.show', $initial->identityCardForm);
         }
 

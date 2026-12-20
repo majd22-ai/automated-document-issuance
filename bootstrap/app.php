@@ -1,12 +1,14 @@
 <?php
 
+use App\Http\Middleware\AuditDemoCivilRegistryDenials;
 use App\Http\Middleware\EnsureAccountIsActive;
 use App\Http\Middleware\EnsureUserHasRole;
-use App\Http\Middleware\AuditDemoCivilRegistryDenials;
 use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -20,7 +22,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias(['role' => EnsureUserHasRole::class, 'demo.registry.audit' => AuditDemoCivilRegistryDenials::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        $exceptions->render(function (\Symfony\Component\HttpKernel\Exception\HttpExceptionInterface $exception, \Illuminate\Http\Request $request) {
+        $exceptions->render(function (HttpExceptionInterface $exception, Request $request) {
             if ($exception->getStatusCode() === 419 && $request->isMethod('POST') && $request->routeIs('logout') && ! $request->expectsJson()) {
                 return redirect()->route($request->user() ? 'logout.confirm' : 'home', status: 303)
                     ->header('Cache-Control', 'no-store, private');

@@ -2,16 +2,24 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\PassportApplicationStatus;
+use App\Models\CitizenServiceRequest;
+use App\Models\LostCardCase;
+use App\Models\PassportApplication;
+use App\Services\DocumentRenewal;
+use App\Services\Identity\IdentityJourney;
+use App\Services\Postal\PostalCollections;
+use App\Services\Registration\MockCivilSystems;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 
 class CitizenNotificationController extends Controller
 {
-    private function paidForVisit(\App\Models\CitizenServiceRequest $application): bool
+    private function paidForVisit(CitizenServiceRequest $application): bool
     {
-        return \App\Services\DocumentRenewal::applies($application)
+        return DocumentRenewal::applies($application)
             ? $application->charge?->status === 'paid' && (bool) $application->charge->postalCollection
-            : app(\App\Services\Identity\IdentityJourney::class)->paid($application);
+            : app(IdentityJourney::class)->paid($application);
     }
 
     private function isVisitNotice($notification): bool
@@ -39,7 +47,7 @@ class CitizenNotificationController extends Controller
         if (isset($filters['passport_visit'])) {
             $notice = $request->user()->notifications()->findOrFail($filters['passport_visit']);
             abort_unless(isset($notice->data['passport_application_id']), 404);
-            $passportVisit = \App\Models\PassportApplication::with(['office.governorate', 'activeAppointment', 'serviceRequest.charge'])
+            $passportVisit = PassportApplication::with(['office.governorate', 'activeAppointment', 'serviceRequest.charge'])
                 ->findOrFail($notice->data['passport_application_id']);
             Gate::authorize('view', $passportVisit);
         }
@@ -52,7 +60,7 @@ class CitizenNotificationController extends Controller
         if (isset($filters['visit'])) {
             $notice = $request->user()->notifications()->findOrFail($filters['visit']);
             abort_unless($notice->request_id && $this->isVisitNotice($notice), 404);
-            $visitApplication = $request->user()->serviceRequests()->whereIn('service_code', ['identity-first-issue', 'identity-renewal', 'identity-lost', ...\App\Services\DocumentRenewal::CODES])->findOrFail($notice->request_id);
+            $visitApplication = $request->user()->serviceRequests()->whereIn('service_code', ['identity-first-issue', 'identity-renewal', 'identity-lost', ...DocumentRenewal::CODES])->findOrFail($notice->request_id);
             abort_unless(in_array($visitApplication->status, ['accepted', 'approved', 'processing', 'completed'], true)
                 && $this->paidForVisit($visitApplication), 404);
             $visit = $visitApplication->appointments()->whereIn('status', ['booked', 'confirmed', 'completed'])
@@ -62,7 +70,7 @@ class CitizenNotificationController extends Controller
         $citizen = $request->user();
         $activationRequest = $citizen->role === 'citizen' ? $citizen->activationRequest : null;
         $isLocalMockActivation = $citizen->role === 'citizen'
-            && \App\Services\Registration\MockCivilSystems::enabled()
+            && MockCivilSystems::enabled()
             && str_ends_with((string) $citizen->activation_source, '_local_mock');
 
         return response()->view('citizen.notifications.index', compact(
@@ -98,7 +106,7 @@ class CitizenNotificationController extends Controller
     {
         $notification = $request->user()->notifications()->findOrFail($id);
         if (isset($notification->data['passport_application_id'])) {
-            $passport = \App\Models\PassportApplication::findOrFail($notification->data['passport_application_id']);
+            $passport = PassportApplication::findOrFail($notification->data['passport_application_id']);
             Gate::authorize('view', $passport);
             $notification->markAsRead();
 
@@ -107,14 +115,14 @@ class CitizenNotificationController extends Controller
                 return redirect()->route('citizen.notifications.index', ['passport_visit' => $notification->id]);
             }
             if (($notification->data['kind'] ?? null) === 'passport_invoice'
-                && $passport->statusEnum() === \App\Enums\PassportApplicationStatus::AwaitingPayment) {
+                && $passport->statusEnum() === PassportApplicationStatus::AwaitingPayment) {
                 $parameters['invoice'] = 1;
             }
 
             return redirect()->route('citizen.passport.show', $parameters);
         }
         if (($notification->data['kind'] ?? null) === 'lost_card_ready') {
-            $case = \App\Models\LostCardCase::where('user_id', $request->user()->id)->findOrFail($notification->data['lost_card_case_id'] ?? 0);
+            $case = LostCardCase::where('user_id', $request->user()->id)->findOrFail($notification->data['lost_card_case_id'] ?? 0);
             $notification->markAsRead();
 
             return redirect()->route('citizen.lost-cards.show', $case);
@@ -151,20 +159,20 @@ class CitizenNotificationController extends Controller
         $document = $notification->document_id ? $request->user()->documents()->findOrFail($notification->document_id) : null;
         if ($application) {
             Gate::authorize('track', $application);
-            if ((in_array($application->service_code, ['identity-renewal', 'identity-lost'], true) && \App\Services\Identity\IdentityJourney::applies($application))
+            if ((in_array($application->service_code, ['identity-renewal', 'identity-lost'], true) && IdentityJourney::applies($application))
                 && $this->isVisitNotice($notification) && $this->paidForVisit($application)) {
                 $notification->markAsRead();
 
                 return redirect()->route('citizen.notifications.index', ['visit' => $notification->id]);
             }
-            if ((in_array($application->service_code, ['identity-renewal', 'identity-lost'], true) && \App\Services\Identity\IdentityJourney::applies($application))
+            if ((in_array($application->service_code, ['identity-renewal', 'identity-lost'], true) && IdentityJourney::applies($application))
                 && ($notification->data['kind'] ?? null) === 'renewal_invoice'
-                && $application->charge?->status === 'due' && \App\Services\Postal\PostalCollections::citizenSimulationEnabled()) {
+                && $application->charge?->status === 'due' && PostalCollections::citizenSimulationEnabled()) {
                 $notification->markAsRead();
 
                 return redirect()->route('citizen.demo-postal.show', ['invoice' => $application->charge->invoice_number]);
             }
-            if (\App\Services\DocumentRenewal::applies($application)) {
+            if (DocumentRenewal::applies($application)) {
                 if ($this->isVisitNotice($notification) && $this->paidForVisit($application)) {
                     $notification->markAsRead();
 
@@ -176,15 +184,15 @@ class CitizenNotificationController extends Controller
                     return redirect()->route('citizen.demo-postal.show', ['invoice' => $application->charge->invoice_number]);
                 }
             }
-            if ($application->service_code === 'identity-first-issue' && \App\Services\Identity\IdentityJourney::applies($application)) {
+            if ($application->service_code === 'identity-first-issue' && IdentityJourney::applies($application)) {
                 if ($this->isVisitNotice($notification) && in_array($application->status, ['accepted', 'approved', 'processing', 'completed'], true)
-                    && app(\App\Services\Identity\IdentityJourney::class)->paid($application)) {
+                    && app(IdentityJourney::class)->paid($application)) {
                     $notification->markAsRead();
 
                     return redirect()->route('citizen.notifications.index', ['visit' => $notification->id]);
                 }
                 if (($notification->data['kind'] ?? null) === 'identity_first_issue_invoice' && $application->charge?->status === 'due'
-                    && \App\Services\Postal\PostalCollections::citizenSimulationEnabled()) {
+                    && PostalCollections::citizenSimulationEnabled()) {
                     $notification->markAsRead();
 
                     return redirect()->route('citizen.demo-postal.show', ['invoice' => $application->charge->invoice_number]);

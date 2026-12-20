@@ -6,7 +6,6 @@ use App\Services\DemoCivilRegistry\AuditLogger;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Throwable;
 
 class AuditDemoCivilRegistryDenials

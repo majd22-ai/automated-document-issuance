@@ -249,7 +249,7 @@ class PassportApplication extends Model
     {
         $label = self::ISSUANCE_REASONS[$this->issuance_reason] ?? (string) $this->issuance_reason;
         if ($this->issuance_reason === 'other' && filled($this->issuance_reason_other)) {
-            return $label . ' (' . $this->issuance_reason_other . ')';
+            return $label.' ('.$this->issuance_reason_other.')';
         }
 
         return $label;

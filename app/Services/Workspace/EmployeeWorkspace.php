@@ -3,7 +3,10 @@
 namespace App\Services\Workspace;
 
 use App\Models\NeighborhoodOfficial;
+use App\Models\PassportOfficeEmployee;
 use App\Models\User;
+use App\Services\LostCardWorkflow;
+use App\Services\Registration\MockCivilSystems;
 use Illuminate\Support\Str;
 
 /** Uses only existing administrator-issued grants. Never grants a permission. */
@@ -47,9 +50,9 @@ class EmployeeWorkspace
         if ($user->can('manageCitizenActivation', User::class)) {
             $add('activation', 'تفعيل الحسابات', 'employee.accounts.index', 'employee.accounts.*', 'مراجعة الهوية والصور واتخاذ قرار التفعيل.');
         }
-        if (\App\Services\Registration\MockCivilSystems::enabled() && \App\Models\PassportOfficeEmployee::where('user_id', $user->id)
+        if (MockCivilSystems::enabled() && PassportOfficeEmployee::where('user_id', $user->id)
             ->where('is_active', true)->where(fn ($query) => $query->where('can_review', true)->orWhere('can_approve', true)
-                ->orWhere('can_issue', true)->orWhere('can_deliver', true)->orWhere('can_view_reports', true))->exists()) {
+            ->orWhere('can_issue', true)->orWhere('can_deliver', true)->orWhere('can_view_reports', true))->exists()) {
             $add('passport', 'طلبات الجوازات', 'employee.passport.index', 'employee.passport.*', 'طلبات إصدار الجوازات في مكاتبك المفوضة.');
         }
         if ($has(['can_review', 'can_approve', 'can_assign'])) {
@@ -86,7 +89,7 @@ class EmployeeWorkspace
     public function allowsRoute(User $user, string $route): bool
     {
         if (str_starts_with($route, 'employee.lost-cards.')) {
-            return app(\App\Services\LostCardWorkflow::class)->canOperate($user);
+            return app(LostCardWorkflow::class)->canOperate($user);
         }
         if (str_starts_with($route, 'employee.demo-civil-registry.')) {
             return $user->canAccessDemoCivilRegistry();
@@ -107,9 +110,9 @@ class EmployeeWorkspace
             return collect($items)->contains(fn ($item) => in_array($item['key'], ['issuance', 'delivery'], true));
         }
         if ($key) {
-            return collect($items)->contains('key',$key);
+            return collect($items)->contains('key', $key);
         }
 
-        return collect($items)->contains(fn ($item) => Str::is($item['pattern'],$route));
+        return collect($items)->contains(fn ($item) => Str::is($item['pattern'], $route));
     }
 }

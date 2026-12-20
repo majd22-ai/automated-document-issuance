@@ -29,9 +29,13 @@ class IdentityDocumentReview extends Model
     ];
 
     public const STATUS_PENDING_REVIEW = 'pending_review';
+
     public const STATUS_DATA_REVIEWED = 'data_reviewed';
+
     public const STATUS_NEEDS_CORRECTION = 'needs_correction';
+
     public const STATUS_RETURNED_FOR_CORRECTION = 'returned_for_correction';
+
     public const STATUS_REVIEW_COMPLETED = 'review_completed';
 
     public static function statusLabels(): array

@@ -5,19 +5,25 @@ namespace App\Http\Controllers;
 use App\Enums\ServiceRequestStatus;
 use App\Http\Requests\DocumentCommandRequest;
 use App\Http\Requests\IssueDocumentRequest;
+use App\Models\CitizenAttachment;
 use App\Models\CitizenDocument;
 use App\Models\CitizenServiceRequest;
 use App\Models\DocumentDelivery;
+use App\Services\DocumentRenewal;
 use App\Services\Issuance\IssueDocuments;
 use App\Services\Issuance\ManageDocuments;
 use App\Services\Operations\LockedRequest;
+use App\Services\Pdf\Contracts\PdfRenderer;
+use App\Services\Pdf\DocumentDataPreparer;
 use App\Services\Pdf\DocumentTemplateManager;
 use App\Services\Pdf\DocumentVersionService;
 use App\Services\Pdf\PdfGenerator;
+use App\Services\Pdf\QrCodeService;
 use App\Services\Review\ReviewSnapshot;
 use App\Services\ServiceEligibility;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
 class DocumentIssuanceController extends Controller
@@ -121,12 +127,12 @@ class DocumentIssuanceController extends Controller
         $identityPhoto = null;
         $snapshot = $document->holder_snapshot['identity_card_photo'] ?? null;
         if ($snapshot && ! empty($snapshot['attachment_id'])) {
-            $photo = \App\Models\CitizenAttachment::find($snapshot['attachment_id']);
+            $photo = CitizenAttachment::find($snapshot['attachment_id']);
             if ($photo && $photo->user_id === $document->user_id && $photo->citizen_service_request_id === $document->citizen_service_request_id
                 && in_array($photo->mime_type, ['image/png', 'image/jpeg'], true)
                 && hash_equals((string) ($snapshot['sha256'] ?? ''), (string) $photo->sha256)
                 && $photo->intact()) {
-                $identityPhoto = 'data:'.$photo->mime_type.';base64,'.base64_encode(\Illuminate\Support\Facades\Storage::disk('attachments')->get($photo->storage_path));
+                $identityPhoto = 'data:'.$photo->mime_type.';base64,'.base64_encode(Storage::disk('attachments')->get($photo->storage_path));
             }
         }
 
@@ -205,17 +211,17 @@ class DocumentIssuanceController extends Controller
             return $document->birthCertificate->pdfContents();
         }
 
-        if ($document->application && \App\Services\DocumentRenewal::applies($document->application)
+        if ($document->application && DocumentRenewal::applies($document->application)
             && app(DocumentTemplateManager::class)->supports((string) $document->document_type_code)
             && $versions->latestHtml($document)?->contents() !== null) {
             // Render legacy renewal record cleanly with mPDF without mutating immutable copies.
-            $data = app(\App\Services\Pdf\DocumentDataPreparer::class)->prepare($document);
+            $data = app(DocumentDataPreparer::class)->prepare($document);
             if (filled($data['verification_url'] ?? null)) {
-                $data['qr_code'] = app(\App\Services\Pdf\QrCodeService::class)->dataUri($data['verification_url']);
+                $data['qr_code'] = app(QrCodeService::class)->dataUri($data['verification_url']);
             }
             $template = app(DocumentTemplateManager::class)->resolve((string) $document->document_type_code);
 
-            return app(\App\Services\Pdf\Contracts\PdfRenderer::class)->render(view($template->view(), $data)->render(), $template);
+            return app(PdfRenderer::class)->render(view($template->view(), $data)->render(), $template);
         }
 
         return null;

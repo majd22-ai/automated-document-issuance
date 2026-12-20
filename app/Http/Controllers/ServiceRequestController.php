@@ -5,7 +5,9 @@ namespace App\Http\Controllers;
 use App\Http\Requests\PreviewServiceRequest;
 use App\Http\Requests\SubmitServiceRequest;
 use App\Models\BirthCertificateDraft;
+use App\Models\DrivingLicenseDraft;
 use App\Models\GovernmentService;
+use App\Services\LostCardWorkflow;
 use App\Services\ServiceRequestSubmission;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -20,9 +22,15 @@ class ServiceRequestController extends Controller
     {
         abort_unless($service->isPubliclyOffered(), 404);
 
-        if ($service->code === 'identity-first-issue') { return redirect()->route('citizen.identity-card.index'); }
-        if ($service->code === 'identity-renewal') { return redirect()->route('citizen.identity-renewal.start'); }
-        if ($service->code === 'identity-lost' && \App\Services\LostCardWorkflow::enabled()) { return redirect()->route('citizen.lost-cards.index'); }
+        if ($service->code === 'identity-first-issue') {
+            return redirect()->route('citizen.identity-card.index');
+        }
+        if ($service->code === 'identity-renewal') {
+            return redirect()->route('citizen.identity-renewal.start');
+        }
+        if ($service->code === 'identity-lost' && LostCardWorkflow::enabled()) {
+            return redirect()->route('citizen.lost-cards.index');
+        }
         $preview = $submission->preview($request->user(), $service, $request->validated());
         $token = (string) Str::uuid();
         $previews = array_filter($request->session()->get('request_previews', []), fn ($item) => $item['expires_at'] >= now()->timestamp);
@@ -55,9 +63,15 @@ class ServiceRequestController extends Controller
     {
         abort_unless($service->isPubliclyOffered(), 404);
 
-        if ($service->code === 'identity-first-issue') { return redirect()->route('citizen.identity-card.index'); }
-        if ($service->code === 'identity-renewal') { return redirect()->route('citizen.identity-renewal.start'); }
-        if ($service->code === 'identity-lost' && \App\Services\LostCardWorkflow::enabled()) { return redirect()->route('citizen.lost-cards.index'); }
+        if ($service->code === 'identity-first-issue') {
+            return redirect()->route('citizen.identity-card.index');
+        }
+        if ($service->code === 'identity-renewal') {
+            return redirect()->route('citizen.identity-renewal.start');
+        }
+        if ($service->code === 'identity-lost' && LostCardWorkflow::enabled()) {
+            return redirect()->route('citizen.lost-cards.index');
+        }
         $token = $request->validated('preview_token');
         $application = $submission->submit($request->user(), $service, $token, $request->session()->get('request_previews.'.$token));
         $request->session()->forget('request_previews.'.$token);
@@ -65,7 +79,7 @@ class ServiceRequestController extends Controller
             BirthCertificateDraft::where('user_id', $request->user()->id)->where('government_service_id', $service->id)->delete();
         }
         if ($service->code === 'license-first-issue') {
-            \App\Models\DrivingLicenseDraft::where('user_id', $request->user()->id)->where('government_service_id', $service->id)->delete();
+            DrivingLicenseDraft::where('user_id', $request->user()->id)->where('government_service_id', $service->id)->delete();
         }
 
         return redirect()->route('citizen.applications.success', $application->id);

@@ -11,6 +11,7 @@ use App\Models\IdentityCardForm;
 use App\Models\NeighborhoodOfficial;
 use App\Models\User;
 use App\Notifications\CitizenActivity;
+use App\Services\Identity\IdentityJourney;
 use App\Services\Oversight\AuditTrail;
 use App\Services\Requirements\RequirementResult;
 use Illuminate\Support\Facades\DB;
@@ -261,7 +262,7 @@ class IdentityAttestations
             $approved ? 'سُجلت مصادقة تجريبية داخل المنصة؛ لا تمثل ختمًا حكوميًا.' : 'يلزم استكمال مسار المصادقة؛ لا يمكن تجاوز قرار معلق أو مرفوض.', mandatory: $required)];
         if ($attestation?->security_required) {
             $recorded = $attestation->security_status === 'recorded_manually' && filled($attestation->security_reference) && $attestation->security_recorded_by && $attestation->security_recorded_at?->lte(now());
-            $deferred = $target === ServiceRequestStatus::Accepted && \App\Services\Identity\IdentityJourney::applies($application);
+            $deferred = $target === ServiceRequestStatus::Accepted && IdentityJourney::applies($application);
             $checks[] = new RequirementResult('identity_security_paperwork', 'إجراء إدارة الأمن الورقي', $recorded ? RequirementState::Met : RequirementState::NeedsReview, $recorded ? 'سجل الموظف مرجع مراجعة الإجراء الورقي إداريًا؛ ليس اعتمادًا آليًا أو ختمًا حكوميًا.' : 'سجّل مرجع إجراء إدارة الأمن الورقي من شاشة الاستقبال قبل متابعة البصمة.', mandatory: $required && ! $deferred);
         }
 

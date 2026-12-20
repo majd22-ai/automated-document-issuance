@@ -7,6 +7,7 @@ use App\Models\CitizenAppointment;
 use App\Models\CitizenServiceRequest;
 use App\Models\GovernmentService;
 use App\Models\User;
+use App\Services\Identity\IdentityJourney;
 use Carbon\CarbonImmutable;
 use Illuminate\Validation\ValidationException;
 
@@ -54,8 +55,8 @@ class AppointmentBookings
     public function book(User $actor, CitizenServiceRequest $request, int $slotId): CitizenAppointment
     {
         return $this->locks->run($actor, $request, 'operate', function ($actor, $owner, $service, $request) use ($slotId) {
-            if (\App\Services\Identity\IdentityJourney::applies($request)) {
-                app(\App\Services\Identity\IdentityJourney::class)->assertScheduling($actor, $request);
+            if (IdentityJourney::applies($request)) {
+                app(IdentityJourney::class)->assertScheduling($actor, $request);
             }
             if ($request->appointments()->whereNotNull('active_request_key')->exists()) {
                 $this->fail('يوجد موعد قائم لهذا الطلب. استخدم إعادة الجدولة.');
@@ -73,8 +74,8 @@ class AppointmentBookings
         }
         $booking = (new CitizenAppointment)->forceFill(['user_id' => $owner->id, 'government_service_id' => $service->id, 'citizen_service_request_id' => $request->id, 'appointment_slot_id' => $slot->id, 'status' => 'booked', 'active_request_key' => $request->id, 'recorded_by' => $actor->id]);
         $booking->save();
-        if (\App\Services\Identity\IdentityJourney::applies($request) && app(\App\Services\Identity\IdentityJourney::class)->paid($request)) {
-            app(\App\Services\Identity\IdentityJourney::class)->notify($owner, $request, 'appointment:'.$booking->id,
+        if (IdentityJourney::applies($request) && app(IdentityJourney::class)->paid($request)) {
+            app(IdentityJourney::class)->notify($owner, $request, 'appointment:'.$booking->id,
                 $request->service_code === 'identity-renewal' ? 'موعد استلام البطاقة المجددة' : 'موعد حضور لإصدار الهوية',
                 'موعدك '.$slot->starts_at->setTimezone(config('operations.timezone'))->format('Y-m-d H:i').' في '.$slot->center.'. أحضر أصول الوثائق.'
                 .($request->service_code === 'identity-first-issue' ? ' تُستكمل محاكاة فحص الدم والتصوير والبصمة في المركز.' : ' أحضر أصل البطاقة السابقة.'));
@@ -88,10 +89,14 @@ class AppointmentBookings
     public function change(User $actor, CitizenAppointment $booking, string $action, ?int $slotId = null): void
     {
         $this->locks->run($actor, $booking->application, 'operate', function ($actor, $owner, $service, $request) use ($booking, $action, $slotId) {
-            if (\App\Services\Identity\IdentityJourney::applies($request)) {
-                app(\App\Services\Identity\IdentityJourney::class)->assertScheduling($actor, $request);
-                if ($request->identityCardForm->arrived_at) { throw ValidationException::withMessages(['appointment' => 'لا يمكن تغيير موعد بعد تسجيل الحضور.']); }
-                if ($action === 'completed') { throw ValidationException::withMessages(['appointment' => 'اكتمال موعد الهوية يسجل بعد استيفاء أدلة الزيارة والاعتماد، ولا يسجل يدويًا قبل ذلك.']); }
+            if (IdentityJourney::applies($request)) {
+                app(IdentityJourney::class)->assertScheduling($actor, $request);
+                if ($request->identityCardForm->arrived_at) {
+                    throw ValidationException::withMessages(['appointment' => 'لا يمكن تغيير موعد بعد تسجيل الحضور.']);
+                }
+                if ($action === 'completed') {
+                    throw ValidationException::withMessages(['appointment' => 'اكتمال موعد الهوية يسجل بعد استيفاء أدلة الزيارة والاعتماد، ولا يسجل يدويًا قبل ذلك.']);
+                }
             }
             // The service lock serializes all slots of this service; keep slot ordering stable too.
             $slots = AppointmentSlot::whereIn('id', array_filter([$booking->appointment_slot_id, $slotId]))->orderBy('id')->lockForUpdate()->get()->keyBy('id');
@@ -102,7 +107,7 @@ class AppointmentBookings
             }
             if (in_array($action, ['cancel', 'reschedule'], true)) {
                 if (! $slot->starts_at->isFuture() && ! ($action === 'reschedule' && $request->service_code === 'identity-first-issue'
-                    && \App\Services\Identity\IdentityJourney::applies($request))) {
+                    && IdentityJourney::applies($request))) {
                     $this->fail('انتهى وقت الإلغاء أو إعادة الجدولة.');
                 }
                 $current->forceFill(['status' => 'cancelled', 'active_request_key' => null])->save();

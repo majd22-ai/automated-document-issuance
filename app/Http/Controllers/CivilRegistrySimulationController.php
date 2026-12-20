@@ -2,16 +2,17 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\User;
 use App\Services\Integrations\LocalCivilRegistryProvider;
 use App\Services\MockCivilRegistry;
 use App\Services\Oversight\AuditTrail;
+use App\Services\Registration\CivilRecordWordExport;
 use App\Services\Registration\MockCivilSystems;
 use App\Services\Registration\MockPortraits;
-use App\Services\Registration\CivilRecordWordExport;
-use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\Rule;
 
 class CivilRegistrySimulationController extends Controller
 {
@@ -27,7 +28,7 @@ class CivilRegistrySimulationController extends Controller
                 $input = $request->validate([
                     'query' => [$request->anyFilled($filterFields) ? 'nullable' : 'required', 'string', 'min:2', 'max:150'],
                     'suggest' => ['sometimes', 'boolean'],
-                    'service' => ['nullable', \Illuminate\Validation\Rule::in(array_keys(MockCivilRegistry::SERVICE_FILTERS))],
+                    'service' => ['nullable', Rule::in(array_keys(MockCivilRegistry::SERVICE_FILTERS))],
                     'account' => ['nullable', 'in:linked,unlinked'],
                     'record' => ['nullable', 'in:complete,incomplete'],
                 ]);

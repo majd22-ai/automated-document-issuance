@@ -13,6 +13,8 @@ use App\Services\Registration\MockCivilSystems;
 use App\Services\Requirements\RequirementResult;
 use App\Services\Review\ReviewActions;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 
 /** Initial review evidence is revision-bound; registry equality is never witness consent. */
@@ -27,7 +29,7 @@ class InitialIdentityReview
             && $photo->citizen_service_request_id === $form->citizen_service_request_id
             && $photo->kind === 'photo' && in_array($photo->mime_type, ['image/png', 'image/jpeg'], true) && $photo->intact();
         if ($validPhoto) {
-            $dimensions = @getimagesize(\Illuminate\Support\Facades\Storage::disk('attachments')->path($photo->storage_path));
+            $dimensions = @getimagesize(Storage::disk('attachments')->path($photo->storage_path));
             $validPhoto = $dimensions && $dimensions[0] >= 600 && $dimensions[1] >= 600
                 && $dimensions['mime'] === $photo->mime_type && (! $photo->expires_at || ! $photo->expires_at->isPast());
         }
@@ -65,7 +67,9 @@ class InitialIdentityReview
                 'تحقق من وضوح وجهي البطاقة واكتمالهما وإمكانية قراءة المعلومات الظاهرة فيهما.',
                 $evidence, []);
             $tasks['previous_card']['source_id'] = $previous?->id;
-            if (! $ready) $tasks['previous_card']['issues'][] = 'يلزم سجل بطاقة سابقة صالح للتجديد ومرفقات سليمة للبطاقة نفسها.';
+            if (! $ready) {
+                $tasks['previous_card']['issues'][] = 'يلزم سجل بطاقة سابقة صالح للتجديد ومرفقات سليمة للبطاقة نفسها.';
+            }
             if ($renewals->requiresCardBack($form) && ! $legacyAcceptance) {
                 $validReference = $copy && $copy->intact() && in_array($copy->mime_type, ['image/png', 'image/jpeg'], true);
                 $tasks['photo'] = $this->task('مطابقة الصورة الشخصية', (bool) ($validPhoto && $validReference),
@@ -80,48 +84,48 @@ class InitialIdentityReview
             }
             $tasks = array_reverse($tasks, true);
         } else {
-        foreach ([1, 2] as $position) {
-            $witness = $form->witnesses->firstWhere('position', $position);
-            $document = $witness && MockCivilSystems::enabled() ? DB::table('mock_civil_documents')
-                ->where('document_type', $witness->document_type)->where('document_number', $witness->document_number)->first() : null;
-            $person = $document ? DB::table('mock_civil_persons')->where('id', $document->person_id)->first() : null;
-            $comparisons = [];
-            foreach (['name' => 'الاسم', 'document_type' => 'نوع الوثيقة', 'document_number' => 'رقم الوثيقة', 'issued_place' => 'مكان الإصدار', 'issued_at' => 'تاريخ الإصدار'] as $key => $label) {
-                $submitted = $key === 'issued_at' ? $witness?->issued_at?->format('Y-m-d') : $witness?->$key;
-                $source = $key === 'name' ? $person?->name : ($document?->$key ?? null);
-                $comparisons[] = ['label' => $label, 'submitted' => $submitted, 'source' => $source,
-                    'match' => filled($submitted) && filled($source) && $this->normalize($submitted) === $this->normalize($source)];
+            foreach ([1, 2] as $position) {
+                $witness = $form->witnesses->firstWhere('position', $position);
+                $document = $witness && MockCivilSystems::enabled() ? DB::table('mock_civil_documents')
+                    ->where('document_type', $witness->document_type)->where('document_number', $witness->document_number)->first() : null;
+                $person = $document ? DB::table('mock_civil_persons')->where('id', $document->person_id)->first() : null;
+                $comparisons = [];
+                foreach (['name' => 'الاسم', 'document_type' => 'نوع الوثيقة', 'document_number' => 'رقم الوثيقة', 'issued_place' => 'مكان الإصدار', 'issued_at' => 'تاريخ الإصدار'] as $key => $label) {
+                    $submitted = $key === 'issued_at' ? $witness?->issued_at?->format('Y-m-d') : $witness?->$key;
+                    $source = $key === 'name' ? $person?->name : ($document?->$key ?? null);
+                    $comparisons[] = ['label' => $label, 'submitted' => $submitted, 'source' => $source,
+                        'match' => filled($submitted) && filled($source) && $this->normalize($submitted) === $this->normalize($source)];
+                }
+                $selfie = $witness?->selfieIntact() ?? false;
+                $ready = $person && $person->complete && $person->id !== $form->citizen->mock_person_id
+                    && $document->status === 'active' && $document->issued_at <= now()->toDateString()
+                    && collect($comparisons)->every('match') && $selfie;
+                $other = $form->witnesses->firstWhere('position', 3 - $position);
+                if ($other && $witness && $other->document_type === $witness->document_type && $other->document_number === $witness->document_number) {
+                    $ready = false;
+                }
+                if ($other && $person && DB::table('mock_civil_documents')->where('document_type', $other->document_type)
+                    ->where('document_number', $other->document_number)->where('person_id', $person->id)->exists()) {
+                    $ready = false;
+                }
+                $tasks['witness_'.$position] = $this->task('٥ — الشاهد '.$position, (bool) $ready,
+                    'المصدر: سجل وثائق محاكاة التسجيل، بالرقم ونوع الوثيقة فقط. صورة الشاهد وتطابق السجل لا يثبتان موافقة الشاهد؛ سجّل دليلًا مستقلًا بعد التحقق منه.',
+                    [$witness?->only(['id', 'name', 'document_type', 'document_number', 'issued_place', 'issued_at', 'phone', 'selfie_path', 'selfie_sha256', 'selfie_size']), $document, $person, $selfie, $ready], $comparisons);
+                $tasks['witness_'.$position]['source_id'] = $document?->id;
+                $tasks['witness_'.$position]['source_phone'] = $person?->phone;
+                $tasks['witness_'.$position]['source_checked_at'] = now()->format('Y-m-d H:i');
+                if (! $document || ! $person) {
+                    $tasks['witness_'.$position]['issues'][] = 'لم توجد وثيقة بهذا النوع والرقم في مصدر المحاكاة المحدد.';
+                } elseif (! $person->complete || $document->status !== 'active' || $document->issued_at > now()->toDateString()) {
+                    $tasks['witness_'.$position]['issues'][] = 'سجل الشاهد ناقص أو وثيقته غير سارية في مصدر المحاكاة.';
+                }
+                if (! $selfie) {
+                    $tasks['witness_'.$position]['issues'][] = 'يلزم استكمال صورة الشاهد مع وثيقته أو استبدال الملف التالف.';
+                }
+                if (! $ready && $person && collect($comparisons)->every('match') && $selfie) {
+                    $tasks['witness_'.$position]['issues'][] = 'تعذر اعتماد استقلال هوية الشاهد عن المواطن والشاهد الآخر أو صلاحية سجله.';
+                }
             }
-            $selfie = $witness?->selfieIntact() ?? false;
-            $ready = $person && $person->complete && $person->id !== $form->citizen->mock_person_id
-                && $document->status === 'active' && $document->issued_at <= now()->toDateString()
-                && collect($comparisons)->every('match') && $selfie;
-            $other = $form->witnesses->firstWhere('position', 3 - $position);
-            if ($other && $witness && $other->document_type === $witness->document_type && $other->document_number === $witness->document_number) {
-                $ready = false;
-            }
-            if ($other && $person && DB::table('mock_civil_documents')->where('document_type', $other->document_type)
-                ->where('document_number', $other->document_number)->where('person_id', $person->id)->exists()) {
-                $ready = false;
-            }
-            $tasks['witness_'.$position] = $this->task('٥ — الشاهد '.$position, (bool) $ready,
-                'المصدر: سجل وثائق محاكاة التسجيل، بالرقم ونوع الوثيقة فقط. صورة الشاهد وتطابق السجل لا يثبتان موافقة الشاهد؛ سجّل دليلًا مستقلًا بعد التحقق منه.',
-                [$witness?->only(['id', 'name', 'document_type', 'document_number', 'issued_place', 'issued_at', 'phone', 'selfie_path', 'selfie_sha256', 'selfie_size']), $document, $person, $selfie, $ready], $comparisons);
-            $tasks['witness_'.$position]['source_id'] = $document?->id;
-            $tasks['witness_'.$position]['source_phone'] = $person?->phone;
-            $tasks['witness_'.$position]['source_checked_at'] = now()->format('Y-m-d H:i');
-            if (! $document || ! $person) {
-                $tasks['witness_'.$position]['issues'][] = 'لم توجد وثيقة بهذا النوع والرقم في مصدر المحاكاة المحدد.';
-            } elseif (! $person->complete || $document->status !== 'active' || $document->issued_at > now()->toDateString()) {
-                $tasks['witness_'.$position]['issues'][] = 'سجل الشاهد ناقص أو وثيقته غير سارية في مصدر المحاكاة.';
-            }
-            if (! $selfie) {
-                $tasks['witness_'.$position]['issues'][] = 'يلزم استكمال صورة الشاهد مع وثيقته أو استبدال الملف التالف.';
-            }
-            if (! $ready && $person && collect($comparisons)->every('match') && $selfie) {
-                $tasks['witness_'.$position]['issues'][] = 'تعذر اعتماد استقلال هوية الشاهد عن المواطن والشاهد الآخر أو صلاحية سجله.';
-            }
-        }
         }
         foreach ($tasks as $key => &$task) {
             $task['fingerprint'] = hash('sha256', json_encode([$form->id, $form->revision, $key, $task['evidence']], JSON_THROW_ON_ERROR));
@@ -133,13 +137,14 @@ class InitialIdentityReview
             $task['decision'] = $decision;
         }
         unset($task);
+
         return $tasks;
     }
 
     public function record(User $actor, CitizenServiceRequest $request, array $input): ReviewDecision
     {
         $input = array_map(fn ($value) => is_string($value) ? trim($value) : $value, $input);
-        $input = \Illuminate\Support\Facades\Validator::make($input, [
+        $input = Validator::make($input, [
             'task' => ['required', 'in:photo,witness_1,witness_2,previous_card'],
             'outcome' => ['required', 'in:approved,correction_required'], 'decision_token' => ['required', 'uuid'],
             'fingerprint' => ['required', 'string', 'size:64'], 'note' => ['nullable', 'string', 'max:1000'],
@@ -147,6 +152,7 @@ class InitialIdentityReview
             'consent_method' => ['nullable', 'in:signed_statement,independent_confirmation'],
             'consent_reference' => ['nullable', 'string', 'min:3', 'max:200'],
         ])->validate();
+
         return app(LockedRequest::class)->run($actor, $request, 'resolveReview', function ($actor, $owner, $service, $request) use ($input) {
             abort_unless($actor->role === 'employee', 403);
             abort_unless(IdentityJourney::applies($request), 404);
@@ -176,6 +182,7 @@ class InitialIdentityReview
                 }
             }
             $request->forceFill(['review_version' => $request->review_version + 1, 'requirements_result' => null, 'requirements_checked_at' => null])->save();
+
             return $actions->save($request, $actor, 'identity_step_review', $request->status, null, $context, null,
                 ['task' => $input['task'], 'outcome' => $input['outcome'], 'fingerprint' => $task['fingerprint'],
                     'form_revision' => $request->identityCardForm->revision, 'source' => str_starts_with($input['task'], 'witness_') ? 'mock_civil_documents' : 'platform',
@@ -195,6 +202,7 @@ class InitialIdentityReview
             || ($currentAcceptance?->details['initial_identity_review_version'] ?? null) !== 1)) {
             return [];
         }
+
         return collect($this->tasks($request->identityCardForm))->map(fn ($task, $key) => new RequirementResult(
             'initial_identity.'.$key, $task['label'], $task['approved'] ? RequirementState::Met : RequirementState::NeedsReview,
             $task['approved'] ? 'اكتملت مراجعة الأدلة الحالية وسُجل الموظف ووقت القرار.' : 'أكمل مراجعة «'.$task['label'].'» للنسخة الحالية قبل القبول المبدئي.', mandatory: ! $inspection

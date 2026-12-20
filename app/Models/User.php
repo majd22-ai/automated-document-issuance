@@ -4,6 +4,7 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Services\Registration\MockCivilSystems;
+use App\Support\ArabicNameNormalizer;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -12,6 +13,15 @@ use Illuminate\Notifications\Notifiable;
 
 class User extends Authenticatable
 {
+    protected static function booted(): void
+    {
+        static::saving(function (self $user): void {
+            if (($user->isDirty('name') || $user->normalized_name === null) && ArabicNameNormalizer::hasNormalizedColumn($user->getTable())) {
+                $user->normalized_name = ArabicNameNormalizer::normalize($user->name);
+            }
+        });
+    }
+
     public function department()
     {
         return $this->belongsTo(Department::class);

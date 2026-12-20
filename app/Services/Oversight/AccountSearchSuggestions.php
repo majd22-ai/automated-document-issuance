@@ -2,6 +2,7 @@
 
 namespace App\Services\Oversight;
 
+use App\Support\ArabicNameNormalizer;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -71,6 +72,29 @@ class AccountSearchSuggestions
 
     private function whereNormalizedName(Builder $query, string $literal): void
     {
+        $table = $query->getModel()->getTable();
+        if (ArabicNameNormalizer::hasNormalizedColumn($table)) {
+            $query->orWhere(function (Builder $sub) use ($table, $literal) {
+                $sub->where(function (Builder $indexed) use ($table, $literal) {
+                    $indexed->whereNotNull("{$table}.normalized_name")
+                        ->whereRaw("{$table}.normalized_name LIKE ? ESCAPE '!'", [$literal]);
+                })->orWhere(function (Builder $fallback) use ($table, $literal) {
+                    $expression = "{$table}.name";
+                    $bindings = [];
+                    foreach (self::NAME_VARIANTS as $from => $to) {
+                        $expression = "REPLACE({$expression}, ?, ?)";
+                        $bindings[] = $from;
+                        $bindings[] = $to;
+                    }
+                    $bindings[] = $literal;
+                    $fallback->whereNull("{$table}.normalized_name")
+                        ->whereRaw("{$expression} LIKE ? ESCAPE '!'", $bindings);
+                });
+            });
+
+            return;
+        }
+
         $expression = 'name';
         $bindings = [];
         foreach (self::NAME_VARIANTS as $from => $to) {

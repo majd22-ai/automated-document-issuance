@@ -4,7 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Models\CitizenServiceRequest;
 use App\Models\MockWalletPayment;
+use App\Services\DocumentRenewal;
+use App\Services\Identity\IdentityJourney;
+use App\Services\Operations\AppointmentBookings;
 use App\Services\Payment\MockPaymentGateway;
+use App\Services\Tracking\ApplicationTimeline;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -32,25 +36,25 @@ class MockWalletPaymentController extends Controller
 
         // رقم السداد المخصص للطلب
         $isIdentityRenewal = $application->service_code === 'identity-renewal';
-        $isIdentityLostJourney = $application->service_code === 'identity-lost' && \App\Services\Identity\IdentityJourney::applies($application);
+        $isIdentityLostJourney = $application->service_code === 'identity-lost' && IdentityJourney::applies($application);
         $isPickupIdentity = $isIdentityRenewal || $isIdentityLostJourney;
-        $isDocumentRenewal = \App\Services\DocumentRenewal::applies($application);
-        $isIdentityJourney = \App\Services\Identity\IdentityJourney::applies($application);
+        $isDocumentRenewal = DocumentRenewal::applies($application);
+        $isIdentityJourney = IdentityJourney::applies($application);
         $postalInvoice = null;
         if ($isPickupIdentity && $request->user()->id === $application->user_id
             && $request->user()->role === 'citizen' && $application->status === 'accepted'
             && $charge?->status === 'due' && $charge->invoice_number
-            && app(\App\Services\Operations\AppointmentBookings::class)->existingForAcceptance($application)) {
+            && app(AppointmentBookings::class)->existingForAcceptance($application)) {
             $postalInvoice = $charge->invoice_number;
         } elseif ($isDocumentRenewal && $request->user()->id === $application->user_id
             && $request->user()->role === 'citizen' && $application->status === 'approved'
             && $charge?->status === 'due' && $charge->invoice_number
-            && app(\App\Services\Operations\AppointmentBookings::class)->existingForAcceptance($application)) {
+            && app(AppointmentBookings::class)->existingForAcceptance($application)) {
             $postalInvoice = $charge->invoice_number;
         }
         $paymentNumber = ($isPickupIdentity || $isDocumentRenewal)
             ? $postalInvoice
-            : ($charge?->invoice_number ?? ('PAY-' . str_pad((string) $application->id, 8, '0', STR_PAD_LEFT)));
+            : ($charge?->invoice_number ?? ('PAY-'.str_pad((string) $application->id, 8, '0', STR_PAD_LEFT)));
 
         $canPayWallet = ! $isDocumentRenewal
             && ! ($application->service_code === 'identity-first-issue' && $isIdentityJourney);
@@ -65,11 +69,11 @@ class MockWalletPaymentController extends Controller
         ])->first(fn ($value) => filled($value));
 
         // جلب الخط الزمني والخطوة التالية
-        $timelineService = app(\App\Services\Tracking\ApplicationTimeline::class);
+        $timelineService = app(ApplicationTimeline::class);
         $nextStep = $timelineService->nextAction($application);
         $timelineRows = collect($timelineService->rows($application, false)->items())->map(function ($row) {
             return [
-                'action_label' => \App\Services\Tracking\ApplicationTimeline::LABELS[$row->action] ?? 'تحديث مسجل',
+                'action_label' => ApplicationTimeline::LABELS[$row->action] ?? 'تحديث مسجل',
                 'occurred_at' => (string) $row->occurred_at,
                 'public_reason' => $row->public_reason,
             ];
@@ -159,7 +163,7 @@ class MockWalletPaymentController extends Controller
                 'wallet' => $successfulPayment->walletLabel(),
                 'transaction_reference' => $successfulPayment->transaction_reference,
                 'paid_at' => $successfulPayment->paid_at?->format('Y-m-d H:i:s'),
-                'amount' => $successfulPayment->amount . ' ' . $successfulPayment->currency,
+                'amount' => $successfulPayment->amount.' '.$successfulPayment->currency,
             ] : null,
         ]);
     }
@@ -191,7 +195,7 @@ class MockWalletPaymentController extends Controller
             'wallet' => $validated['wallet_type'],
             'code' => $payment->payment_code,
             'phone' => $payment->phone_number,
-            'amount' => $payment->amount . ' ' . $payment->currency,
+            'amount' => $payment->amount.' '.$payment->currency,
             'expires_at' => $payment->code_expires_at?->toIso8601String(),
             'created_at' => now()->format('H:i:s'),
         ];

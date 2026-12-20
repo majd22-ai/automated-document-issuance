@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\SaveIdentityCardForm;
 use App\Models\LostCardCase;
 use App\Services\LostCardWorkflow;
+use App\Services\Oversight\AuditTrail;
 use App\Services\Registration\MockCivilSystems;
 use App\Services\ServiceRequestSubmission;
 use Illuminate\Http\Request;
@@ -291,7 +292,7 @@ class LostCardController extends Controller
         }
         $record = $agency === 'police' ? $case->police : $case->notice;
         abort_unless($record, 404);
-        app(\App\Services\Oversight\AuditTrail::class)->record('lost_card.'.$agency.'_verified', 'lost_card_case', $case->id, $request->user());
+        app(AuditTrail::class)->record('lost_card.'.$agency.'_verified', 'lost_card_case', $case->id, $request->user());
 
         return response()->json(['simulation' => true, 'agency' => $agency, 'case' => $case->reference,
             'record' => $record->only(['reference', 'status', 'published_on', 'issue_number', 'page_number']),

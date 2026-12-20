@@ -10,6 +10,9 @@ use App\Models\RequestCharge;
 use App\Models\ReviewDecision;
 use App\Models\User;
 use App\Notifications\CitizenActivity;
+use App\Services\DocumentRenewal;
+use App\Services\Identity\IdentityJourney;
+use App\Services\LostCardWorkflow;
 use Illuminate\Support\Str;
 
 class CitizenUpdates
@@ -54,7 +57,7 @@ class CitizenUpdates
     public function review(ReviewDecision $decision): void
     {
         if ($decision->action === 'accept' && in_array($decision->application->service_code, ['identity-first-issue', 'identity-renewal'], true)
-            && \App\Services\Identity\IdentityJourney::applies($decision->application)) {
+            && IdentityJourney::applies($decision->application)) {
             return;
         }
         $titles = ['start' => 'بدأت مراجعة طلبك', 'return' => 'طلبك يحتاج إلى استكمال', 'resubmit' => 'أعيد تقديم طلبك', 'accept' => 'تم قبول طلبك بعد المراجعة', 'reject' => 'تم رفض طلبك', 'approve' => 'تم اعتماد طلبك', 'completed' => 'اكتمل طلبك'];
@@ -72,7 +75,7 @@ class CitizenUpdates
         $document = $event->document;
         $kind = $event->action;
         if ($kind === 'issued') {
-            $renewal = $document->application && \App\Services\DocumentRenewal::applies($document->application);
+            $renewal = $document->application && DocumentRenewal::applies($document->application);
             $title = 'صدرت وثيقتك داخل المنصة';
             $body = 'أنشئ سجل الوثيقة. راجع تفاصيلها وطريقة استلامها؛ لا يمثل ذلك اعتمادًا حكوميًا.';
             if ($renewal) {
@@ -81,7 +84,7 @@ class CitizenUpdates
             }
             if ($document->holder_snapshot['replacement'] ?? false) {
                 $title = 'بطاقة بدل الفاقد جاهزة للتسليم';
-                $body = 'احضر شخصيًا للاستلام من '.\App\Services\LostCardWorkflow::CENTER.'.';
+                $body = 'احضر شخصيًا للاستلام من '.LostCardWorkflow::CENTER.'.';
             }
             if ($document->application?->service_code === 'identity-first-issue' && isset($document->holder_snapshot['identity_card_photo'])) {
                 $kind = 'identity_first_issue_issued';

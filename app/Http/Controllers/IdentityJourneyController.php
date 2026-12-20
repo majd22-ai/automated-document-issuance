@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\IdentityCardForm;
 use App\Models\IdentityVisitEvidence;
+use App\Models\User;
 use App\Services\FingerprintService;
 use App\Services\Identity\IdentityJourney;
 use App\Services\Identity\VisitEvidence;
@@ -27,7 +28,7 @@ class IdentityJourneyController extends Controller
             ->header('Cache-Control', 'no-store, private');
     }
 
-    public function recordSimulation(\App\Models\User $actor, IdentityCardForm $form, VisitEvidence $evidence, array $data): string
+    public function recordSimulation(User $actor, IdentityCardForm $form, VisitEvidence $evidence, array $data): string
     {
         $temporary = null;
         try {

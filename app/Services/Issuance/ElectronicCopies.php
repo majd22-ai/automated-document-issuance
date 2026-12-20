@@ -2,6 +2,7 @@
 
 namespace App\Services\Issuance;
 
+use App\Models\CitizenAttachment;
 use App\Models\CitizenDocument;
 use App\Models\DocumentCopy;
 use App\Models\User;
@@ -25,7 +26,7 @@ class ElectronicCopies
             $identityPhoto = null;
             $snapshot = $document->holder_snapshot['identity_card_photo'] ?? null;
             if ($snapshot) {
-                $photo = \App\Models\CitizenAttachment::find($snapshot['attachment_id']);
+                $photo = CitizenAttachment::find($snapshot['attachment_id']);
                 if (! $photo || $photo->user_id !== $document->user_id || $photo->citizen_service_request_id !== $document->citizen_service_request_id
                     || ! in_array($photo->mime_type, ['image/png', 'image/jpeg'], true) || ! hash_equals($snapshot['sha256'], $photo->sha256) || ! $photo->intact()) {
                     throw new \RuntimeException('Issued identity photo integrity failure');
