@@ -9,7 +9,7 @@ use App\Models\PostalCollector;
 use App\Models\PostalOffice;
 use App\Models\ServiceReviewPermission;
 use App\Models\User;
-use App\Services\Pdf\UnifiedPdfGenerator;
+use App\Services\Pdf\PdfGenerator;
 use App\Support\ArabicNameNormalizer;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
@@ -235,7 +235,7 @@ class DemoDataSeeder extends Seeder
             ],
         ];
 
-        $pdfGenerator = app(UnifiedPdfGenerator::class);
+        $pdfGenerator = app(PdfGenerator::class);
 
         foreach ($docSpecs as $spec) {
             $svc = GovernmentService::where('code', $spec['service_code'])->first();
@@ -266,10 +266,16 @@ class DemoDataSeeder extends Seeder
                 'verification_revoked_at' => null,
             ])->save();
 
-            try {
-                $pdfGenerator->generate($doc, $employee);
-            } catch (\Throwable $e) {
-                $this->command?->warn("PDF generation note for {$spec['number']}: {$e->getMessage()}");
+            $hasPdf = DB::table('document_copies')
+                ->where('citizen_document_id', $doc->id)
+                ->where('format', 'pdf')
+                ->exists();
+            if (! $hasPdf) {
+                try {
+                    $pdfGenerator->generate($doc, $employee);
+                } catch (\Throwable $e) {
+                    $this->command?->warn("PDF generation note for {$spec['number']}: {$e->getMessage()}");
+                }
             }
         }
 
