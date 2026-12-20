@@ -1,5 +1,6 @@
 <?php
 
+use Database\Seeders\MockCivilDemoServiceSeeder;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
@@ -15,7 +16,7 @@ return new class extends Migration
         }
 
         if (app()->environment('local')) {
-            app(\Database\Seeders\MockCivilDemoServiceSeeder::class)->run();
+            app(MockCivilDemoServiceSeeder::class)->run();
         }
     }
 

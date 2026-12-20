@@ -1,5 +1,6 @@
 <?php
 
+use Database\Seeders\MockCivilFamilyRelationshipsSeeder;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
@@ -15,7 +16,7 @@ return new class extends Migration
         }
 
         if (app()->environment('local')) {
-            app(\Database\Seeders\MockCivilFamilyRelationshipsSeeder::class)->run();
+            app(MockCivilFamilyRelationshipsSeeder::class)->run();
         }
     }
 

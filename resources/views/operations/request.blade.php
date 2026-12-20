@@ -1,4 +1,4 @@
-﻿@extends('layouts.public')
+@extends('layouts.public')
 @section('title', 'المواعيد والفحوصات والرسوم')
 @push('scripts')
 <script src="{{ asset('js/driving-test-scores.js') }}?v={{ filemtime(public_path('js/driving-test-scores.js')) }}" defer></script>

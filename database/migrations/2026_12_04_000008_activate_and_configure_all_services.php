@@ -12,26 +12,28 @@ return new class extends Migration
             return;
         }
 
-        // Ensure all seeded services are active, approved, and have a valid source_reference
-        DB::table('government_services')
-            ->where(function ($q) {
-                $q->where('is_active', false)
-                    ->orWhere('rules_approved', false)
-                    ->orWhereNull('source_reference')
-                    ->orWhere('source_reference', '');
-            })
-            ->update([
-                'is_active' => true,
-                'rules_approved' => true,
-                'source_reference' => 'GOV-REG-2026',
-                'updated_at' => now(),
-            ]);
+        // Never auto-activate or auto-approve unverified services outside local development.
+        if (app()->environment('local')) {
+            DB::table('government_services')
+                ->where(function ($q) {
+                    $q->where('is_active', false)
+                        ->orWhere('rules_approved', false)
+                        ->orWhereNull('source_reference')
+                        ->orWhere('source_reference', '');
+                })
+                ->update([
+                    'is_active' => true,
+                    'rules_approved' => true,
+                    'source_reference' => 'GOV-REG-2026',
+                    'updated_at' => now(),
+                ]);
+        }
 
-        // Ensure renewal services have valid renewal_statuses and renewal_window_days
+        // Ensure renewal services use the real document status ('active', not 'valid').
         DB::table('government_services')
             ->whereIn('code', ['identity-renewal', 'passport-renewal', 'license-renewal'])
             ->update([
-                'renewal_statuses' => json_encode(['valid', 'expired'], JSON_UNESCAPED_UNICODE),
+                'renewal_statuses' => json_encode(['active', 'expired'], JSON_UNESCAPED_UNICODE),
                 'renewal_window_days' => 365,
                 'updated_at' => now(),
             ]);

@@ -1,4 +1,4 @@
-﻿@php
+@php
   $operationsWorkspace = auth()->check() && in_array(auth()->user()->role, ['admin','employee'], true) && request()->routeIs('admin.*','employee.*','profile.*','identity-workflow.*','simulation.identity-attestations.*');
   $citizenSimulation = auth()->user()?->role === 'citizen' && \App\Services\Postal\PostalCollections::citizenSimulationEnabled();
 @endphp

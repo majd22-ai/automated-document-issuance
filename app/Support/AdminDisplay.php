@@ -75,6 +75,8 @@ final class AdminDisplay
                 'revoked', 'cancelled' => 'ملغاة',
                 'pending' => 'قيد الانتظار',
                 'paid', 'confirmed' => 'مدفوعة / مؤكدة',
+                'due' => 'مستحقة',
+                'not_required' => 'غير مطلوبة',
                 'unpaid' => 'غير مدفوعة',
                 'failed' => 'فاشلة',
                 'verified' => 'تم التحقق',

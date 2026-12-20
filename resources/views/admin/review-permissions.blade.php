@@ -1,4 +1,4 @@
-﻿@extends('layouts.public')
+@extends('layouts.public')
 @section('title','صلاحيات مراجعة الخدمات')
 @section('content')
 <section class="ops-section"><div class="container"><div class="ops-page-head"><h1>صلاحيات مراجعة الخدمات واعتمادها</h1></div>@include('operations.messages')<p>لا تمنح صلاحيات تلقائيًا لأي موظف. الفصل بين المراجع والمعتمد يضبط من إعداد الخدمة. الإصدار والتسليم وصلاحية السجل المدني التجريبي مستقلة ولا تمنح تلقائيًا.</p>

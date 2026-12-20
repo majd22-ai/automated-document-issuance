@@ -8,7 +8,7 @@ $path = str_contains($uri, "\0") ? false : realpath($publicPath.$uri);
 $types = ['css' => 'text/css', 'js' => 'text/javascript', 'webp' => 'image/webp', 'avif' => 'image/avif', 'jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'png' => 'image/png', 'svg' => 'image/svg+xml', 'ico' => 'image/x-icon', 'woff2' => 'font/woff2'];
 $extension = $path ? strtolower(pathinfo($path, PATHINFO_EXTENSION)) : '';
 if (in_array($_SERVER['REQUEST_METHOD'], ['GET', 'HEAD'], true)
-    && preg_match('#^/(?:assets|build|css|js)/#', $uri)
+    && preg_match('#^/(?:assets|build|css|images|js)/#', $uri)
     && $path && str_starts_with($path, $publicPath.DIRECTORY_SEPARATOR)
     && is_file($path) && isset($types[$extension])) {
     $mtime = filemtime($path);

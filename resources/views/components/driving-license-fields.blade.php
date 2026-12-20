@@ -1,4 +1,4 @@
-﻿@php
+@php
   $licenseFields = [
     'license_class' => ['فئة الرخصة المطلوبة', 'text'], 'city' => ['المدينة أو القرية', 'text'],
     'residence_address' => ['عنوان السكن', 'text'], 'street' => ['الشارع', 'text'],

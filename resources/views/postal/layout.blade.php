@@ -4,7 +4,7 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <title>@yield('title', 'بوابة البريد التجريبية')</title>
   <link rel="stylesheet" href="{{ asset('css/platform-colors.css') }}?v={{ filemtime(public_path('css/platform-colors.css')) }}">
-  <link rel="stylesheet" href="{{ asset('css/postal-network.css') }}">
+  <link rel="stylesheet" href="{{ asset('css/postal-network.css') }}?v={{ filemtime(public_path('css/postal-network.css')) }}">
   <link rel="stylesheet" href="{{ asset('css/service-banner.css') }}?v={{ filemtime(public_path('css/service-banner.css')) }}">
   <link rel="stylesheet" href="{{ asset('css/operations-workspace.css') }}?v={{ filemtime(public_path('css/operations-workspace.css')) }}">
 </head>

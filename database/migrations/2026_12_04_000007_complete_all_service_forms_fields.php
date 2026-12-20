@@ -31,14 +31,7 @@ return new class extends Migration
                     ['key' => 'issuing_branch', 'label' => 'فرع الجوازات المفضل', 'type' => 'text', 'required' => true, 'max_length' => 100],
                     ['key' => 'phone', 'label' => 'رقم الجوال للتواصل', 'type' => 'text', 'required' => true, 'max_length' => 25],
                 ],
-                'required_documents' => ['صورة جواز السفر الحالي', 'صورة شخصية حديثة بخلفية بيضاء'],
-                'verification_rules' => [
-                    'restriction_source' => 'manual',
-                    'documents' => [
-                        $docRule('doc_1', 'صورة جواز السفر الحالي'),
-                        $docRule('doc_2', 'صورة شخصية حديثة بخلفية بيضاء'),
-                    ],
-                ],
+                // Preserve renewal_photo required_documents & verification_rules from 2026_12_04_000002_configure_document_renewal.
             ],
             'license-renewal' => [
                 'application_fields' => [
@@ -50,14 +43,7 @@ return new class extends Migration
                     ['key' => 'medical_check_reference', 'label' => 'رقم مرجع الفحص الطبي', 'type' => 'text', 'required' => true, 'max_length' => 50],
                     ['key' => 'phone', 'label' => 'رقم الجوال', 'type' => 'text', 'required' => true, 'max_length' => 25],
                 ],
-                'required_documents' => ['صورة رخصة القيادة الحالية', 'تقرير الفحص الطبي المعتمد'],
-                'verification_rules' => [
-                    'restriction_source' => 'manual',
-                    'documents' => [
-                        $docRule('doc_1', 'صورة رخصة القيادة الحالية'),
-                        $docRule('doc_2', 'تقرير الفحص الطبي المعتمد'),
-                    ],
-                ],
+                // Preserve renewal_medical required_documents & verification_rules from 2026_12_04_000002_configure_document_renewal.
             ],
             'identity-damaged' => [
                 'application_fields' => [

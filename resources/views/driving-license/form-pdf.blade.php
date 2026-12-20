@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><style>
 @page { margin: 22px 25px 25px; } body { font-family: DejaVu Sans, sans-serif; direction:rtl; color:#182331; font-size:10px; }
 .watermark { position:fixed; top:42%; left:8%; transform:rotate(-28deg); color:rgba(170,30,30,.16); font-size:28px; font-weight:bold; }

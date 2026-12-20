@@ -1,4 +1,4 @@
-﻿@extends('layouts.public')
+@extends('layouts.public')
 @section('title','إدارة المستخدمين')
 @section('content')
 <section class="ops-section"><div class="container">

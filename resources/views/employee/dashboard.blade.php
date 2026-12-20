@@ -1,4 +1,4 @@
-﻿@extends('layouts.public')
+@extends('layouts.public')
 @section('title','مساحة عمل الموظف')
 @section('content')
 <x-workspace-dashboard dashboard-role="employee">
