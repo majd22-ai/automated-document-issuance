@@ -1,0 +1,4439 @@
+{
+  "note": "Documentation attachment only. Not imported or referenced by the application in Phase 2. Effective values are computed in the browser on public pages; where sources conflict, cascade order decides.",
+  "generatedFrom": [
+    "docs/hci/phase-2/raw-css-analysis.json",
+    "docs/hci/phase-2/computed-styles.json"
+  ],
+  "effectiveRootVariableCount": 43,
+  "tokens": [
+    {
+      "existingVariable": "--background-footer",
+      "proposedFutureName": "color.surface.footer",
+      "effectiveValueOnPublicPages": "#555555",
+      "sourceDefinitions": {
+        "values": {
+          "#555555": 1
+        },
+        "files": {
+          "resources/css/design-system.css": 1
+        }
+      }
+    },
+    {
+      "existingVariable": "--background-main",
+      "proposedFutureName": "color.surface.page",
+      "effectiveValueOnPublicPages": "#FFFFFF",
+      "sourceDefinitions": {
+        "values": {
+          "#FFFFFF": 1
+        },
+        "files": {
+          "resources/css/design-system.css": 1
+        }
+      }
+    },
+    {
+      "existingVariable": "--background-secondary",
+      "proposedFutureName": "color.surface.subtle",
+      "effectiveValueOnPublicPages": "#F5F5F5",
+      "sourceDefinitions": {
+        "values": {
+          "#F5F5F5": 1
+        },
+        "files": {
+          "resources/css/design-system.css": 1
+        }
+      }
+    },
+    {
+      "existingVariable": "--background-soft",
+      "proposedFutureName": "color.surface.soft",
+      "effectiveValueOnPublicPages": "#F9FAFB",
+      "sourceDefinitions": {
+        "values": {
+          "#F9FAFB": 1
+        },
+        "files": {
+          "resources/css/design-system.css": 1
+        }
+      }
+    },
+    {
+      "existingVariable": "--background-table-header",
+      "proposedFutureName": "color.surface.table-header",
+      "effectiveValueOnPublicPages": "#F3F8FA",
+      "sourceDefinitions": {
+        "values": {
+          "#F3F8FA": 1
+        },
+        "files": {
+          "resources/css/design-system.css": 1
+        }
+      }
+    },
+    {
+      "existingVariable": "--background-table-hover",
+      "proposedFutureName": "color.surface.table-hover",
+      "effectiveValueOnPublicPages": "#F9FCFD",
+      "sourceDefinitions": {
+        "values": {
+          "#F9FCFD": 1
+        },
+        "files": {
+          "resources/css/design-system.css": 1
+        }
+      }
+    },
+    {
+      "existingVariable": "--border-input",
+      "proposedFutureName": "color.border.input",
+      "effectiveValueOnPublicPages": "#D6DDE3",
+      "sourceDefinitions": {
+        "values": {
+          "#D6DDE3": 1
+        },
+        "files": {
+          "resources/css/design-system.css": 1
+        }
+      }
+    },
+    {
+      "existingVariable": "--border-light",
+      "proposedFutureName": "color.border.light",
+      "effectiveValueOnPublicPages": "#e2e7eb",
+      "sourceDefinitions": {
+        "values": {
+          "#D9E3E8": 1,
+          "#e2e7eb": 2
+        },
+        "files": {
+          "resources/css/design-system.css": 1,
+          "public/css/platform-colors.css": 1,
+          "resources/css/portal-theme.css": 1
+        }
+      }
+    },
+    {
+      "existingVariable": "--border-soft",
+      "proposedFutureName": "color.border.soft",
+      "effectiveValueOnPublicPages": "#EAEAEA",
+      "sourceDefinitions": {
+        "values": {
+          "#EAEAEA": 1
+        },
+        "files": {
+          "resources/css/design-system.css": 1
+        }
+      }
+    },
+    {
+      "existingVariable": "--content-max-width",
+      "proposedFutureName": "size.layout.content-max",
+      "effectiveValueOnPublicPages": "1280px",
+      "sourceDefinitions": {
+        "values": {
+          "1280px": 1
+        },
+        "files": {
+          "resources/css/design-system.css": 1
+        }
+      }
+    },
+    {
+      "existingVariable": "--danger",
+      "proposedFutureName": "color.status.danger",
+      "effectiveValueOnPublicPages": "#DC3545",
+      "sourceDefinitions": {
+        "values": {
+          "#DC3545": 1
+        },
+        "files": {
+          "resources/css/design-system.css": 1
+        }
+      }
+    },
+    {
+      "existingVariable": "--danger-light",
+      "proposedFutureName": "color.status.danger-soft",
+      "effectiveValueOnPublicPages": "#FDEAEC",
+      "sourceDefinitions": {
+        "values": {
+          "#FDEAEC": 1
+        },
+        "files": {
+          "resources/css/design-system.css": 1
+        }
+      }
+    },
+    {
+      "existingVariable": "--font-arabic",
+      "proposedFutureName": "font.family.arabic",
+      "effectiveValueOnPublicPages": "system-ui, sans-serif",
+      "sourceDefinitions": {
+        "values": {
+          "system-ui, sans-serif": 1
+        },
+        "files": {
+          "resources/css/design-system.css": 1
+        }
+      }
+    },
+    {
+      "existingVariable": "--font-english",
+      "proposedFutureName": "font.family.latin",
+      "effectiveValueOnPublicPages": "system-ui, sans-serif",
+      "sourceDefinitions": {
+        "values": {
+          "system-ui, sans-serif": 1
+        },
+        "files": {
+          "resources/css/design-system.css": 1
+        }
+      }
+    },
+    {
+      "existingVariable": "--info",
+      "proposedFutureName": "color.status.info",
+      "effectiveValueOnPublicPages": "#17A2B8",
+      "sourceDefinitions": {
+        "values": {
+          "#17A2B8": 1
+        },
+        "files": {
+          "resources/css/design-system.css": 1
+        }
+      }
+    },
+    {
+      "existingVariable": "--info-light",
+      "proposedFutureName": "color.status.info-soft",
+      "effectiveValueOnPublicPages": "#E3F4F7",
+      "sourceDefinitions": {
+        "values": {
+          "#E3F4F7": 1
+        },
+        "files": {
+          "resources/css/design-system.css": 1
+        }
+      }
+    },
+    {
+      "existingVariable": "--primary",
+      "proposedFutureName": null,
+      "effectiveValueOnPublicPages": "#149fbe",
+      "sourceDefinitions": {
+        "values": {
+          "var(--primary-cyan)": 2
+        },
+        "files": {
+          "public/css/platform-colors.css": 1,
+          "resources/css/portal-theme.css": 1
+        }
+      }
+    },
+    {
+      "existingVariable": "--primary-black",
+      "proposedFutureName": "color.ink.strong",
+      "effectiveValueOnPublicPages": "#080808",
+      "sourceDefinitions": {
+        "values": {
+          "#000000": 1,
+          "#080808": 2
+        },
+        "files": {
+          "resources/css/design-system.css": 1,
+          "public/css/platform-colors.css": 1,
+          "resources/css/portal-theme.css": 1
+        }
+      }
+    },
+    {
+      "existingVariable": "--primary-cyan",
+      "proposedFutureName": "color.brand.primary",
+      "effectiveValueOnPublicPages": "#149fbe",
+      "sourceDefinitions": {
+        "values": {
+          "#1CA7C9": 1,
+          "#149fbe": 2
+        },
+        "files": {
+          "resources/css/design-system.css": 1,
+          "public/css/platform-colors.css": 1,
+          "resources/css/portal-theme.css": 1
+        }
+      }
+    },
+    {
+      "existingVariable": "--primary-cyan-hover",
+      "proposedFutureName": "color.brand.primary-hover",
+      "effectiveValueOnPublicPages": "#107f98",
+      "sourceDefinitions": {
+        "values": {
+          "#168EAB": 1,
+          "#107f98": 2
+        },
+        "files": {
+          "resources/css/design-system.css": 1,
+          "public/css/platform-colors.css": 1,
+          "resources/css/portal-theme.css": 1
+        }
+      }
+    },
+    {
+      "existingVariable": "--primary-cyan-light",
+      "proposedFutureName": "color.brand.primary-soft",
+      "effectiveValueOnPublicPages": "#edf9fc",
+      "sourceDefinitions": {
+        "values": {
+          "#EAF7FB": 1,
+          "#edf9fc": 2
+        },
+        "files": {
+          "resources/css/design-system.css": 1,
+          "public/css/platform-colors.css": 1,
+          "resources/css/portal-theme.css": 1
+        }
+      }
+    },
+    {
+      "existingVariable": "--primary-gold",
+      "proposedFutureName": "color.brand.accent",
+      "effectiveValueOnPublicPages": "#d9b83f",
+      "sourceDefinitions": {
+        "values": {
+          "#DDBB4D": 1,
+          "#d9b83f": 2
+        },
+        "files": {
+          "resources/css/design-system.css": 1,
+          "public/css/platform-colors.css": 1,
+          "resources/css/portal-theme.css": 1
+        }
+      }
+    },
+    {
+      "existingVariable": "--primary-gold-light",
+      "proposedFutureName": "color.brand.accent-soft",
+      "effectiveValueOnPublicPages": "#f5e9b9",
+      "sourceDefinitions": {
+        "values": {
+          "#F3DE9A": 1,
+          "#f5e9b9": 2
+        },
+        "files": {
+          "resources/css/design-system.css": 1,
+          "public/css/platform-colors.css": 1,
+          "resources/css/portal-theme.css": 1
+        }
+      }
+    },
+    {
+      "existingVariable": "--radius-button",
+      "proposedFutureName": "radius.control.button",
+      "effectiveValueOnPublicPages": "5px",
+      "sourceDefinitions": {
+        "values": {
+          "10px": 1,
+          "5px": 2
+        },
+        "files": {
+          "resources/css/design-system.css": 1,
+          "public/css/portal-theme.css": 1,
+          "resources/css/portal-theme.css": 1
+        }
+      }
+    },
+    {
+      "existingVariable": "--radius-card",
+      "proposedFutureName": "radius.card",
+      "effectiveValueOnPublicPages": "9px",
+      "sourceDefinitions": {
+        "values": {
+          "12px": 1,
+          "9px": 2
+        },
+        "files": {
+          "resources/css/design-system.css": 1,
+          "public/css/portal-theme.css": 1,
+          "resources/css/portal-theme.css": 1
+        }
+      }
+    },
+    {
+      "existingVariable": "--radius-dialog",
+      "proposedFutureName": "radius.dialog",
+      "effectiveValueOnPublicPages": "16px",
+      "sourceDefinitions": {
+        "values": {
+          "16px": 1
+        },
+        "files": {
+          "resources/css/design-system.css": 1
+        }
+      }
+    },
+    {
+      "existingVariable": "--radius-input",
+      "proposedFutureName": "radius.control.input",
+      "effectiveValueOnPublicPages": "8px",
+      "sourceDefinitions": {
+        "values": {
+          "8px": 1
+        },
+        "files": {
+          "resources/css/design-system.css": 1
+        }
+      }
+    },
+    {
+      "existingVariable": "--radius-panel",
+      "proposedFutureName": "radius.panel",
+      "effectiveValueOnPublicPages": "14px",
+      "sourceDefinitions": {
+        "values": {
+          "14px": 1
+        },
+        "files": {
+          "resources/css/design-system.css": 1
+        }
+      }
+    },
+    {
+      "existingVariable": "--shadow-card",
+      "proposedFutureName": "shadow.card",
+      "effectiveValueOnPublicPages": "0 4px 12px rgba(0,0,0,.08)",
+      "sourceDefinitions": {
+        "values": {
+          "0 4px 12px rgba(0,0,0,0.08)": 1
+        },
+        "files": {
+          "resources/css/design-system.css": 1
+        }
+      }
+    },
+    {
+      "existingVariable": "--shadow-dialog",
+      "proposedFutureName": "shadow.dialog",
+      "effectiveValueOnPublicPages": "0 12px 32px rgba(0,0,0,.12)",
+      "sourceDefinitions": {
+        "values": {
+          "0 12px 32px rgba(0,0,0,0.12)": 1
+        },
+        "files": {
+          "resources/css/design-system.css": 1
+        }
+      }
+    },
+    {
+      "existingVariable": "--shadow-small",
+      "proposedFutureName": "shadow.small",
+      "effectiveValueOnPublicPages": "0 2px 6px rgba(0,0,0,.06)",
+      "sourceDefinitions": {
+        "values": {
+          "0 2px 6px rgba(0,0,0,0.06)": 1
+        },
+        "files": {
+          "resources/css/design-system.css": 1
+        }
+      }
+    },
+    {
+      "existingVariable": "--sidebar-width",
+      "proposedFutureName": "size.layout.sidebar",
+      "effectiveValueOnPublicPages": "260px",
+      "sourceDefinitions": {
+        "values": {
+          "260px": 1
+        },
+        "files": {
+          "resources/css/design-system.css": 1
+        }
+      }
+    },
+    {
+      "existingVariable": "--success",
+      "proposedFutureName": "color.status.success",
+      "effectiveValueOnPublicPages": "#28A745",
+      "sourceDefinitions": {
+        "values": {
+          "#28A745": 1
+        },
+        "files": {
+          "resources/css/design-system.css": 1
+        }
+      }
+    },
+    {
+      "existingVariable": "--success-light",
+      "proposedFutureName": "color.status.success-soft",
+      "effectiveValueOnPublicPages": "#E6F4EA",
+      "sourceDefinitions": {
+        "values": {
+          "#E6F4EA": 1
+        },
+        "files": {
+          "resources/css/design-system.css": 1
+        }
+      }
+    },
+    {
+      "existingVariable": "--text-main",
+      "proposedFutureName": "color.text.primary",
+      "effectiveValueOnPublicPages": "#30343b",
+      "sourceDefinitions": {
+        "values": {
+          "#333333": 1,
+          "#30343b": 2
+        },
+        "files": {
+          "resources/css/design-system.css": 1,
+          "public/css/platform-colors.css": 1,
+          "resources/css/portal-theme.css": 1
+        }
+      }
+    },
+    {
+      "existingVariable": "--text-muted",
+      "proposedFutureName": "color.text.muted",
+      "effectiveValueOnPublicPages": "#777777",
+      "sourceDefinitions": {
+        "values": {
+          "#777777": 1
+        },
+        "files": {
+          "resources/css/design-system.css": 1
+        }
+      }
+    },
+    {
+      "existingVariable": "--text-secondary",
+      "proposedFutureName": "color.text.secondary",
+      "effectiveValueOnPublicPages": "#60666d",
+      "sourceDefinitions": {
+        "values": {
+          "#555555": 1,
+          "#60666d": 2
+        },
+        "files": {
+          "resources/css/design-system.css": 1,
+          "public/css/platform-colors.css": 1,
+          "resources/css/portal-theme.css": 1
+        }
+      }
+    },
+    {
+      "existingVariable": "--text-white",
+      "proposedFutureName": "color.text.inverse",
+      "effectiveValueOnPublicPages": "#FFFFFF",
+      "sourceDefinitions": {
+        "values": {
+          "#FFFFFF": 1
+        },
+        "files": {
+          "resources/css/design-system.css": 1
+        }
+      }
+    },
+    {
+      "existingVariable": "--topbar-height",
+      "proposedFutureName": "size.layout.topbar",
+      "effectiveValueOnPublicPages": "70px",
+      "sourceDefinitions": {
+        "values": {
+          "70px": 1
+        },
+        "files": {
+          "resources/css/design-system.css": 1
+        }
+      }
+    },
+    {
+      "existingVariable": "--transition-fast",
+      "proposedFutureName": "motion.fast",
+      "effectiveValueOnPublicPages": ".15s ease-in-out",
+      "sourceDefinitions": {
+        "values": {
+          "150ms ease-in-out": 1
+        },
+        "files": {
+          "resources/css/design-system.css": 1
+        }
+      }
+    },
+    {
+      "existingVariable": "--transition-standard",
+      "proposedFutureName": "motion.standard",
+      "effectiveValueOnPublicPages": ".25s ease-in-out",
+      "sourceDefinitions": {
+        "values": {
+          "250ms ease-in-out": 1
+        },
+        "files": {
+          "resources/css/design-system.css": 1
+        }
+      }
+    },
+    {
+      "existingVariable": "--warning",
+      "proposedFutureName": "color.status.warning",
+      "effectiveValueOnPublicPages": "#FFC107",
+      "sourceDefinitions": {
+        "values": {
+          "#FFC107": 1
+        },
+        "files": {
+          "resources/css/design-system.css": 1
+        }
+      }
+    },
+    {
+      "existingVariable": "--warning-light",
+      "proposedFutureName": "color.status.warning-soft",
+      "effectiveValueOnPublicPages": "#FFF8E1",
+      "sourceDefinitions": {
+        "values": {
+          "#FFF8E1": 1
+        },
+        "files": {
+          "resources/css/design-system.css": 1
+        }
+      }
+    }
+  ],
+  "frequencies": {
+    "distinctColorsInLoadedCss": 310,
+    "colorsTop": [
+      {
+        "value": "#fff",
+        "count": 103,
+        "files": {
+          "resources/css/citizen.css": 4,
+          "public/css/account-activation.css": 2,
+          "public/css/activation-visit.css": 1,
+          "public/css/demo-civil-registry.css": 12,
+          "public/css/identity-attestation.css": 6,
+          "public/css/identity-card-wizard.css": 6,
+          "public/css/identity-workflow.css": 6,
+          "public/css/local-password-recovery.css": 2,
+          "public/css/notification-toast.css": 1,
+          "public/css/operations-tools.css": 4,
+          "public/css/operations-workspace.css": 6,
+          "public/css/portal-demo.css": 10,
+          "public/css/portal-theme.css": 33,
+          "public/css/postal-network.css": 2,
+          "public/css/registration.css": 3,
+          "public/css/service-banner.css": 2,
+          "public/css/service-settings.css": 2,
+          "public/css/simulation-modals.css": 1
+        }
+      },
+      {
+        "value": "#223746",
+        "count": 8,
+        "files": {
+          "public/css/portal-theme.css": 5,
+          "public/css/registration.css": 1,
+          "public/css/service-banner.css": 2
+        }
+      },
+      {
+        "value": "#ffffff",
+        "count": 7,
+        "files": {
+          "resources/css/design-system.css": 2,
+          "public/css/mock-wallet-payment.css": 5
+        }
+      },
+      {
+        "value": "#faf9f5",
+        "count": 7,
+        "files": {
+          "public/css/account-activation.css": 1,
+          "public/css/service-banner.css": 6
+        }
+      },
+      {
+        "value": "#080808",
+        "count": 7,
+        "files": {
+          "public/css/platform-colors.css": 1,
+          "public/css/portal-theme.css": 6
+        }
+      },
+      {
+        "value": "#991b1b",
+        "count": 6,
+        "files": {
+          "public/css/mock-wallet-payment.css": 1,
+          "public/css/operations-tools.css": 1,
+          "public/css/portal-theme.css": 4
+        }
+      },
+      {
+        "value": "#b91c1c",
+        "count": 6,
+        "files": {
+          "public/css/operations-tools.css": 1,
+          "public/css/portal-theme.css": 5
+        }
+      },
+      {
+        "value": "#f9fafb",
+        "count": 5,
+        "files": {
+          "resources/css/design-system.css": 1,
+          "public/css/identity-card-wizard.css": 1,
+          "public/css/portal-theme.css": 3
+        }
+      },
+      {
+        "value": "#333",
+        "count": 5,
+        "files": {
+          "resources/css/design-system.css": 1,
+          "resources/css/citizen.css": 2,
+          "public/css/identity-attestation.css": 1,
+          "public/css/portal-theme.css": 1
+        }
+      },
+      {
+        "value": "#fffdf4",
+        "count": 5,
+        "files": {
+          "resources/css/citizen.css": 1,
+          "public/css/portal-demo.css": 2,
+          "public/css/portal-theme.css": 2
+        }
+      },
+      {
+        "value": "#62686c",
+        "count": 5,
+        "files": {
+          "resources/css/citizen.css": 1,
+          "public/css/portal-theme.css": 4
+        }
+      },
+      {
+        "value": "#a51d22",
+        "count": 5,
+        "files": {
+          "public/css/activation-visit.css": 1,
+          "public/css/identity-attestation.css": 1,
+          "public/css/identity-card-wizard.css": 2,
+          "public/css/identity-workflow.css": 1
+        }
+      },
+      {
+        "value": "#374151",
+        "count": 5,
+        "files": {
+          "public/css/icons.css": 4,
+          "public/css/portal-theme.css": 1
+        }
+      },
+      {
+        "value": "#30343b",
+        "count": 5,
+        "files": {
+          "public/css/platform-colors.css": 1,
+          "public/css/portal-theme.css": 4
+        }
+      },
+      {
+        "value": "#eee",
+        "count": 5,
+        "files": {
+          "public/css/portal-demo.css": 1,
+          "public/css/portal-theme.css": 4
+        }
+      },
+      {
+        "value": "#e0e5e9",
+        "count": 4,
+        "files": {
+          "public/css/account-activation.css": 1,
+          "public/css/portal-theme.css": 3
+        }
+      },
+      {
+        "value": "#fafbfc",
+        "count": 4,
+        "files": {
+          "public/css/account-activation.css": 2,
+          "public/css/portal-theme.css": 2
+        }
+      },
+      {
+        "value": "#fafafa",
+        "count": 4,
+        "files": {
+          "public/css/identity-attestation.css": 1,
+          "public/css/mock-wallet-payment.css": 1,
+          "public/css/portal-theme.css": 2
+        }
+      },
+      {
+        "value": "#b42318",
+        "count": 4,
+        "files": {
+          "public/css/identity-card-wizard.css": 1,
+          "public/css/registration.css": 3
+        }
+      },
+      {
+        "value": "#64748b",
+        "count": 4,
+        "files": {
+          "public/css/identity-card-wizard.css": 1,
+          "public/css/portal-theme.css": 2,
+          "public/css/registration.css": 1
+        }
+      },
+      {
+        "value": "#d9b83f",
+        "count": 4,
+        "files": {
+          "public/css/platform-colors.css": 1,
+          "public/css/portal-demo.css": 1,
+          "public/css/service-banner.css": 2
+        }
+      },
+      {
+        "value": "#f5e9b9",
+        "count": 4,
+        "files": {
+          "public/css/platform-colors.css": 1,
+          "public/css/portal-theme.css": 3
+        }
+      },
+      {
+        "value": "#0001",
+        "count": 4,
+        "files": {
+          "public/css/portal-demo.css": 1,
+          "public/css/portal-theme.css": 3
+        }
+      },
+      {
+        "value": "#f3f8fa",
+        "count": 3,
+        "files": {
+          "resources/css/design-system.css": 1,
+          "public/css/portal-demo.css": 1,
+          "public/css/registration.css": 1
+        }
+      },
+      {
+        "value": "#e6f4ea",
+        "count": 3,
+        "files": {
+          "resources/css/design-system.css": 1,
+          "public/css/portal-demo.css": 2
+        }
+      },
+      {
+        "value": "#20313e",
+        "count": 3,
+        "files": {
+          "resources/css/citizen.css": 3
+        }
+      },
+      {
+        "value": "#dae8ee",
+        "count": 3,
+        "files": {
+          "resources/css/citizen.css": 3
+        }
+      },
+      {
+        "value": "#0009",
+        "count": 3,
+        "files": {
+          "public/css/activation-visit.css": 1,
+          "public/css/identity-attestation.css": 1,
+          "public/css/local-password-recovery.css": 1
+        }
+      },
+      {
+        "value": "#c9d9df",
+        "count": 3,
+        "files": {
+          "public/css/identity-attestation.css": 3
+        }
+      },
+      {
+        "value": "#fca5a5",
+        "count": 3,
+        "files": {
+          "public/css/mock-wallet-payment.css": 1,
+          "public/css/portal-theme.css": 2
+        }
+      },
+      {
+        "value": "#fef2f2",
+        "count": 3,
+        "files": {
+          "public/css/operations-tools.css": 1,
+          "public/css/portal-theme.css": 2
+        }
+      },
+      {
+        "value": "#149fbe",
+        "count": 3,
+        "files": {
+          "public/css/platform-colors.css": 1,
+          "public/css/portal-demo.css": 1,
+          "public/css/simulation-modals.css": 1
+        }
+      },
+      {
+        "value": "#fff9e8",
+        "count": 3,
+        "files": {
+          "public/css/portal-demo.css": 1,
+          "public/css/portal-theme.css": 2
+        }
+      },
+      {
+        "value": "#e5e7eb",
+        "count": 3,
+        "files": {
+          "public/css/portal-theme.css": 3
+        }
+      },
+      {
+        "value": "#f5f2e9",
+        "count": 3,
+        "files": {
+          "public/css/portal-theme.css": 3
+        }
+      },
+      {
+        "value": "#2a2000",
+        "count": 3,
+        "files": {
+          "public/css/simulation-modals.css": 3
+        }
+      },
+      {
+        "value": "#0a2a18",
+        "count": 3,
+        "files": {
+          "public/css/simulation-modals.css": 3
+        }
+      },
+      {
+        "value": "#1a5433",
+        "count": 3,
+        "files": {
+          "public/css/simulation-modals.css": 3
+        }
+      },
+      {
+        "value": "#2a0a0a",
+        "count": 3,
+        "files": {
+          "public/css/simulation-modals.css": 3
+        }
+      },
+      {
+        "value": "#5a1a1a",
+        "count": 3,
+        "files": {
+          "public/css/simulation-modals.css": 3
+        }
+      },
+      {
+        "value": "#f9fcfd",
+        "count": 2,
+        "files": {
+          "resources/css/design-system.css": 1,
+          "public/css/portal-demo.css": 1
+        }
+      },
+      {
+        "value": "#555555",
+        "count": 2,
+        "files": {
+          "resources/css/design-system.css": 2
+        }
+      },
+      {
+        "value": "#d9e3e8",
+        "count": 2,
+        "files": {
+          "resources/css/design-system.css": 1,
+          "resources/css/citizen.css": 1
+        }
+      },
+      {
+        "value": "#d6dde3",
+        "count": 2,
+        "files": {
+          "resources/css/design-system.css": 1,
+          "public/css/portal-demo.css": 1
+        }
+      },
+      {
+        "value": "rgba(0,0,0,0.06)",
+        "count": 2,
+        "files": {
+          "resources/css/design-system.css": 1,
+          "resources/css/citizen.css": 1
+        }
+      },
+      {
+        "value": "rgba(0,0,0,0.12)",
+        "count": 2,
+        "files": {
+          "resources/css/design-system.css": 1,
+          "resources/css/citizen.css": 1
+        }
+      },
+      {
+        "value": "#222",
+        "count": 2,
+        "files": {
+          "resources/css/design-system.css": 1,
+          "public/css/operations-workspace.css": 1
+        }
+      },
+      {
+        "value": "rgba(0,0,0,0.10)",
+        "count": 2,
+        "files": {
+          "resources/css/citizen.css": 2
+        }
+      },
+      {
+        "value": "rgba(0,0,0,0.05)",
+        "count": 2,
+        "files": {
+          "resources/css/citizen.css": 2
+        }
+      },
+      {
+        "value": "#e7f8fc",
+        "count": 2,
+        "files": {
+          "resources/css/citizen.css": 2
+        }
+      },
+      {
+        "value": "#25864c",
+        "count": 2,
+        "files": {
+          "public/css/activation-visit.css": 2
+        }
+      },
+      {
+        "value": "#186c3a",
+        "count": 2,
+        "files": {
+          "public/css/activation-visit.css": 2
+        }
+      },
+      {
+        "value": "#bccdce",
+        "count": 2,
+        "files": {
+          "public/css/demo-civil-registry.css": 2
+        }
+      },
+      {
+        "value": "#d1d5db",
+        "count": 2,
+        "files": {
+          "public/css/icons.css": 2
+        }
+      },
+      {
+        "value": "#fff4d7",
+        "count": 2,
+        "files": {
+          "public/css/identity-attestation.css": 1,
+          "public/css/operations-tools.css": 1
+        }
+      },
+      {
+        "value": "#edf7f1",
+        "count": 2,
+        "files": {
+          "public/css/identity-card-wizard.css": 1,
+          "public/css/identity-workflow.css": 1
+        }
+      },
+      {
+        "value": "#b5d9c2",
+        "count": 2,
+        "files": {
+          "public/css/identity-card-wizard.css": 1,
+          "public/css/identity-workflow.css": 1
+        }
+      },
+      {
+        "value": "rgba(0, 0, 0, 0.05)",
+        "count": 2,
+        "files": {
+          "public/css/mock-wallet-payment.css": 2
+        }
+      },
+      {
+        "value": "#166534",
+        "count": 2,
+        "files": {
+          "public/css/mock-wallet-payment.css": 1,
+          "public/css/operations-tools.css": 1
+        }
+      },
+      {
+        "value": "#f8fafc",
+        "count": 2,
+        "files": {
+          "public/css/operations-tools.css": 1,
+          "public/css/portal-theme.css": 1
+        }
+      },
+      {
+        "value": "#fecaca",
+        "count": 2,
+        "files": {
+          "public/css/operations-tools.css": 1,
+          "public/css/portal-theme.css": 1
+        }
+      },
+      {
+        "value": "#fdebed",
+        "count": 2,
+        "files": {
+          "public/css/portal-demo.css": 2
+        }
+      },
+      {
+        "value": "#edf0f2",
+        "count": 2,
+        "files": {
+          "public/css/portal-demo.css": 2
+        }
+      },
+      {
+        "value": "#f1f5f9",
+        "count": 2,
+        "files": {
+          "public/css/portal-theme.css": 1,
+          "public/css/registration.css": 1
+        }
+      },
+      {
+        "value": "#cbd5e1",
+        "count": 2,
+        "files": {
+          "public/css/portal-theme.css": 2
+        }
+      },
+      {
+        "value": "#0002",
+        "count": 2,
+        "files": {
+          "public/css/portal-theme.css": 2
+        }
+      },
+      {
+        "value": "#ffffff26",
+        "count": 2,
+        "files": {
+          "public/css/portal-theme.css": 2
+        }
+      },
+      {
+        "value": "#ffffff0d",
+        "count": 2,
+        "files": {
+          "public/css/portal-theme.css": 2
+        }
+      },
+      {
+        "value": "#c8c8c8",
+        "count": 2,
+        "files": {
+          "public/css/portal-theme.css": 2
+        }
+      },
+      {
+        "value": "#334155",
+        "count": 2,
+        "files": {
+          "public/css/portal-theme.css": 2
+        }
+      },
+      {
+        "value": "#777",
+        "count": 2,
+        "files": {
+          "public/css/portal-theme.css": 2
+        }
+      },
+      {
+        "value": "#fffbeb",
+        "count": 2,
+        "files": {
+          "public/css/portal-theme.css": 2
+        }
+      },
+      {
+        "value": "#92400e",
+        "count": 2,
+        "files": {
+          "public/css/portal-theme.css": 2
+        }
+      },
+      {
+        "value": "#eff6ff",
+        "count": 2,
+        "files": {
+          "public/css/portal-theme.css": 2
+        }
+      },
+      {
+        "value": "#4b5563",
+        "count": 2,
+        "files": {
+          "public/css/portal-theme.css": 2
+        }
+      },
+      {
+        "value": "#139eb7",
+        "count": 2,
+        "files": {
+          "public/css/registration.css": 2
+        }
+      },
+      {
+        "value": "#faf9f500",
+        "count": 2,
+        "files": {
+          "public/css/service-banner.css": 2
+        }
+      },
+      {
+        "value": "#5a4500",
+        "count": 2,
+        "files": {
+          "public/css/simulation-modals.css": 2
+        }
+      },
+      {
+        "value": "#0e2a35",
+        "count": 2,
+        "files": {
+          "public/css/simulation-modals.css": 2
+        }
+      },
+      {
+        "value": "#000000",
+        "count": 1,
+        "files": {
+          "resources/css/design-system.css": 1
+        }
+      }
+    ],
+    "fontSizes": [
+      {
+        "value": "13px",
+        "count": 34,
+        "files": {
+          "resources/css/design-system.css": 3,
+          "resources/css/citizen.css": 2,
+          "public/css/operations-tools.css": 1,
+          "public/css/operations-workspace.css": 8,
+          "public/css/portal-demo.css": 8,
+          "public/css/portal-theme.css": 11,
+          "public/css/service-banner.css": 1
+        }
+      },
+      {
+        "value": "14px",
+        "count": 31,
+        "files": {
+          "resources/css/design-system.css": 6,
+          "resources/css/citizen.css": 3,
+          "public/css/operations-tools.css": 3,
+          "public/css/operations-workspace.css": 8,
+          "public/css/portal-demo.css": 4,
+          "public/css/portal-theme.css": 6,
+          "public/css/service-banner.css": 1
+        }
+      },
+      {
+        "value": "12px",
+        "count": 30,
+        "files": {
+          "public/css/operations-tools.css": 3,
+          "public/css/operations-workspace.css": 12,
+          "public/css/portal-demo.css": 7,
+          "public/css/portal-theme.css": 7,
+          "public/css/service-banner.css": 1
+        }
+      },
+      {
+        "value": "15px",
+        "count": 10,
+        "files": {
+          "resources/css/design-system.css": 3,
+          "resources/css/citizen.css": 1,
+          "public/css/operations-workspace.css": 2,
+          "public/css/portal-theme.css": 4
+        }
+      },
+      {
+        "value": ".85rem",
+        "count": 10,
+        "files": {
+          "public/css/identity-workflow.css": 1,
+          "public/css/operations-tools.css": 2,
+          "public/css/registration.css": 3,
+          "public/css/service-settings.css": 1,
+          "public/css/simulation-modals.css": 3
+        }
+      },
+      {
+        "value": "16px",
+        "count": 8,
+        "files": {
+          "resources/css/design-system.css": 3,
+          "resources/css/citizen.css": 1,
+          "public/css/operations-workspace.css": 3,
+          "public/css/portal-theme.css": 1
+        }
+      },
+      {
+        "value": ".8rem",
+        "count": 8,
+        "files": {
+          "public/css/demo-civil-registry.css": 1,
+          "public/css/identity-workflow.css": 1,
+          "public/css/operations-tools.css": 2,
+          "public/css/registration.css": 1,
+          "public/css/service-settings.css": 2,
+          "public/css/simulation-modals.css": 1
+        }
+      },
+      {
+        "value": ".9rem",
+        "count": 8,
+        "files": {
+          "public/css/identity-attestation.css": 1,
+          "public/css/identity-card-wizard.css": 3,
+          "public/css/operations-tools.css": 1,
+          "public/css/registration.css": 2,
+          "public/css/simulation-modals.css": 1
+        }
+      },
+      {
+        "value": "1.1rem",
+        "count": 8,
+        "files": {
+          "public/css/portal-theme.css": 2,
+          "public/css/registration.css": 2,
+          "public/css/service-detail.css": 1,
+          "public/css/simulation-modals.css": 3
+        }
+      },
+      {
+        "value": ".78rem",
+        "count": 6,
+        "files": {
+          "public/css/demo-civil-registry.css": 1,
+          "public/css/registration.css": 2,
+          "public/css/simulation-modals.css": 3
+        }
+      },
+      {
+        "value": "17px",
+        "count": 5,
+        "files": {
+          "resources/css/design-system.css": 1,
+          "public/css/portal-demo.css": 1,
+          "public/css/portal-theme.css": 3
+        }
+      },
+      {
+        "value": "26px",
+        "count": 5,
+        "files": {
+          "resources/css/citizen.css": 1,
+          "public/css/operations-workspace.css": 2,
+          "public/css/portal-theme.css": 1,
+          "public/css/service-banner.css": 1
+        }
+      },
+      {
+        "value": ".88rem",
+        "count": 5,
+        "files": {
+          "public/css/simulation-modals.css": 5
+        }
+      },
+      {
+        "value": "21px",
+        "count": 4,
+        "files": {
+          "resources/css/design-system.css": 1,
+          "public/css/account-activation.css": 1,
+          "public/css/portal-demo.css": 1,
+          "public/css/portal-theme.css": 1
+        }
+      },
+      {
+        "value": "22px",
+        "count": 4,
+        "files": {
+          "resources/css/citizen.css": 1,
+          "public/css/account-activation.css": 2,
+          "public/css/local-password-recovery.css": 1
+        }
+      },
+      {
+        "value": ".82rem",
+        "count": 4,
+        "files": {
+          "public/css/demo-civil-registry.css": 3,
+          "public/css/simulation-modals.css": 1
+        }
+      },
+      {
+        "value": "11px",
+        "count": 4,
+        "files": {
+          "public/css/operations-workspace.css": 1,
+          "public/css/portal-demo.css": 1,
+          "public/css/portal-theme.css": 2
+        }
+      },
+      {
+        "value": "20px",
+        "count": 4,
+        "files": {
+          "public/css/operations-workspace.css": 1,
+          "public/css/portal-demo.css": 1,
+          "public/css/portal-theme.css": 2
+        }
+      },
+      {
+        "value": "27px",
+        "count": 3,
+        "files": {
+          "resources/css/design-system.css": 1,
+          "public/css/local-password-recovery.css": 1,
+          "public/css/portal-theme.css": 1
+        }
+      },
+      {
+        "value": "1.2rem",
+        "count": 3,
+        "files": {
+          "public/css/demo-civil-registry.css": 1,
+          "public/css/registration.css": 1,
+          "public/css/simulation-modals.css": 1
+        }
+      },
+      {
+        "value": "1.15rem",
+        "count": 3,
+        "files": {
+          "public/css/identity-attestation.css": 1,
+          "public/css/mock-wallet-payment.css": 1,
+          "public/css/simulation-modals.css": 1
+        }
+      },
+      {
+        "value": "1.05rem",
+        "count": 3,
+        "files": {
+          "public/css/identity-workflow.css": 1,
+          "public/css/operations-tools.css": 1,
+          "public/css/simulation-modals.css": 1
+        }
+      },
+      {
+        "value": "32px",
+        "count": 3,
+        "files": {
+          "public/css/operations-tools.css": 1,
+          "public/css/portal-demo.css": 1,
+          "public/css/registration.css": 1
+        }
+      },
+      {
+        "value": "13.5px",
+        "count": 3,
+        "files": {
+          "public/css/portal-theme.css": 3
+        }
+      },
+      {
+        "value": "18px",
+        "count": 3,
+        "files": {
+          "public/css/portal-theme.css": 3
+        }
+      },
+      {
+        "value": "3rem",
+        "count": 3,
+        "files": {
+          "public/css/portal-theme.css": 1,
+          "public/css/simulation-modals.css": 2
+        }
+      },
+      {
+        "value": "19px",
+        "count": 2,
+        "files": {
+          "resources/css/design-system.css": 1,
+          "public/css/portal-theme.css": 1
+        }
+      },
+      {
+        "value": "1.25rem",
+        "count": 2,
+        "files": {
+          "public/css/identity-workflow.css": 1,
+          "public/css/mock-wallet-payment.css": 1
+        }
+      },
+      {
+        "value": "25px",
+        "count": 2,
+        "files": {
+          "public/css/local-password-recovery.css": 1,
+          "public/css/portal-demo.css": 1
+        }
+      },
+      {
+        "value": "0.88rem",
+        "count": 2,
+        "files": {
+          "public/css/mock-wallet-payment.css": 2
+        }
+      },
+      {
+        "value": "24px",
+        "count": 2,
+        "files": {
+          "public/css/operations-workspace.css": 1,
+          "public/css/portal-demo.css": 1
+        }
+      },
+      {
+        "value": "48px",
+        "count": 2,
+        "files": {
+          "public/css/operations-workspace.css": 2
+        }
+      },
+      {
+        "value": "12.5px",
+        "count": 2,
+        "files": {
+          "public/css/portal-theme.css": 2
+        }
+      },
+      {
+        "value": "10px",
+        "count": 2,
+        "files": {
+          "public/css/portal-theme.css": 2
+        }
+      },
+      {
+        "value": ".93rem",
+        "count": 2,
+        "files": {
+          "public/css/simulation-modals.css": 2
+        }
+      },
+      {
+        "value": "34px",
+        "count": 1,
+        "files": {
+          "resources/css/design-system.css": 1
+        }
+      },
+      {
+        "value": "clamp(20px, 2.5vw, 28px)",
+        "count": 1,
+        "files": {
+          "resources/css/citizen.css": 1
+        }
+      },
+      {
+        "value": "36px",
+        "count": 1,
+        "files": {
+          "resources/css/citizen.css": 1
+        }
+      },
+      {
+        "value": "30px",
+        "count": 1,
+        "files": {
+          "resources/css/citizen.css": 1
+        }
+      },
+      {
+        "value": "52px",
+        "count": 1,
+        "files": {
+          "resources/css/citizen.css": 1
+        }
+      },
+      {
+        "value": "clamp(25px,4vw,34px)}.activation-heading p,.activation-next p{line-height:1.9",
+        "count": 1,
+        "files": {
+          "public/css/account-activation.css": 1
+        }
+      },
+      {
+        "value": "14px}.activation-steps{display:flex",
+        "count": 1,
+        "files": {
+          "public/css/account-activation.css": 1
+        }
+      },
+      {
+        "value": "14px}} .account-activation [hidden]{display:none!important}.activation-photo-actions{display:flex",
+        "count": 1,
+        "files": {
+          "public/css/account-activation.css": 1
+        }
+      },
+      {
+        "value": "1.3rem",
+        "count": 1,
+        "files": {
+          "public/css/activation-visit.css": 1
+        }
+      },
+      {
+        "value": "2rem",
+        "count": 1,
+        "files": {
+          "public/css/activation-visit.css": 1
+        }
+      },
+      {
+        "value": ".85rem}.activation-step-list li{padding:8px",
+        "count": 1,
+        "files": {
+          "public/css/activation-visit.css": 1
+        }
+      },
+      {
+        "value": ".9rem}.activation-finger-grid{display:grid",
+        "count": 1,
+        "files": {
+          "public/css/activation-visit.css": 1
+        }
+      },
+      {
+        "value": "2.4rem",
+        "count": 1,
+        "files": {
+          "public/css/activation-visit.css": 1
+        }
+      },
+      {
+        "value": ".9rem}.activation-finger-box svg{width:60px",
+        "count": 1,
+        "files": {
+          "public/css/activation-visit.css": 1
+        }
+      },
+      {
+        "value": "2.5rem",
+        "count": 1,
+        "files": {
+          "public/css/activation-visit.css": 1
+        }
+      }
+    ],
+    "fontFamilies": [
+      {
+        "value": "inherit",
+        "count": 6,
+        "files": {
+          "resources/css/design-system.css": 2,
+          "public/css/mock-wallet-payment.css": 1,
+          "public/css/operations-workspace.css": 1,
+          "public/css/portal-theme.css": 1,
+          "public/css/simulation-modals.css": 1
+        }
+      },
+      {
+        "value": "var(--font-arabic)",
+        "count": 4,
+        "files": {
+          "resources/css/design-system.css": 2,
+          "resources/css/citizen.css": 1,
+          "public/css/operations-workspace.css": 1
+        }
+      },
+      {
+        "value": "Tahoma,Arial,sans-serif",
+        "count": 2,
+        "files": {
+          "public/css/identity-workflow.css": 1,
+          "public/css/postal-network.css": 1
+        }
+      },
+      {
+        "value": "monospace",
+        "count": 2,
+        "files": {
+          "public/css/mock-wallet-payment.css": 1,
+          "public/css/service-settings.css": 1
+        }
+      },
+      {
+        "value": "monospace}.demo-admin-wide{flex-basis:100%}.demo-admin-item{padding:12px",
+        "count": 1,
+        "files": {
+          "public/css/demo-civil-registry.css": 1
+        }
+      },
+      {
+        "value": "var(--font-english)",
+        "count": 1,
+        "files": {
+          "public/css/operations-workspace.css": 1
+        }
+      },
+      {
+        "value": "var(--font-arabic,\"Cairo\",Tahoma,Arial,sans-serif)",
+        "count": 1,
+        "files": {
+          "public/css/portal-demo.css": 1
+        }
+      },
+      {
+        "value": "'Courier New', monospace",
+        "count": 1,
+        "files": {
+          "public/css/simulation-modals.css": 1
+        }
+      }
+    ],
+    "fontWeights": [
+      {
+        "value": "700",
+        "count": 46,
+        "files": {
+          "resources/css/design-system.css": 3,
+          "resources/css/citizen.css": 1,
+          "public/css/identity-attestation.css": 2,
+          "public/css/identity-card-wizard.css": 2,
+          "public/css/lost-cards.css": 1,
+          "public/css/mock-wallet-payment.css": 2,
+          "public/css/notification-toast.css": 1,
+          "public/css/operations-tools.css": 2,
+          "public/css/operations-workspace.css": 6,
+          "public/css/portal-demo.css": 1,
+          "public/css/portal-theme.css": 11,
+          "public/css/registration.css": 2,
+          "public/css/service-detail.css": 1,
+          "public/css/simulation-modals.css": 11
+        }
+      },
+      {
+        "value": "600",
+        "count": 35,
+        "files": {
+          "resources/css/design-system.css": 6,
+          "resources/css/citizen.css": 2,
+          "public/css/identity-attestation.css": 1,
+          "public/css/identity-card-wizard.css": 2,
+          "public/css/identity-workflow.css": 1,
+          "public/css/mock-wallet-payment.css": 4,
+          "public/css/operations-tools.css": 2,
+          "public/css/operations-workspace.css": 8,
+          "public/css/portal-demo.css": 2,
+          "public/css/portal-theme.css": 3,
+          "public/css/registration.css": 1,
+          "public/css/service-settings.css": 2,
+          "public/css/simulation-modals.css": 1
+        }
+      },
+      {
+        "value": "800",
+        "count": 8,
+        "files": {
+          "resources/css/citizen.css": 3,
+          "public/css/portal-theme.css": 3,
+          "public/css/service-banner.css": 2
+        }
+      },
+      {
+        "value": "400",
+        "count": 5,
+        "files": {
+          "resources/css/design-system.css": 1,
+          "public/css/portal-demo.css": 1,
+          "public/css/portal-theme.css": 1,
+          "public/css/registration.css": 2
+        }
+      },
+      {
+        "value": "bold",
+        "count": 2,
+        "files": {
+          "public/css/activation-visit.css": 1,
+          "public/css/service-settings.css": 1
+        }
+      },
+      {
+        "value": "650",
+        "count": 1,
+        "files": {
+          "public/css/operations-tools.css": 1
+        }
+      },
+      {
+        "value": "700}.activation-heading h1{margin:8px 0",
+        "count": 1,
+        "files": {
+          "public/css/account-activation.css": 1
+        }
+      },
+      {
+        "value": "600}.activation-instructions{padding:22px",
+        "count": 1,
+        "files": {
+          "public/css/account-activation.css": 1
+        }
+      },
+      {
+        "value": "bold}.activation-flow-dialog label{display:block",
+        "count": 1,
+        "files": {
+          "public/css/activation-visit.css": 1
+        }
+      },
+      {
+        "value": "700} .demo-registry-window-actions{display:flex",
+        "count": 1,
+        "files": {
+          "public/css/demo-civil-registry.css": 1
+        }
+      },
+      {
+        "value": "700}.demo-registry-search input,.demo-registry-search select{width:100%",
+        "count": 1,
+        "files": {
+          "public/css/demo-civil-registry.css": 1
+        }
+      },
+      {
+        "value": "600}.demo-admin-form input,.demo-admin-form select,.demo-admin-form textarea{max-width:100%",
+        "count": 1,
+        "files": {
+          "public/css/demo-civil-registry.css": 1
+        }
+      },
+      {
+        "value": "400}.demo-admin-form textarea{min-width:min(320px,80vw)",
+        "count": 1,
+        "files": {
+          "public/css/demo-civil-registry.css": 1
+        }
+      },
+      {
+        "value": "700} .demo-admin-search{padding:14px",
+        "count": 1,
+        "files": {
+          "public/css/demo-civil-registry.css": 1
+        }
+      },
+      {
+        "value": "600}.attestation-field{margin-block:1rem}.attestation-field label{display:block",
+        "count": 1,
+        "files": {
+          "public/css/identity-attestation.css": 1
+        }
+      },
+      {
+        "value": "800}.identity-progress .is-current{background:#e6f1f7",
+        "count": 1,
+        "files": {
+          "public/css/identity-card-wizard.css": 1
+        }
+      },
+      {
+        "value": "700}.identity-panel{background:#fff",
+        "count": 1,
+        "files": {
+          "public/css/identity-card-wizard.css": 1
+        }
+      },
+      {
+        "value": "600}.identity-field input,.identity-field select{width:100%",
+        "count": 1,
+        "files": {
+          "public/css/identity-card-wizard.css": 1
+        }
+      },
+      {
+        "value": "600}.identity-photo{display:block",
+        "count": 1,
+        "files": {
+          "public/css/identity-card-wizard.css": 1
+        }
+      },
+      {
+        "value": "600} .identity-wizard .attestation-field.identity-field select{display:block",
+        "count": 1,
+        "files": {
+          "public/css/identity-card-wizard.css": 1
+        }
+      },
+      {
+        "value": "650} .operations-tools .registry-search .form-control{display:block",
+        "count": 1,
+        "files": {
+          "public/css/operations-tools.css": 1
+        }
+      },
+      {
+        "value": "650} .operations-tools [data-fingerprint-action] input:not([type=checkbox]),.operations-tools [data-fingerprint-action] textarea{display:block",
+        "count": 1,
+        "files": {
+          "public/css/operations-tools.css": 1
+        }
+      },
+      {
+        "value": "600} .operations-tools .postal-form-hint{margin:0",
+        "count": 1,
+        "files": {
+          "public/css/operations-tools.css": 1
+        }
+      },
+      {
+        "value": "400!important",
+        "count": 1,
+        "files": {
+          "public/css/portal-demo.css": 1
+        }
+      },
+      {
+        "value": "bold}dd{margin-inline:1rem 0",
+        "count": 1,
+        "files": {
+          "public/css/postal-network.css": 1
+        }
+      },
+      {
+        "value": "normal}.setting-number{display:grid",
+        "count": 1,
+        "files": {
+          "public/css/service-settings.css": 1
+        }
+      }
+    ],
+    "lineHeights": [
+      {
+        "value": "1.9",
+        "count": 17,
+        "files": {
+          "public/css/account-activation.css": 3,
+          "public/css/identity-card-wizard.css": 1,
+          "public/css/operations-workspace.css": 4,
+          "public/css/portal-theme.css": 4,
+          "public/css/registration.css": 3,
+          "public/css/service-banner.css": 1,
+          "public/css/service-settings.css": 1
+        }
+      },
+      {
+        "value": "1.8",
+        "count": 14,
+        "files": {
+          "public/css/identity-card-wizard.css": 1,
+          "public/css/local-password-recovery.css": 1,
+          "public/css/operations-workspace.css": 4,
+          "public/css/portal-theme.css": 6,
+          "public/css/registration.css": 1,
+          "public/css/simulation-modals.css": 1
+        }
+      },
+      {
+        "value": "1",
+        "count": 10,
+        "files": {
+          "resources/css/citizen.css": 1,
+          "public/css/identity-attestation.css": 1,
+          "public/css/local-password-recovery.css": 1,
+          "public/css/mock-wallet-payment.css": 1,
+          "public/css/operations-tools.css": 2,
+          "public/css/operations-workspace.css": 4
+        }
+      },
+      {
+        "value": "2",
+        "count": 8,
+        "files": {
+          "public/css/portal-theme.css": 5,
+          "public/css/registration.css": 2,
+          "public/css/service-detail.css": 1
+        }
+      },
+      {
+        "value": "1.7",
+        "count": 8,
+        "files": {
+          "resources/css/design-system.css": 1,
+          "resources/css/citizen.css": 1,
+          "public/css/identity-card-wizard.css": 1,
+          "public/css/operations-workspace.css": 2,
+          "public/css/portal-theme.css": 1,
+          "public/css/simulation-modals.css": 2
+        }
+      },
+      {
+        "value": "1.6",
+        "count": 5,
+        "files": {
+          "public/css/mock-wallet-payment.css": 1,
+          "public/css/operations-workspace.css": 1,
+          "public/css/portal-demo.css": 1,
+          "public/css/portal-theme.css": 1,
+          "public/css/service-banner.css": 1
+        }
+      },
+      {
+        "value": "1.65",
+        "count": 4,
+        "files": {
+          "public/css/operations-workspace.css": 2,
+          "public/css/portal-theme.css": 1,
+          "public/css/service-banner.css": 1
+        }
+      },
+      {
+        "value": "1.5",
+        "count": 3,
+        "files": {
+          "public/css/portal-theme.css": 3
+        }
+      },
+      {
+        "value": "1.4",
+        "count": 2,
+        "files": {
+          "resources/css/design-system.css": 1,
+          "public/css/simulation-modals.css": 1
+        }
+      },
+      {
+        "value": "1.55",
+        "count": 2,
+        "files": {
+          "public/css/identity-workflow.css": 1,
+          "public/css/portal-theme.css": 1
+        }
+      },
+      {
+        "value": "2.3",
+        "count": 2,
+        "files": {
+          "public/css/portal-theme.css": 2
+        }
+      },
+      {
+        "value": "1.9}.account-activation form{display:flex",
+        "count": 1,
+        "files": {
+          "public/css/account-activation.css": 1
+        }
+      },
+      {
+        "value": "1.8}.activation-step-list{display:flex",
+        "count": 1,
+        "files": {
+          "public/css/activation-visit.css": 1
+        }
+      },
+      {
+        "value": "1}.activation-finger-box.is-success:before{width:100%",
+        "count": 1,
+        "files": {
+          "public/css/activation-visit.css": 1
+        }
+      },
+      {
+        "value": "1.35}.demo-registry-badge{display:inline-block",
+        "count": 1,
+        "files": {
+          "public/css/demo-civil-registry.css": 1
+        }
+      },
+      {
+        "value": "1.7} .demo-registry-search{display:grid",
+        "count": 1,
+        "files": {
+          "public/css/demo-civil-registry.css": 1
+        }
+      },
+      {
+        "value": "1.7} .demo-registry-sections{display:flex",
+        "count": 1,
+        "files": {
+          "public/css/demo-civil-registry.css": 1
+        }
+      },
+      {
+        "value": "1.8}.attestation-details{display:grid",
+        "count": 1,
+        "files": {
+          "public/css/identity-attestation.css": 1
+        }
+      },
+      {
+        "value": "1.9}.identity-declaration input{margin-top:.6rem",
+        "count": 1,
+        "files": {
+          "public/css/identity-card-wizard.css": 1
+        }
+      },
+      {
+        "value": "1.8}.workflow-error{color:#a51d22}.workflow-status{padding:1rem",
+        "count": 1,
+        "files": {
+          "public/css/identity-workflow.css": 1
+        }
+      },
+      {
+        "value": "1.7}.workflow-print-toolbar{max-width:900px",
+        "count": 1,
+        "files": {
+          "public/css/identity-workflow.css": 1
+        }
+      },
+      {
+        "value": "1.35",
+        "count": 1,
+        "files": {
+          "public/css/operations-tools.css": 1
+        }
+      },
+      {
+        "value": "1.85",
+        "count": 1,
+        "files": {
+          "public/css/portal-demo.css": 1
+        }
+      },
+      {
+        "value": "1.8}.postal-shell{max-width:850px",
+        "count": 1,
+        "files": {
+          "public/css/postal-network.css": 1
+        }
+      },
+      {
+        "value": "1.45",
+        "count": 1,
+        "files": {
+          "public/css/service-banner.css": 1
+        }
+      },
+      {
+        "value": "1.9} .service-detail aside .btn{display:block",
+        "count": 1,
+        "files": {
+          "public/css/service-detail.css": 1
+        }
+      },
+      {
+        "value": "1.8} .service-detail aside small{display:block",
+        "count": 1,
+        "files": {
+          "public/css/service-detail.css": 1
+        }
+      },
+      {
+        "value": "1.8} .service-detail summary{cursor:pointer",
+        "count": 1,
+        "files": {
+          "public/css/service-detail.css": 1
+        }
+      },
+      {
+        "value": "1.9}.setting-meta{padding:12px",
+        "count": 1,
+        "files": {
+          "public/css/service-settings.css": 1
+        }
+      },
+      {
+        "value": "1.9}.setting-check input{margin-top:6px",
+        "count": 1,
+        "files": {
+          "public/css/service-settings.css": 1
+        }
+      }
+    ],
+    "letterSpacings": [
+      {
+        "value": ".25em",
+        "count": 2,
+        "files": {
+          "public/css/activation-visit.css": 1,
+          "public/css/local-password-recovery.css": 1
+        }
+      },
+      {
+        "value": "2px",
+        "count": 1,
+        "files": {
+          "public/css/mock-wallet-payment.css": 1
+        }
+      },
+      {
+        "value": ".3px",
+        "count": 1,
+        "files": {
+          "public/css/portal-demo.css": 1
+        }
+      },
+      {
+        "value": "1.3px",
+        "count": 1,
+        "files": {
+          "public/css/portal-theme.css": 1
+        }
+      },
+      {
+        "value": ".8px",
+        "count": 1,
+        "files": {
+          "public/css/portal-theme.css": 1
+        }
+      },
+      {
+        "value": ".45em",
+        "count": 1,
+        "files": {
+          "public/css/registration.css": 1
+        }
+      }
+    ],
+    "spacingValues": [
+      {
+        "value": "0",
+        "count": 259,
+        "files": {
+          "resources/css/design-system.css": 11,
+          "resources/css/citizen.css": 7,
+          "public/css/account-activation.css": 5,
+          "public/css/activation-visit.css": 1,
+          "public/css/demo-civil-registry.css": 21,
+          "public/css/identity-attestation.css": 8,
+          "public/css/identity-card-wizard.css": 5,
+          "public/css/identity-workflow.css": 5,
+          "public/css/lost-cards.css": 6,
+          "public/css/mock-wallet-payment.css": 3,
+          "public/css/notification-toast.css": 2,
+          "public/css/operations-tools.css": 20,
+          "public/css/operations-workspace.css": 32,
+          "public/css/password-visibility.css": 1,
+          "public/css/portal-demo.css": 25,
+          "public/css/portal-theme.css": 64,
+          "public/css/postal-network.css": 2,
+          "public/css/registration.css": 13,
+          "public/css/service-banner.css": 16,
+          "public/css/service-settings.css": 2,
+          "public/css/simulation-modals.css": 10
+        }
+      },
+      {
+        "value": "12px",
+        "count": 73,
+        "files": {
+          "resources/css/design-system.css": 5,
+          "resources/css/citizen.css": 3,
+          "public/css/account-activation.css": 1,
+          "public/css/activation-visit.css": 2,
+          "public/css/demo-civil-registry.css": 10,
+          "public/css/operations-tools.css": 1,
+          "public/css/operations-workspace.css": 14,
+          "public/css/portal-demo.css": 11,
+          "public/css/portal-theme.css": 14,
+          "public/css/registration.css": 5,
+          "public/css/service-banner.css": 1,
+          "public/css/service-settings.css": 3,
+          "public/css/simulation-modals.css": 3
+        }
+      },
+      {
+        "value": "8px",
+        "count": 62,
+        "files": {
+          "resources/css/design-system.css": 4,
+          "resources/css/citizen.css": 1,
+          "public/css/account-activation.css": 2,
+          "public/css/activation-visit.css": 2,
+          "public/css/demo-civil-registry.css": 6,
+          "public/css/operations-tools.css": 1,
+          "public/css/operations-workspace.css": 15,
+          "public/css/portal-demo.css": 4,
+          "public/css/portal-theme.css": 11,
+          "public/css/registration.css": 8,
+          "public/css/service-banner.css": 1,
+          "public/css/service-detail.css": 1,
+          "public/css/service-settings.css": 1,
+          "public/css/simulation-modals.css": 5
+        }
+      },
+      {
+        "value": "10px",
+        "count": 59,
+        "files": {
+          "resources/css/design-system.css": 1,
+          "public/css/account-activation.css": 4,
+          "public/css/activation-visit.css": 1,
+          "public/css/demo-civil-registry.css": 10,
+          "public/css/operations-tools.css": 2,
+          "public/css/operations-workspace.css": 12,
+          "public/css/portal-demo.css": 3,
+          "public/css/portal-theme.css": 6,
+          "public/css/registration.css": 3,
+          "public/css/service-banner.css": 3,
+          "public/css/service-settings.css": 2,
+          "public/css/simulation-modals.css": 12
+        }
+      },
+      {
+        "value": "16px",
+        "count": 56,
+        "files": {
+          "resources/css/design-system.css": 4,
+          "resources/css/citizen.css": 1,
+          "public/css/account-activation.css": 2,
+          "public/css/activation-visit.css": 2,
+          "public/css/demo-civil-registry.css": 2,
+          "public/css/identity-attestation.css": 1,
+          "public/css/identity-card-wizard.css": 1,
+          "public/css/operations-tools.css": 1,
+          "public/css/operations-workspace.css": 14,
+          "public/css/portal-demo.css": 4,
+          "public/css/portal-theme.css": 12,
+          "public/css/registration.css": 4,
+          "public/css/service-banner.css": 1,
+          "public/css/service-settings.css": 1,
+          "public/css/simulation-modals.css": 6
+        }
+      },
+      {
+        "value": "14px",
+        "count": 55,
+        "files": {
+          "resources/css/design-system.css": 6,
+          "resources/css/citizen.css": 1,
+          "public/css/account-activation.css": 2,
+          "public/css/demo-civil-registry.css": 4,
+          "public/css/operations-tools.css": 3,
+          "public/css/operations-workspace.css": 8,
+          "public/css/portal-demo.css": 3,
+          "public/css/portal-theme.css": 13,
+          "public/css/registration.css": 3,
+          "public/css/service-banner.css": 2,
+          "public/css/service-settings.css": 3,
+          "public/css/simulation-modals.css": 7
+        }
+      },
+      {
+        "value": "24px",
+        "count": 44,
+        "files": {
+          "resources/css/design-system.css": 6,
+          "resources/css/citizen.css": 2,
+          "public/css/account-activation.css": 3,
+          "public/css/activation-visit.css": 2,
+          "public/css/local-password-recovery.css": 1,
+          "public/css/operations-workspace.css": 4,
+          "public/css/portal-demo.css": 7,
+          "public/css/portal-theme.css": 7,
+          "public/css/registration.css": 5,
+          "public/css/service-banner.css": 3,
+          "public/css/service-detail.css": 2,
+          "public/css/simulation-modals.css": 2
+        }
+      },
+      {
+        "value": "18px",
+        "count": 40,
+        "files": {
+          "resources/css/design-system.css": 1,
+          "public/css/account-activation.css": 1,
+          "public/css/operations-tools.css": 1,
+          "public/css/operations-workspace.css": 14,
+          "public/css/portal-demo.css": 9,
+          "public/css/portal-theme.css": 8,
+          "public/css/registration.css": 3,
+          "public/css/service-settings.css": 1,
+          "public/css/simulation-modals.css": 2
+        }
+      },
+      {
+        "value": "20px",
+        "count": 39,
+        "files": {
+          "resources/css/design-system.css": 1,
+          "resources/css/citizen.css": 4,
+          "public/css/account-activation.css": 2,
+          "public/css/identity-attestation.css": 1,
+          "public/css/operations-workspace.css": 8,
+          "public/css/portal-demo.css": 9,
+          "public/css/portal-theme.css": 8,
+          "public/css/registration.css": 1,
+          "public/css/service-settings.css": 2,
+          "public/css/simulation-modals.css": 3
+        }
+      },
+      {
+        "value": "1rem",
+        "count": 33,
+        "files": {
+          "public/css/demo-civil-registry.css": 2,
+          "public/css/identity-attestation.css": 6,
+          "public/css/identity-card-wizard.css": 5,
+          "public/css/identity-workflow.css": 7,
+          "public/css/lost-cards.css": 3,
+          "public/css/mock-wallet-payment.css": 5,
+          "public/css/notification-toast.css": 1,
+          "public/css/operations-tools.css": 1,
+          "public/css/portal-theme.css": 3
+        }
+      },
+      {
+        "value": "6px",
+        "count": 18,
+        "files": {
+          "resources/css/design-system.css": 2,
+          "public/css/demo-civil-registry.css": 4,
+          "public/css/mock-wallet-payment.css": 1,
+          "public/css/operations-tools.css": 1,
+          "public/css/operations-workspace.css": 5,
+          "public/css/portal-demo.css": 1,
+          "public/css/portal-theme.css": 3,
+          "public/css/registration.css": 1
+        }
+      },
+      {
+        "value": "4px",
+        "count": 16,
+        "files": {
+          "resources/css/design-system.css": 1,
+          "public/css/demo-civil-registry.css": 3,
+          "public/css/operations-tools.css": 2,
+          "public/css/operations-workspace.css": 6,
+          "public/css/portal-demo.css": 1,
+          "public/css/portal-theme.css": 3
+        }
+      },
+      {
+        "value": "28px",
+        "count": 16,
+        "files": {
+          "resources/css/citizen.css": 3,
+          "public/css/local-password-recovery.css": 1,
+          "public/css/operations-workspace.css": 2,
+          "public/css/portal-demo.css": 1,
+          "public/css/portal-theme.css": 7,
+          "public/css/registration.css": 1,
+          "public/css/simulation-modals.css": 1
+        }
+      },
+      {
+        "value": ".75rem",
+        "count": 16,
+        "files": {
+          "public/css/identity-attestation.css": 3,
+          "public/css/identity-card-wizard.css": 3,
+          "public/css/identity-workflow.css": 2,
+          "public/css/lost-cards.css": 1,
+          "public/css/operations-tools.css": 3,
+          "public/css/portal-theme.css": 4
+        }
+      },
+      {
+        "value": "22px",
+        "count": 14,
+        "files": {
+          "resources/css/citizen.css": 1,
+          "public/css/account-activation.css": 2,
+          "public/css/portal-demo.css": 1,
+          "public/css/portal-theme.css": 5,
+          "public/css/service-banner.css": 3,
+          "public/css/simulation-modals.css": 2
+        }
+      },
+      {
+        "value": "1.25rem",
+        "count": 13,
+        "files": {
+          "public/css/identity-attestation.css": 3,
+          "public/css/identity-workflow.css": 1,
+          "public/css/mock-wallet-payment.css": 5,
+          "public/css/operations-tools.css": 2,
+          "public/css/portal-theme.css": 2
+        }
+      },
+      {
+        "value": "5px",
+        "count": 11,
+        "files": {
+          "public/css/demo-civil-registry.css": 1,
+          "public/css/operations-workspace.css": 1,
+          "public/css/portal-demo.css": 3,
+          "public/css/portal-theme.css": 4,
+          "public/css/service-banner.css": 1,
+          "public/css/simulation-modals.css": 1
+        }
+      },
+      {
+        "value": ".65rem",
+        "count": 10,
+        "files": {
+          "public/css/identity-attestation.css": 1,
+          "public/css/identity-card-wizard.css": 1,
+          "public/css/operations-tools.css": 3,
+          "public/css/portal-theme.css": 5
+        }
+      },
+      {
+        "value": ".5rem",
+        "count": 10,
+        "files": {
+          "public/css/identity-card-wizard.css": 3,
+          "public/css/notification-toast.css": 1,
+          "public/css/operations-tools.css": 5,
+          "public/css/portal-theme.css": 1
+        }
+      },
+      {
+        "value": "32px",
+        "count": 9,
+        "files": {
+          "resources/css/design-system.css": 1,
+          "resources/css/citizen.css": 1,
+          "public/css/account-activation.css": 1,
+          "public/css/operations-workspace.css": 1,
+          "public/css/portal-demo.css": 3,
+          "public/css/portal-theme.css": 1,
+          "public/css/service-banner.css": 1
+        }
+      },
+      {
+        "value": ".7rem",
+        "count": 9,
+        "files": {
+          "public/css/identity-attestation.css": 1,
+          "public/css/identity-card-wizard.css": 3,
+          "public/css/identity-workflow.css": 1,
+          "public/css/operations-tools.css": 3,
+          "public/css/postal-network.css": 1
+        }
+      },
+      {
+        "value": "1.5rem",
+        "count": 8,
+        "files": {
+          "public/css/identity-card-wizard.css": 2,
+          "public/css/mock-wallet-payment.css": 2,
+          "public/css/portal-theme.css": 3,
+          "public/css/postal-network.css": 1
+        }
+      },
+      {
+        "value": "40px",
+        "count": 7,
+        "files": {
+          "resources/css/design-system.css": 2,
+          "resources/css/citizen.css": 2,
+          "public/css/account-activation.css": 1,
+          "public/css/operations-workspace.css": 1,
+          "public/css/registration.css": 1
+        }
+      },
+      {
+        "value": "7px",
+        "count": 7,
+        "files": {
+          "public/css/demo-civil-registry.css": 3,
+          "public/css/portal-demo.css": 2,
+          "public/css/portal-theme.css": 1,
+          "public/css/simulation-modals.css": 1
+        }
+      },
+      {
+        "value": ".25rem",
+        "count": 7,
+        "files": {
+          "public/css/identity-attestation.css": 1,
+          "public/css/operations-tools.css": 4,
+          "public/css/portal-theme.css": 2
+        }
+      },
+      {
+        "value": "15px",
+        "count": 7,
+        "files": {
+          "public/css/portal-demo.css": 6,
+          "public/css/portal-theme.css": 1
+        }
+      },
+      {
+        "value": ".6rem",
+        "count": 6,
+        "files": {
+          "public/css/identity-card-wizard.css": 1,
+          "public/css/identity-workflow.css": 2,
+          "public/css/operations-tools.css": 1,
+          "public/css/portal-theme.css": 1,
+          "public/css/postal-network.css": 1
+        }
+      },
+      {
+        "value": "13px",
+        "count": 6,
+        "files": {
+          "public/css/portal-demo.css": 2,
+          "public/css/portal-theme.css": 1,
+          "public/css/simulation-modals.css": 3
+        }
+      },
+      {
+        "value": "3px",
+        "count": 5,
+        "files": {
+          "public/css/demo-civil-registry.css": 2,
+          "public/css/portal-demo.css": 2,
+          "public/css/simulation-modals.css": 1
+        }
+      },
+      {
+        "value": ".85rem",
+        "count": 5,
+        "files": {
+          "public/css/identity-attestation.css": 2,
+          "public/css/operations-tools.css": 1,
+          "public/css/portal-theme.css": 2
+        }
+      },
+      {
+        "value": ".8rem",
+        "count": 5,
+        "files": {
+          "public/css/identity-card-wizard.css": 1,
+          "public/css/identity-workflow.css": 1,
+          "public/css/lost-cards.css": 1,
+          "public/css/operations-tools.css": 2
+        }
+      },
+      {
+        "value": "0.5rem",
+        "count": 5,
+        "files": {
+          "public/css/mock-wallet-payment.css": 5
+        }
+      },
+      {
+        "value": "9px",
+        "count": 4,
+        "files": {
+          "public/css/demo-civil-registry.css": 2,
+          "public/css/operations-workspace.css": 1,
+          "public/css/simulation-modals.css": 1
+        }
+      },
+      {
+        "value": "2px",
+        "count": 4,
+        "files": {
+          "public/css/demo-civil-registry.css": 1,
+          "public/css/operations-workspace.css": 1,
+          "public/css/service-banner.css": 1,
+          "public/css/simulation-modals.css": 1
+        }
+      },
+      {
+        "value": "11px",
+        "count": 4,
+        "files": {
+          "public/css/operations-workspace.css": 1,
+          "public/css/portal-demo.css": 2,
+          "public/css/portal-theme.css": 1
+        }
+      },
+      {
+        "value": ".55rem",
+        "count": 3,
+        "files": {
+          "public/css/identity-attestation.css": 1,
+          "public/css/operations-tools.css": 1,
+          "public/css/portal-theme.css": 1
+        }
+      },
+      {
+        "value": ".45rem",
+        "count": 3,
+        "files": {
+          "public/css/identity-attestation.css": 1,
+          "public/css/identity-card-wizard.css": 1,
+          "public/css/portal-theme.css": 1
+        }
+      },
+      {
+        "value": ".3rem",
+        "count": 3,
+        "files": {
+          "public/css/identity-workflow.css": 1,
+          "public/css/operations-tools.css": 1,
+          "public/css/portal-theme.css": 1
+        }
+      },
+      {
+        "value": "0.35rem",
+        "count": 3,
+        "files": {
+          "public/css/mock-wallet-payment.css": 3
+        }
+      },
+      {
+        "value": "0.85rem",
+        "count": 3,
+        "files": {
+          "public/css/mock-wallet-payment.css": 3
+        }
+      },
+      {
+        "value": "48px",
+        "count": 3,
+        "files": {
+          "public/css/operations-workspace.css": 1,
+          "public/css/portal-theme.css": 2
+        }
+      },
+      {
+        "value": "60px",
+        "count": 3,
+        "files": {
+          "public/css/portal-demo.css": 1,
+          "public/css/portal-theme.css": 2
+        }
+      },
+      {
+        "value": "30px",
+        "count": 3,
+        "files": {
+          "public/css/portal-demo.css": 2,
+          "public/css/portal-theme.css": 1
+        }
+      },
+      {
+        "value": "36px",
+        "count": 2,
+        "files": {
+          "resources/css/citizen.css": 1,
+          "public/css/local-password-recovery.css": 1
+        }
+      },
+      {
+        "value": "1.75rem",
+        "count": 2,
+        "files": {
+          "public/css/identity-attestation.css": 1,
+          "public/css/portal-theme.css": 1
+        }
+      },
+      {
+        "value": "1.1rem",
+        "count": 2,
+        "files": {
+          "public/css/identity-attestation.css": 1,
+          "public/css/identity-card-wizard.css": 1
+        }
+      },
+      {
+        "value": "1.15rem",
+        "count": 2,
+        "files": {
+          "public/css/operations-tools.css": 1,
+          "public/css/portal-theme.css": 1
+        }
+      },
+      {
+        "value": ".35rem",
+        "count": 2,
+        "files": {
+          "public/css/operations-tools.css": 1,
+          "public/css/portal-theme.css": 1
+        }
+      },
+      {
+        "value": "34px",
+        "count": 2,
+        "files": {
+          "public/css/portal-theme.css": 1,
+          "public/css/registration.css": 1
+        }
+      },
+      {
+        "value": "1.3rem",
+        "count": 2,
+        "files": {
+          "public/css/portal-theme.css": 1,
+          "public/css/postal-network.css": 1
+        }
+      },
+      {
+        "value": "64px",
+        "count": 1,
+        "files": {
+          "resources/css/design-system.css": 1
+        }
+      },
+      {
+        "value": "52px",
+        "count": 1,
+        "files": {
+          "resources/css/citizen.css": 1
+        }
+      },
+      {
+        "value": "1.2rem",
+        "count": 1,
+        "files": {
+          "public/css/identity-attestation.css": 1
+        }
+      },
+      {
+        "value": ".4rem",
+        "count": 1,
+        "files": {
+          "public/css/identity-attestation.css": 1
+        }
+      },
+      {
+        "value": "-1px",
+        "count": 1,
+        "files": {
+          "public/css/identity-card-wizard.css": 1
+        }
+      },
+      {
+        "value": "0.25rem",
+        "count": 1,
+        "files": {
+          "public/css/mock-wallet-payment.css": 1
+        }
+      },
+      {
+        "value": "0.75rem",
+        "count": 1,
+        "files": {
+          "public/css/mock-wallet-payment.css": 1
+        }
+      },
+      {
+        "value": "0.2rem",
+        "count": 1,
+        "files": {
+          "public/css/mock-wallet-payment.css": 1
+        }
+      },
+      {
+        "value": ".9rem",
+        "count": 1,
+        "files": {
+          "public/css/notification-toast.css": 1
+        }
+      },
+      {
+        "value": ".95rem",
+        "count": 1,
+        "files": {
+          "public/css/operations-tools.css": 1
+        }
+      }
+    ],
+    "sizingValues": [
+      {
+        "value": "100%",
+        "count": 94,
+        "files": {
+          "resources/css/design-system.css": 4,
+          "resources/css/citizen.css": 2,
+          "public/css/account-activation.css": 4,
+          "public/css/activation-visit.css": 1,
+          "public/css/demo-civil-registry.css": 3,
+          "public/css/identity-attestation.css": 6,
+          "public/css/identity-card-wizard.css": 5,
+          "public/css/identity-workflow.css": 1,
+          "public/css/lost-cards.css": 1,
+          "public/css/mock-wallet-payment.css": 3,
+          "public/css/operations-tools.css": 4,
+          "public/css/operations-workspace.css": 12,
+          "public/css/portal-demo.css": 6,
+          "public/css/portal-theme.css": 22,
+          "public/css/postal-network.css": 1,
+          "public/css/registration.css": 4,
+          "public/css/request-wizard.css": 1,
+          "public/css/service-banner.css": 7,
+          "public/css/service-detail.css": 1,
+          "public/css/service-settings.css": 1,
+          "public/css/simulation-modals.css": 5
+        }
+      },
+      {
+        "value": "1px",
+        "count": 13,
+        "files": {
+          "resources/css/design-system.css": 1,
+          "resources/css/citizen.css": 1,
+          "public/css/account-activation.css": 2,
+          "public/css/identity-card-wizard.css": 2,
+          "public/css/notification-toast.css": 2,
+          "public/css/operations-tools.css": 2,
+          "public/css/portal-demo.css": 2,
+          "public/css/simulation-modals.css": 1
+        }
+      },
+      {
+        "value": "64px",
+        "count": 12,
+        "files": {
+          "resources/css/citizen.css": 4,
+          "public/css/icons.css": 2,
+          "public/css/portal-theme.css": 2,
+          "public/css/registration.css": 2,
+          "public/css/service-banner.css": 2
+        }
+      },
+      {
+        "value": "44px",
+        "count": 10,
+        "files": {
+          "public/css/activation-visit.css": 1,
+          "public/css/operations-tools.css": 2,
+          "public/css/operations-workspace.css": 3,
+          "public/css/portal-theme.css": 4
+        }
+      },
+      {
+        "value": "18px",
+        "count": 10,
+        "files": {
+          "public/css/icons.css": 2,
+          "public/css/operations-workspace.css": 2,
+          "public/css/portal-demo.css": 2,
+          "public/css/registration.css": 4
+        }
+      },
+      {
+        "value": "34px",
+        "count": 9,
+        "files": {
+          "public/css/demo-civil-registry.css": 2,
+          "public/css/local-password-recovery.css": 2,
+          "public/css/portal-theme.css": 1,
+          "public/css/service-settings.css": 2,
+          "public/css/simulation-modals.css": 2
+        }
+      },
+      {
+        "value": "100px",
+        "count": 7,
+        "files": {
+          "resources/css/design-system.css": 1,
+          "public/css/identity-workflow.css": 1,
+          "public/css/operations-workspace.css": 1,
+          "public/css/portal-demo.css": 1,
+          "public/css/service-banner.css": 2,
+          "public/css/simulation-modals.css": 1
+        }
+      },
+      {
+        "value": "42px",
+        "count": 7,
+        "files": {
+          "public/css/demo-civil-registry.css": 1,
+          "public/css/operations-workspace.css": 1,
+          "public/css/portal-theme.css": 2,
+          "public/css/simulation-modals.css": 3
+        }
+      },
+      {
+        "value": "52px",
+        "count": 7,
+        "files": {
+          "public/css/identity-card-wizard.css": 2,
+          "public/css/portal-demo.css": 2,
+          "public/css/portal-theme.css": 2,
+          "public/css/registration.css": 1
+        }
+      },
+      {
+        "value": "10px",
+        "count": 6,
+        "files": {
+          "resources/css/design-system.css": 4,
+          "resources/css/citizen.css": 2
+        }
+      },
+      {
+        "value": "28px",
+        "count": 6,
+        "files": {
+          "public/css/operations-workspace.css": 2,
+          "public/css/portal-theme.css": 2,
+          "public/css/registration.css": 2
+        }
+      },
+      {
+        "value": "56px",
+        "count": 5,
+        "files": {
+          "resources/css/citizen.css": 2,
+          "public/css/portal-theme.css": 3
+        }
+      },
+      {
+        "value": "300px",
+        "count": 5,
+        "files": {
+          "public/css/demo-civil-registry.css": 2,
+          "public/css/portal-theme.css": 1,
+          "public/css/registration.css": 1,
+          "public/css/service-banner.css": 1
+        }
+      },
+      {
+        "value": "60px",
+        "count": 4,
+        "files": {
+          "resources/css/citizen.css": 1,
+          "public/css/activation-visit.css": 1,
+          "public/css/mock-wallet-payment.css": 2
+        }
+      },
+      {
+        "value": "120px",
+        "count": 4,
+        "files": {
+          "resources/css/citizen.css": 3,
+          "public/css/portal-theme.css": 1
+        }
+      },
+      {
+        "value": "30px",
+        "count": 4,
+        "files": {
+          "public/css/icons.css": 2,
+          "public/css/portal-theme.css": 2
+        }
+      },
+      {
+        "value": "14px",
+        "count": 4,
+        "files": {
+          "public/css/icons.css": 2,
+          "public/css/portal-theme.css": 2
+        }
+      },
+      {
+        "value": "24px",
+        "count": 4,
+        "files": {
+          "public/css/icons.css": 2,
+          "public/css/operations-tools.css": 2
+        }
+      },
+      {
+        "value": "16px",
+        "count": 4,
+        "files": {
+          "public/css/icons.css": 2,
+          "public/css/operations-tools.css": 2
+        }
+      },
+      {
+        "value": "240px",
+        "count": 4,
+        "files": {
+          "public/css/identity-attestation.css": 1,
+          "public/css/operations-workspace.css": 1,
+          "public/css/portal-theme.css": 1,
+          "public/css/registration.css": 1
+        }
+      },
+      {
+        "value": "96px",
+        "count": 4,
+        "files": {
+          "public/css/operations-workspace.css": 1,
+          "public/css/registration.css": 2,
+          "public/css/service-banner.css": 1
+        }
+      },
+      {
+        "value": "54px",
+        "count": 4,
+        "files": {
+          "public/css/portal-theme.css": 3,
+          "public/css/service-banner.css": 1
+        }
+      },
+      {
+        "value": "90px",
+        "count": 4,
+        "files": {
+          "public/css/portal-theme.css": 1,
+          "public/css/service-banner.css": 2,
+          "public/css/simulation-modals.css": 1
+        }
+      },
+      {
+        "value": "260px",
+        "count": 3,
+        "files": {
+          "resources/css/design-system.css": 1,
+          "public/css/demo-civil-registry.css": 1,
+          "public/css/identity-card-wizard.css": 1
+        }
+      },
+      {
+        "value": "70px",
+        "count": 3,
+        "files": {
+          "resources/css/design-system.css": 1,
+          "public/css/identity-attestation.css": 1,
+          "public/css/service-banner.css": 1
+        }
+      },
+      {
+        "value": "20px",
+        "count": 3,
+        "files": {
+          "resources/css/design-system.css": 1,
+          "public/css/icons.css": 2
+        }
+      },
+      {
+        "value": "38px",
+        "count": 3,
+        "files": {
+          "resources/css/design-system.css": 2,
+          "public/css/portal-theme.css": 1
+        }
+      },
+      {
+        "value": "90dvh",
+        "count": 3,
+        "files": {
+          "public/css/activation-visit.css": 1,
+          "public/css/identity-attestation.css": 1,
+          "public/css/simulation-modals.css": 1
+        }
+      },
+      {
+        "value": "94vw",
+        "count": 3,
+        "files": {
+          "public/css/demo-civil-registry.css": 3
+        }
+      },
+      {
+        "value": "104px",
+        "count": 3,
+        "files": {
+          "public/css/demo-civil-registry.css": 1,
+          "public/css/operations-workspace.css": 1,
+          "public/css/service-banner.css": 1
+        }
+      },
+      {
+        "value": "48px",
+        "count": 3,
+        "files": {
+          "public/css/icons.css": 2,
+          "public/css/identity-card-wizard.css": 1
+        }
+      },
+      {
+        "value": "16rem",
+        "count": 3,
+        "files": {
+          "public/css/identity-attestation.css": 1,
+          "public/css/operations-tools.css": 1,
+          "public/css/operations-workspace.css": 1
+        }
+      },
+      {
+        "value": "180px",
+        "count": 3,
+        "files": {
+          "public/css/identity-workflow.css": 1,
+          "public/css/operations-workspace.css": 1,
+          "public/css/portal-theme.css": 1
+        }
+      },
+      {
+        "value": "12px",
+        "count": 3,
+        "files": {
+          "public/css/operations-tools.css": 1,
+          "public/css/portal-demo.css": 2
+        }
+      },
+      {
+        "value": "50px",
+        "count": 3,
+        "files": {
+          "public/css/portal-demo.css": 2,
+          "public/css/registration.css": 1
+        }
+      },
+      {
+        "value": "84px",
+        "count": 3,
+        "files": {
+          "public/css/portal-theme.css": 2,
+          "public/css/service-banner.css": 1
+        }
+      },
+      {
+        "value": "46px",
+        "count": 2,
+        "files": {
+          "resources/css/design-system.css": 1,
+          "public/css/operations-workspace.css": 1
+        }
+      },
+      {
+        "value": "2px",
+        "count": 2,
+        "files": {
+          "resources/css/citizen.css": 1,
+          "public/css/portal-demo.css": 1
+        }
+      },
+      {
+        "value": "900px",
+        "count": 2,
+        "files": {
+          "public/css/account-activation.css": 1,
+          "public/css/registration.css": 1
+        }
+      },
+      {
+        "value": "3px",
+        "count": 2,
+        "files": {
+          "public/css/activation-visit.css": 1,
+          "public/css/operations-tools.css": 1
+        }
+      },
+      {
+        "value": "5px",
+        "count": 2,
+        "files": {
+          "public/css/activation-visit.css": 1,
+          "public/css/identity-attestation.css": 1
+        }
+      },
+      {
+        "value": "150px",
+        "count": 2,
+        "files": {
+          "public/css/demo-civil-registry.css": 1,
+          "public/css/portal-theme.css": 1
+        }
+      },
+      {
+        "value": "110px",
+        "count": 2,
+        "files": {
+          "public/css/identity-attestation.css": 1,
+          "public/css/service-banner.css": 1
+        }
+      },
+      {
+        "value": "32px",
+        "count": 2,
+        "files": {
+          "public/css/operations-tools.css": 1,
+          "public/css/portal-theme.css": 1
+        }
+      },
+      {
+        "value": "2.75rem",
+        "count": 2,
+        "files": {
+          "public/css/password-visibility.css": 2
+        }
+      },
+      {
+        "value": "1.35rem",
+        "count": 2,
+        "files": {
+          "public/css/password-visibility.css": 2
+        }
+      },
+      {
+        "value": "760px",
+        "count": 2,
+        "files": {
+          "public/css/portal-theme.css": 2
+        }
+      },
+      {
+        "value": "58px",
+        "count": 2,
+        "files": {
+          "public/css/portal-theme.css": 2
+        }
+      },
+      {
+        "value": "22px",
+        "count": 2,
+        "files": {
+          "public/css/portal-theme.css": 2
+        }
+      },
+      {
+        "value": "21px",
+        "count": 2,
+        "files": {
+          "public/css/portal-theme.css": 2
+        }
+      },
+      {
+        "value": "76px",
+        "count": 2,
+        "files": {
+          "public/css/service-banner.css": 2
+        }
+      },
+      {
+        "value": "17px",
+        "count": 2,
+        "files": {
+          "public/css/simulation-modals.css": 2
+        }
+      },
+      {
+        "value": "1280px",
+        "count": 1,
+        "files": {
+          "resources/css/design-system.css": 1
+        }
+      },
+      {
+        "value": "80px",
+        "count": 1,
+        "files": {
+          "resources/css/design-system.css": 1
+        }
+      },
+      {
+        "value": "480px",
+        "count": 1,
+        "files": {
+          "resources/css/citizen.css": 1
+        }
+      },
+      {
+        "value": "190px",
+        "count": 1,
+        "files": {
+          "public/css/activation-visit.css": 1
+        }
+      },
+      {
+        "value": "72px",
+        "count": 1,
+        "files": {
+          "public/css/activation-visit.css": 1
+        }
+      },
+      {
+        "value": "86dvh",
+        "count": 1,
+        "files": {
+          "public/css/demo-civil-registry.css": 1
+        }
+      },
+      {
+        "value": "1.4em",
+        "count": 1,
+        "files": {
+          "public/css/demo-civil-registry.css": 1
+        }
+      },
+      {
+        "value": "82dvh",
+        "count": 1,
+        "files": {
+          "public/css/demo-civil-registry.css": 1
+        }
+      }
+    ],
+    "radii": [
+      {
+        "value": "50%",
+        "count": 17,
+        "files": {
+          "resources/css/citizen.css": 3,
+          "public/css/operations-tools.css": 2,
+          "public/css/operations-workspace.css": 2,
+          "public/css/portal-demo.css": 2,
+          "public/css/portal-theme.css": 3,
+          "public/css/registration.css": 2,
+          "public/css/service-settings.css": 1,
+          "public/css/simulation-modals.css": 2
+        }
+      },
+      {
+        "value": "var(--radius-input)",
+        "count": 16,
+        "files": {
+          "resources/css/design-system.css": 3,
+          "public/css/operations-workspace.css": 13
+        }
+      },
+      {
+        "value": "6px",
+        "count": 16,
+        "files": {
+          "public/css/demo-civil-registry.css": 3,
+          "public/css/local-password-recovery.css": 1,
+          "public/css/mock-wallet-payment.css": 5,
+          "public/css/portal-demo.css": 1,
+          "public/css/portal-theme.css": 4,
+          "public/css/registration.css": 1,
+          "public/css/service-settings.css": 1
+        }
+      },
+      {
+        "value": "12px",
+        "count": 15,
+        "files": {
+          "resources/css/citizen.css": 3,
+          "public/css/account-activation.css": 4,
+          "public/css/identity-card-wizard.css": 1,
+          "public/css/mock-wallet-payment.css": 2,
+          "public/css/portal-demo.css": 1,
+          "public/css/portal-theme.css": 2,
+          "public/css/registration.css": 1,
+          "public/css/service-settings.css": 1
+        }
+      },
+      {
+        "value": "8px",
+        "count": 15,
+        "files": {
+          "public/css/account-activation.css": 1,
+          "public/css/mock-wallet-payment.css": 3,
+          "public/css/portal-theme.css": 1,
+          "public/css/registration.css": 1,
+          "public/css/service-settings.css": 2,
+          "public/css/simulation-modals.css": 7
+        }
+      },
+      {
+        "value": "5px",
+        "count": 12,
+        "files": {
+          "public/css/demo-civil-registry.css": 8,
+          "public/css/portal-demo.css": 3,
+          "public/css/portal-theme.css": 1
+        }
+      },
+      {
+        "value": "9px",
+        "count": 11,
+        "files": {
+          "public/css/portal-demo.css": 4,
+          "public/css/portal-theme.css": 7
+        }
+      },
+      {
+        "value": "var(--radius-card)",
+        "count": 10,
+        "files": {
+          "resources/css/design-system.css": 2,
+          "public/css/identity-card-wizard.css": 1,
+          "public/css/operations-workspace.css": 5,
+          "public/css/portal-theme.css": 2
+        }
+      },
+      {
+        "value": "10px",
+        "count": 8,
+        "files": {
+          "resources/css/design-system.css": 1,
+          "public/css/account-activation.css": 2,
+          "public/css/demo-civil-registry.css": 1,
+          "public/css/identity-attestation.css": 1,
+          "public/css/mock-wallet-payment.css": 1,
+          "public/css/portal-theme.css": 1,
+          "public/css/registration.css": 1
+        }
+      },
+      {
+        "value": "7px",
+        "count": 8,
+        "files": {
+          "public/css/account-activation.css": 1,
+          "public/css/portal-demo.css": 3,
+          "public/css/portal-theme.css": 1,
+          "public/css/service-banner.css": 1,
+          "public/css/simulation-modals.css": 2
+        }
+      },
+      {
+        "value": ".5rem",
+        "count": 8,
+        "files": {
+          "public/css/identity-attestation.css": 2,
+          "public/css/identity-card-wizard.css": 2,
+          "public/css/identity-workflow.css": 2,
+          "public/css/operations-tools.css": 1,
+          "public/css/postal-network.css": 1
+        }
+      },
+      {
+        "value": ".4rem",
+        "count": 8,
+        "files": {
+          "public/css/identity-attestation.css": 1,
+          "public/css/identity-workflow.css": 1,
+          "public/css/operations-tools.css": 4,
+          "public/css/password-visibility.css": 1,
+          "public/css/postal-network.css": 1
+        }
+      },
+      {
+        "value": "4px",
+        "count": 7,
+        "files": {
+          "public/css/mock-wallet-payment.css": 1,
+          "public/css/operations-tools.css": 1,
+          "public/css/portal-theme.css": 5
+        }
+      },
+      {
+        "value": "20px",
+        "count": 6,
+        "files": {
+          "resources/css/design-system.css": 1,
+          "public/css/operations-workspace.css": 1,
+          "public/css/portal-demo.css": 1,
+          "public/css/portal-theme.css": 1,
+          "public/css/simulation-modals.css": 2
+        }
+      },
+      {
+        "value": "3px",
+        "count": 6,
+        "files": {
+          "public/css/demo-civil-registry.css": 1,
+          "public/css/portal-theme.css": 1,
+          "public/css/simulation-modals.css": 4
+        }
+      },
+      {
+        "value": "16px",
+        "count": 5,
+        "files": {
+          "resources/css/citizen.css": 1,
+          "public/css/account-activation.css": 1,
+          "public/css/activation-visit.css": 2,
+          "public/css/service-detail.css": 1
+        }
+      },
+      {
+        "value": "14px",
+        "count": 5,
+        "files": {
+          "public/css/account-activation.css": 1,
+          "public/css/local-password-recovery.css": 1,
+          "public/css/registration.css": 1,
+          "public/css/service-banner.css": 1,
+          "public/css/service-settings.css": 1
+        }
+      },
+      {
+        "value": "1rem",
+        "count": 5,
+        "files": {
+          "public/css/identity-attestation.css": 3,
+          "public/css/operations-tools.css": 1,
+          "public/css/postal-network.css": 1
+        }
+      },
+      {
+        "value": ".6rem",
+        "count": 5,
+        "files": {
+          "public/css/identity-attestation.css": 1,
+          "public/css/identity-card-wizard.css": 3,
+          "public/css/lost-cards.css": 1
+        }
+      },
+      {
+        "value": ".65rem",
+        "count": 5,
+        "files": {
+          "public/css/identity-attestation.css": 2,
+          "public/css/notification-toast.css": 1,
+          "public/css/operations-tools.css": 2
+        }
+      },
+      {
+        "value": "0",
+        "count": 4,
+        "files": {
+          "public/css/portal-theme.css": 2,
+          "public/css/service-banner.css": 2
+        }
+      },
+      {
+        "value": ".45rem",
+        "count": 3,
+        "files": {
+          "public/css/identity-attestation.css": 1,
+          "public/css/identity-card-wizard.css": 2
+        }
+      },
+      {
+        "value": "999px",
+        "count": 3,
+        "files": {
+          "public/css/operations-tools.css": 1,
+          "public/css/portal-theme.css": 2
+        }
+      },
+      {
+        "value": "var(--radius-button)",
+        "count": 2,
+        "files": {
+          "resources/css/design-system.css": 1,
+          "public/css/identity-card-wizard.css": 1
+        }
+      },
+      {
+        "value": ".75rem",
+        "count": 2,
+        "files": {
+          "public/css/identity-attestation.css": 1,
+          "public/css/identity-workflow.css": 1
+        }
+      },
+      {
+        "value": ".85rem",
+        "count": 2,
+        "files": {
+          "public/css/identity-card-wizard.css": 2
+        }
+      },
+      {
+        "value": "var(--radius-dialog)",
+        "count": 2,
+        "files": {
+          "public/css/operations-workspace.css": 2
+        }
+      },
+      {
+        "value": "8px}.activation-consent input{margin-top:8px",
+        "count": 1,
+        "files": {
+          "public/css/account-activation.css": 1
+        }
+      },
+      {
+        "value": "8px}.activation-footer{margin-top:24px",
+        "count": 1,
+        "files": {
+          "public/css/account-activation.css": 1
+        }
+      },
+      {
+        "value": "24px}.activation-message-dialog output{display:block",
+        "count": 1,
+        "files": {
+          "public/css/activation-visit.css": 1
+        }
+      },
+      {
+        "value": "7px}.demo-registry-person img{width:104px",
+        "count": 1,
+        "files": {
+          "public/css/demo-civil-registry.css": 1
+        }
+      },
+      {
+        "value": "2rem",
+        "count": 1,
+        "files": {
+          "public/css/identity-attestation.css": 1
+        }
+      },
+      {
+        "value": "30px",
+        "count": 1,
+        "files": {
+          "public/css/identity-attestation.css": 1
+        }
+      },
+      {
+        "value": ".6rem}.identity-notice{background:#edf7f1",
+        "count": 1,
+        "files": {
+          "public/css/identity-card-wizard.css": 1
+        }
+      },
+      {
+        "value": ".5rem}.workflow-field{margin-block:1rem}.workflow-field>label{display:block",
+        "count": 1,
+        "files": {
+          "public/css/identity-workflow.css": 1
+        }
+      },
+      {
+        "value": ".5rem}.workflow-print-toolbar button{font:inherit",
+        "count": 1,
+        "files": {
+          "public/css/identity-workflow.css": 1
+        }
+      },
+      {
+        "value": ".5rem} .operations-tools [data-ops-fingerprint] summary{cursor:pointer",
+        "count": 1,
+        "files": {
+          "public/css/operations-tools.css": 1
+        }
+      },
+      {
+        "value": "8px} .operations-tools .postal-form-state:not([hidden]){display:block} .operations-tools .postal-form-state--empty{color:var(--text-secondary)",
+        "count": 1,
+        "files": {
+          "public/css/operations-tools.css": 1
+        }
+      },
+      {
+        "value": "24px",
+        "count": 1,
+        "files": {
+          "public/css/portal-demo.css": 1
+        }
+      },
+      {
+        "value": "0 0 6px 6px",
+        "count": 1,
+        "files": {
+          "public/css/portal-theme.css": 1
+        }
+      }
+    ],
+    "borderWidths": [
+      {
+        "value": "1px",
+        "count": 155,
+        "files": {
+          "resources/css/design-system.css": 5,
+          "resources/css/citizen.css": 4,
+          "public/css/account-activation.css": 7,
+          "public/css/activation-visit.css": 1,
+          "public/css/demo-civil-registry.css": 14,
+          "public/css/identity-attestation.css": 8,
+          "public/css/identity-card-wizard.css": 11,
+          "public/css/identity-workflow.css": 6,
+          "public/css/local-password-recovery.css": 1,
+          "public/css/lost-cards.css": 1,
+          "public/css/mock-wallet-payment.css": 11,
+          "public/css/notification-toast.css": 1,
+          "public/css/operations-tools.css": 9,
+          "public/css/operations-workspace.css": 15,
+          "public/css/portal-demo.css": 10,
+          "public/css/portal-theme.css": 18,
+          "public/css/postal-network.css": 2,
+          "public/css/registration.css": 5,
+          "public/css/service-banner.css": 1,
+          "public/css/service-detail.css": 1,
+          "public/css/service-settings.css": 4,
+          "public/css/simulation-modals.css": 20
+        }
+      },
+      {
+        "value": "2px",
+        "count": 9,
+        "files": {
+          "resources/css/citizen.css": 1,
+          "public/css/activation-visit.css": 1,
+          "public/css/mock-wallet-payment.css": 1,
+          "public/css/operations-tools.css": 1,
+          "public/css/operations-workspace.css": 1,
+          "public/css/portal-demo.css": 2,
+          "public/css/portal-theme.css": 1,
+          "public/css/registration.css": 1
+        }
+      },
+      {
+        "value": "3px",
+        "count": 6,
+        "files": {
+          "public/css/identity-attestation.css": 1,
+          "public/css/operations-tools.css": 1,
+          "public/css/operations-workspace.css": 1,
+          "public/css/portal-demo.css": 1,
+          "public/css/portal-theme.css": 1,
+          "public/css/simulation-modals.css": 1
+        }
+      },
+      {
+        "value": "6px",
+        "count": 1,
+        "files": {
+          "public/css/activation-visit.css": 1
+        }
+      },
+      {
+        "value": "7px",
+        "count": 1,
+        "files": {
+          "public/css/identity-attestation.css": 1
+        }
+      }
+    ],
+    "shadows": [
+      {
+        "value": "var(--shadow-small)",
+        "count": 5,
+        "files": {
+          "resources/css/design-system.css": 1,
+          "public/css/operations-workspace.css": 3,
+          "public/css/portal-theme.css": 1
+        }
+      },
+      {
+        "value": "0 3px 14px rgba(0,0,0,0.05)",
+        "count": 2,
+        "files": {
+          "resources/css/citizen.css": 2
+        }
+      },
+      {
+        "value": "0 8px 24px #0001",
+        "count": 2,
+        "files": {
+          "public/css/portal-demo.css": 1,
+          "public/css/portal-theme.css": 1
+        }
+      },
+      {
+        "value": "none",
+        "count": 2,
+        "files": {
+          "public/css/portal-theme.css": 1,
+          "public/css/service-banner.css": 1
+        }
+      },
+      {
+        "value": "var(--shadow-card)",
+        "count": 1,
+        "files": {
+          "resources/css/design-system.css": 1
+        }
+      },
+      {
+        "value": "0 0 0 3px rgba(28, 167, 201, 0.15)",
+        "count": 1,
+        "files": {
+          "resources/css/design-system.css": 1
+        }
+      },
+      {
+        "value": "0 8px 32px rgba(0,0,0,0.10)",
+        "count": 1,
+        "files": {
+          "resources/css/citizen.css": 1
+        }
+      },
+      {
+        "value": "0 2px 12px rgba(0,0,0,0.06)",
+        "count": 1,
+        "files": {
+          "resources/css/citizen.css": 1
+        }
+      },
+      {
+        "value": "0 8px 22px rgba(0,0,0,0.10)",
+        "count": 1,
+        "files": {
+          "resources/css/citizen.css": 1
+        }
+      },
+      {
+        "value": "0 8px 24px rgba(0,0,0,0.12)",
+        "count": 1,
+        "files": {
+          "resources/css/citizen.css": 1
+        }
+      },
+      {
+        "value": "0 8px 28px #18232e08}.activation-heading{margin-bottom:24px}.activation-heading>span{color:#8b7125",
+        "count": 1,
+        "files": {
+          "public/css/account-activation.css": 1
+        }
+      },
+      {
+        "value": "0 20px 70px #102e3540",
+        "count": 1,
+        "files": {
+          "public/css/demo-civil-registry.css": 1
+        }
+      },
+      {
+        "value": "0 3px 18px #102f4c35",
+        "count": 1,
+        "files": {
+          "public/css/identity-attestation.css": 1
+        }
+      },
+      {
+        "value": "0 15px 50px #0005}.neighborhood-phone::before{content:\"\"",
+        "count": 1,
+        "files": {
+          "public/css/identity-attestation.css": 1
+        }
+      },
+      {
+        "value": "0 1rem 3rem #142b3c33",
+        "count": 1,
+        "files": {
+          "public/css/identity-card-wizard.css": 1
+        }
+      },
+      {
+        "value": "0 2px 12px #15364b20}.identity-print-header{text-align:center",
+        "count": 1,
+        "files": {
+          "public/css/identity-workflow.css": 1
+        }
+      },
+      {
+        "value": "none}.identity-print-header h1{font-size:13pt}.identity-print-section{padding:3mm",
+        "count": 1,
+        "files": {
+          "public/css/identity-workflow.css": 1
+        }
+      },
+      {
+        "value": "0 20px 70px #0004",
+        "count": 1,
+        "files": {
+          "public/css/local-password-recovery.css": 1
+        }
+      },
+      {
+        "value": "0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)",
+        "count": 1,
+        "files": {
+          "public/css/mock-wallet-payment.css": 1
+        }
+      },
+      {
+        "value": "0 4px 6px -1px rgba(0, 0, 0, 0.05)",
+        "count": 1,
+        "files": {
+          "public/css/mock-wallet-payment.css": 1
+        }
+      },
+      {
+        "value": "0 1px 3px rgba(0, 0, 0, 0.05)",
+        "count": 1,
+        "files": {
+          "public/css/mock-wallet-payment.css": 1
+        }
+      },
+      {
+        "value": "0 8px 26px rgb(15 42 51 / 20%)",
+        "count": 1,
+        "files": {
+          "public/css/notification-toast.css": 1
+        }
+      },
+      {
+        "value": "0 4px 16px #153f4338",
+        "count": 1,
+        "files": {
+          "public/css/operations-tools.css": 1
+        }
+      },
+      {
+        "value": "12px 0 36px #142f3a30",
+        "count": 1,
+        "files": {
+          "public/css/operations-tools.css": 1
+        }
+      },
+      {
+        "value": "none} .registry-results :is(th,td):nth-child(n+4){white-space:nowrap",
+        "count": 1,
+        "files": {
+          "public/css/operations-tools.css": 1
+        }
+      },
+      {
+        "value": "0 8px 24px rgba(16,43,69,.12)",
+        "count": 1,
+        "files": {
+          "public/css/operations-workspace.css": 1
+        }
+      },
+      {
+        "value": "0 4px 12px rgba(16,43,69,.08)",
+        "count": 1,
+        "files": {
+          "public/css/operations-workspace.css": 1
+        }
+      },
+      {
+        "value": "var(--shadow-dialog)",
+        "count": 1,
+        "files": {
+          "public/css/operations-workspace.css": 1
+        }
+      },
+      {
+        "value": "0 0 0 3px rgba(28,167,201,0.15)",
+        "count": 1,
+        "files": {
+          "public/css/operations-workspace.css": 1
+        }
+      },
+      {
+        "value": "0 0 0 3px rgba(220,53,69,0.15)",
+        "count": 1,
+        "files": {
+          "public/css/operations-workspace.css": 1
+        }
+      },
+      {
+        "value": "0 2px 7px #0001",
+        "count": 1,
+        "files": {
+          "public/css/portal-theme.css": 1
+        }
+      },
+      {
+        "value": "0 8px 20px #0002",
+        "count": 1,
+        "files": {
+          "public/css/portal-theme.css": 1
+        }
+      },
+      {
+        "value": "0 5px 16px #0001",
+        "count": 1,
+        "files": {
+          "public/css/portal-theme.css": 1
+        }
+      },
+      {
+        "value": "0 6px 20px #14354b0a}label{display:block",
+        "count": 1,
+        "files": {
+          "public/css/postal-network.css": 1
+        }
+      },
+      {
+        "value": "0 0 0 3px rgb(180 35 24 / 16%)",
+        "count": 1,
+        "files": {
+          "public/css/registration.css": 1
+        }
+      },
+      {
+        "value": "0 0 0 1px var(--primary-gold)",
+        "count": 1,
+        "files": {
+          "public/css/registration.css": 1
+        }
+      },
+      {
+        "value": "0 8px 24px #2237460b",
+        "count": 1,
+        "files": {
+          "public/css/service-banner.css": 1
+        }
+      },
+      {
+        "value": "0 3px 14px #10253608} .service-detail aside{position:sticky",
+        "count": 1,
+        "files": {
+          "public/css/service-detail.css": 1
+        }
+      },
+      {
+        "value": "0 5px 24px #00000012",
+        "count": 1,
+        "files": {
+          "public/css/service-settings.css": 1
+        }
+      },
+      {
+        "value": "0 20px 60px #00000080, 0 0 0 1px #ffffff08",
+        "count": 1,
+        "files": {
+          "public/css/simulation-modals.css": 1
+        }
+      }
+    ],
+    "breakpoints": [
+      {
+        "value": "600px",
+        "count": 9,
+        "files": {
+          "public/css/account-activation.css": 1,
+          "public/css/activation-visit.css": 1,
+          "public/css/identity-attestation.css": 1,
+          "public/css/portal-theme.css": 2,
+          "public/css/postal-network.css": 1,
+          "public/css/registration.css": 2,
+          "public/css/simulation-modals.css": 1
+        }
+      },
+      {
+        "value": "640px",
+        "count": 5,
+        "files": {
+          "public/css/operations-tools.css": 1,
+          "public/css/portal-theme.css": 2,
+          "public/css/service-banner.css": 2
+        }
+      },
+      {
+        "value": "900px",
+        "count": 4,
+        "files": {
+          "public/css/operations-workspace.css": 1,
+          "public/css/portal-theme.css": 1,
+          "public/css/service-banner.css": 2
+        }
+      },
+      {
+        "value": "767px",
+        "count": 3,
+        "files": {
+          "public/css/portal-theme.css": 2,
+          "public/css/service-detail.css": 1
+        }
+      },
+      {
+        "value": "1100px",
+        "count": 2,
+        "files": {
+          "resources/css/design-system.css": 1,
+          "public/css/operations-workspace.css": 1
+        }
+      },
+      {
+        "value": "760px",
+        "count": 2,
+        "files": {
+          "public/css/identity-card-wizard.css": 1,
+          "public/css/lost-cards.css": 1
+        }
+      },
+      {
+        "value": "480px",
+        "count": 2,
+        "files": {
+          "public/css/identity-card-wizard.css": 1,
+          "public/css/portal-theme.css": 1
+        }
+      },
+      {
+        "value": "700px",
+        "count": 2,
+        "files": {
+          "public/css/portal-demo.css": 1,
+          "public/css/service-settings.css": 1
+        }
+      },
+      {
+        "value": "1023px",
+        "count": 1,
+        "files": {
+          "resources/css/design-system.css": 1
+        }
+      },
+      {
+        "value": "639px",
+        "count": 1,
+        "files": {
+          "resources/css/design-system.css": 1
+        }
+      },
+      {
+        "value": "680px",
+        "count": 1,
+        "files": {
+          "public/css/demo-civil-registry.css": 1
+        }
+      },
+      {
+        "value": "650px",
+        "count": 1,
+        "files": {
+          "public/css/identity-workflow.css": 1
+        }
+      },
+      {
+        "value": "850px",
+        "count": 1,
+        "files": {
+          "public/css/operations-workspace.css": 1
+        }
+      },
+      {
+        "value": "520px",
+        "count": 1,
+        "files": {
+          "public/css/operations-workspace.css": 1
+        }
+      },
+      {
+        "value": "1000px",
+        "count": 1,
+        "files": {
+          "public/css/portal-demo.css": 1
+        }
+      },
+      {
+        "value": "720px",
+        "count": 1,
+        "files": {
+          "public/css/portal-theme.css": 1
+        }
+      },
+      {
+        "value": "800px",
+        "count": 1,
+        "files": {
+          "public/css/portal-theme.css": 1
+        }
+      }
+    ]
+  },
+  "files": [
+    {
+      "file": "resources/css/design-system.css",
+      "loadedInApp": true,
+      "bytes": 10607,
+      "lines": 415
+    },
+    {
+      "file": "resources/css/citizen.css",
+      "loadedInApp": true,
+      "bytes": 4744,
+      "lines": 271
+    },
+    {
+      "file": "public/css/account-activation.css",
+      "loadedInApp": true,
+      "bytes": 3815,
+      "lines": 3
+    },
+    {
+      "file": "public/css/activation-visit.css",
+      "loadedInApp": true,
+      "bytes": 3441,
+      "lines": 3
+    },
+    {
+      "file": "public/css/demo-civil-registry.css",
+      "loadedInApp": true,
+      "bytes": 7968,
+      "lines": 19
+    },
+    {
+      "file": "public/css/icons.css",
+      "loadedInApp": true,
+      "bytes": 1249,
+      "lines": 14
+    },
+    {
+      "file": "public/css/identity-attestation.css",
+      "loadedInApp": true,
+      "bytes": 7219,
+      "lines": 111
+    },
+    {
+      "file": "public/css/identity-card-wizard.css",
+      "loadedInApp": true,
+      "bytes": 6286,
+      "lines": 52
+    },
+    {
+      "file": "public/css/identity-workflow.css",
+      "loadedInApp": true,
+      "bytes": 4301,
+      "lines": 5
+    },
+    {
+      "file": "public/css/local-password-recovery.css",
+      "loadedInApp": true,
+      "bytes": 1014,
+      "lines": 9
+    },
+    {
+      "file": "public/css/lost-cards.css",
+      "loadedInApp": true,
+      "bytes": 1432,
+      "lines": 77
+    },
+    {
+      "file": "public/css/mock-wallet-payment.css",
+      "loadedInApp": true,
+      "bytes": 6218,
+      "lines": 299
+    },
+    {
+      "file": "public/css/notification-toast.css",
+      "loadedInApp": true,
+      "bytes": 980,
+      "lines": 33
+    },
+    {
+      "file": "public/css/operations-tools.css",
+      "loadedInApp": true,
+      "bytes": 10570,
+      "lines": 89
+    },
+    {
+      "file": "public/css/operations-workspace.css",
+      "loadedInApp": true,
+      "bytes": 19304,
+      "lines": 192
+    },
+    {
+      "file": "public/css/password-visibility.css",
+      "loadedInApp": true,
+      "bytes": 736,
+      "lines": 45
+    },
+    {
+      "file": "public/css/platform-colors.css",
+      "loadedInApp": true,
+      "bytes": 296,
+      "lines": 14
+    },
+    {
+      "file": "public/css/portal-demo.css",
+      "loadedInApp": true,
+      "bytes": 11352,
+      "lines": 97
+    },
+    {
+      "file": "public/css/portal-theme.css",
+      "loadedInApp": true,
+      "bytes": 33944,
+      "lines": 699
+    },
+    {
+      "file": "public/css/postal-network.css",
+      "loadedInApp": true,
+      "bytes": 1112,
+      "lines": 2
+    },
+    {
+      "file": "public/css/registration.css",
+      "loadedInApp": true,
+      "bytes": 8302,
+      "lines": 91
+    },
+    {
+      "file": "public/css/request-wizard.css",
+      "loadedInApp": true,
+      "bytes": 350,
+      "lines": 18
+    },
+    {
+      "file": "public/css/service-banner.css",
+      "loadedInApp": true,
+      "bytes": 5600,
+      "lines": 56
+    },
+    {
+      "file": "public/css/service-detail.css",
+      "loadedInApp": true,
+      "bytes": 1142,
+      "lines": 11
+    },
+    {
+      "file": "public/css/service-settings.css",
+      "loadedInApp": true,
+      "bytes": 3441,
+      "lines": 2
+    },
+    {
+      "file": "public/css/simulation-modals.css",
+      "loadedInApp": true,
+      "bytes": 12013,
+      "lines": 646
+    },
+    {
+      "file": "resources/css/app.css",
+      "loadedInApp": false,
+      "bytes": 309,
+      "lines": 10
+    },
+    {
+      "file": "resources/css/public.css",
+      "loadedInApp": false,
+      "bytes": 9876,
+      "lines": 150
+    },
+    {
+      "file": "resources/css/admin.css",
+      "loadedInApp": false,
+      "bytes": 0,
+      "lines": 1
+    },
+    {
+      "file": "resources/css/employee.css",
+      "loadedInApp": false,
+      "bytes": 0,
+      "lines": 1
+    },
+    {
+      "file": "resources/css/portal-theme.css",
+      "loadedInApp": false,
+      "bytes": 14301,
+      "lines": 308
+    },
+    {
+      "file": "resources/css/homepage-fix.css",
+      "loadedInApp": false,
+      "bytes": 3990,
+      "lines": 68
+    }
+  ]
+}

@@ -1,0 +1,1523 @@
+{
+  "meta": {
+    "title": "e-issuance Design System (Phase 3 specification proposal)",
+    "status": "documentation-only",
+    "note": "Not imported by the application. Canonical rule: computed effective values on public pages win; overridden definitions in design-system.css remain documented conflicts until a later approved migration phase.",
+    "identityRule": "Preserve current colors, fonts, and brand character. Aliases and consolidation must not change computed values in the first migration step.",
+    "sources": [
+      "HCI_PHASE1_UI_UX_AUDIT.md",
+      "HCI_PHASE2_DESIGN_TOKENS.md",
+      "docs/hci/phase-2/design-tokens.json",
+      "docs/hci/phase-2/computed-styles.json",
+      "docs/hci/phase-2/raw-css-analysis.json"
+    ]
+  },
+  "layers": {
+    "primitive": {
+      "color": {
+        "brandPrimary": "#149fbe",
+        "brandPrimaryHover": "#107f98",
+        "brandPrimarySoft": "#edf9fc",
+        "brandAccent": "#d9b83f",
+        "brandAccentSoft": "#f5e9b9",
+        "inkStrong": "#080808",
+        "surfacePage": "#FFFFFF",
+        "surfaceSubtle": "#F5F5F5",
+        "surfaceSoft": "#F9FAFB",
+        "textPrimary": "#30343b",
+        "textSecondary": "#60666d",
+        "textMuted": "#777777",
+        "borderLight": "#e2e7eb",
+        "borderSoft": "#EAEAEA",
+        "borderInput": "#D6DDE3",
+        "success": "#28A745",
+        "warningTextOnSoft": "#B8860B",
+        "danger": "#DC3545",
+        "info": "#17A2B8"
+      },
+      "typography": {
+        "family": "system-ui, sans-serif",
+        "bodySize": "16px",
+        "bodyLineHeight": 1.7,
+        "headingLineHeight": 1.4,
+        "weightsInUse": [
+          400,
+          600,
+          700,
+          800
+        ]
+      },
+      "spacingScaleObservedPx": [
+        0,
+        4,
+        6,
+        8,
+        10,
+        12,
+        14,
+        16,
+        18,
+        20,
+        24,
+        28,
+        32,
+        40
+      ],
+      "radiusEffectivePx": {
+        "input": 8,
+        "button": 5,
+        "card": 9,
+        "panel": 14,
+        "dialog": 16
+      },
+      "shadow": {
+        "small": "0 2px 6px rgba(0,0,0,.06)",
+        "card": "0 4px 12px rgba(0,0,0,.08)",
+        "dialog": "0 12px 32px rgba(0,0,0,.12)"
+      },
+      "breakpointsCurrentPx": [
+        480,
+        520,
+        600,
+        639,
+        640,
+        650,
+        680,
+        700,
+        720,
+        760,
+        767,
+        800,
+        850,
+        900,
+        1000,
+        1023,
+        1100
+      ],
+      "motion": {
+        "fast": "150ms ease-in-out",
+        "standard": "250ms ease-in-out"
+      }
+    },
+    "semantic": [
+      {
+        "proposedName": "color.surface.footer",
+        "currentVariable": "--background-footer",
+        "effectiveValue": "#555555",
+        "sourceDefinitions": {
+          "#555555": 1
+        },
+        "sourceFiles": [
+          "resources/css/design-system.css"
+        ]
+      },
+      {
+        "proposedName": "color.surface.page",
+        "currentVariable": "--background-main",
+        "effectiveValue": "#FFFFFF",
+        "sourceDefinitions": {
+          "#FFFFFF": 1
+        },
+        "sourceFiles": [
+          "resources/css/design-system.css"
+        ]
+      },
+      {
+        "proposedName": "color.surface.subtle",
+        "currentVariable": "--background-secondary",
+        "effectiveValue": "#F5F5F5",
+        "sourceDefinitions": {
+          "#F5F5F5": 1
+        },
+        "sourceFiles": [
+          "resources/css/design-system.css"
+        ]
+      },
+      {
+        "proposedName": "color.surface.soft",
+        "currentVariable": "--background-soft",
+        "effectiveValue": "#F9FAFB",
+        "sourceDefinitions": {
+          "#F9FAFB": 1
+        },
+        "sourceFiles": [
+          "resources/css/design-system.css"
+        ]
+      },
+      {
+        "proposedName": "color.surface.table-header",
+        "currentVariable": "--background-table-header",
+        "effectiveValue": "#F3F8FA",
+        "sourceDefinitions": {
+          "#F3F8FA": 1
+        },
+        "sourceFiles": [
+          "resources/css/design-system.css"
+        ]
+      },
+      {
+        "proposedName": "color.surface.table-hover",
+        "currentVariable": "--background-table-hover",
+        "effectiveValue": "#F9FCFD",
+        "sourceDefinitions": {
+          "#F9FCFD": 1
+        },
+        "sourceFiles": [
+          "resources/css/design-system.css"
+        ]
+      },
+      {
+        "proposedName": "color.border.input",
+        "currentVariable": "--border-input",
+        "effectiveValue": "#D6DDE3",
+        "sourceDefinitions": {
+          "#D6DDE3": 1
+        },
+        "sourceFiles": [
+          "resources/css/design-system.css"
+        ]
+      },
+      {
+        "proposedName": "color.border.light",
+        "currentVariable": "--border-light",
+        "effectiveValue": "#e2e7eb",
+        "sourceDefinitions": {
+          "#D9E3E8": 1,
+          "#e2e7eb": 2
+        },
+        "sourceFiles": [
+          "resources/css/design-system.css",
+          "public/css/platform-colors.css",
+          "resources/css/portal-theme.css"
+        ]
+      },
+      {
+        "proposedName": "color.border.soft",
+        "currentVariable": "--border-soft",
+        "effectiveValue": "#EAEAEA",
+        "sourceDefinitions": {
+          "#EAEAEA": 1
+        },
+        "sourceFiles": [
+          "resources/css/design-system.css"
+        ]
+      },
+      {
+        "proposedName": "size.layout.content-max",
+        "currentVariable": "--content-max-width",
+        "effectiveValue": "1280px",
+        "sourceDefinitions": {
+          "1280px": 1
+        },
+        "sourceFiles": [
+          "resources/css/design-system.css"
+        ]
+      },
+      {
+        "proposedName": "color.status.danger",
+        "currentVariable": "--danger",
+        "effectiveValue": "#DC3545",
+        "sourceDefinitions": {
+          "#DC3545": 1
+        },
+        "sourceFiles": [
+          "resources/css/design-system.css"
+        ]
+      },
+      {
+        "proposedName": "color.status.danger-soft",
+        "currentVariable": "--danger-light",
+        "effectiveValue": "#FDEAEC",
+        "sourceDefinitions": {
+          "#FDEAEC": 1
+        },
+        "sourceFiles": [
+          "resources/css/design-system.css"
+        ]
+      },
+      {
+        "proposedName": "font.family.arabic",
+        "currentVariable": "--font-arabic",
+        "effectiveValue": "system-ui, sans-serif",
+        "sourceDefinitions": {
+          "system-ui, sans-serif": 1
+        },
+        "sourceFiles": [
+          "resources/css/design-system.css"
+        ]
+      },
+      {
+        "proposedName": "font.family.latin",
+        "currentVariable": "--font-english",
+        "effectiveValue": "system-ui, sans-serif",
+        "sourceDefinitions": {
+          "system-ui, sans-serif": 1
+        },
+        "sourceFiles": [
+          "resources/css/design-system.css"
+        ]
+      },
+      {
+        "proposedName": "color.status.info",
+        "currentVariable": "--info",
+        "effectiveValue": "#17A2B8",
+        "sourceDefinitions": {
+          "#17A2B8": 1
+        },
+        "sourceFiles": [
+          "resources/css/design-system.css"
+        ]
+      },
+      {
+        "proposedName": "color.status.info-soft",
+        "currentVariable": "--info-light",
+        "effectiveValue": "#E3F4F7",
+        "sourceDefinitions": {
+          "#E3F4F7": 1
+        },
+        "sourceFiles": [
+          "resources/css/design-system.css"
+        ]
+      },
+      {
+        "proposedName": null,
+        "currentVariable": "--primary",
+        "effectiveValue": "#149fbe",
+        "sourceDefinitions": {
+          "var(--primary-cyan)": 2
+        },
+        "sourceFiles": [
+          "public/css/platform-colors.css",
+          "resources/css/portal-theme.css"
+        ]
+      },
+      {
+        "proposedName": "color.ink.strong",
+        "currentVariable": "--primary-black",
+        "effectiveValue": "#080808",
+        "sourceDefinitions": {
+          "#000000": 1,
+          "#080808": 2
+        },
+        "sourceFiles": [
+          "resources/css/design-system.css",
+          "public/css/platform-colors.css",
+          "resources/css/portal-theme.css"
+        ]
+      },
+      {
+        "proposedName": "color.brand.primary",
+        "currentVariable": "--primary-cyan",
+        "effectiveValue": "#149fbe",
+        "sourceDefinitions": {
+          "#1CA7C9": 1,
+          "#149fbe": 2
+        },
+        "sourceFiles": [
+          "resources/css/design-system.css",
+          "public/css/platform-colors.css",
+          "resources/css/portal-theme.css"
+        ]
+      },
+      {
+        "proposedName": "color.brand.primary-hover",
+        "currentVariable": "--primary-cyan-hover",
+        "effectiveValue": "#107f98",
+        "sourceDefinitions": {
+          "#168EAB": 1,
+          "#107f98": 2
+        },
+        "sourceFiles": [
+          "resources/css/design-system.css",
+          "public/css/platform-colors.css",
+          "resources/css/portal-theme.css"
+        ]
+      },
+      {
+        "proposedName": "color.brand.primary-soft",
+        "currentVariable": "--primary-cyan-light",
+        "effectiveValue": "#edf9fc",
+        "sourceDefinitions": {
+          "#EAF7FB": 1,
+          "#edf9fc": 2
+        },
+        "sourceFiles": [
+          "resources/css/design-system.css",
+          "public/css/platform-colors.css",
+          "resources/css/portal-theme.css"
+        ]
+      },
+      {
+        "proposedName": "color.brand.accent",
+        "currentVariable": "--primary-gold",
+        "effectiveValue": "#d9b83f",
+        "sourceDefinitions": {
+          "#DDBB4D": 1,
+          "#d9b83f": 2
+        },
+        "sourceFiles": [
+          "resources/css/design-system.css",
+          "public/css/platform-colors.css",
+          "resources/css/portal-theme.css"
+        ]
+      },
+      {
+        "proposedName": "color.brand.accent-soft",
+        "currentVariable": "--primary-gold-light",
+        "effectiveValue": "#f5e9b9",
+        "sourceDefinitions": {
+          "#F3DE9A": 1,
+          "#f5e9b9": 2
+        },
+        "sourceFiles": [
+          "resources/css/design-system.css",
+          "public/css/platform-colors.css",
+          "resources/css/portal-theme.css"
+        ]
+      },
+      {
+        "proposedName": "radius.control.button",
+        "currentVariable": "--radius-button",
+        "effectiveValue": "5px",
+        "sourceDefinitions": {
+          "10px": 1,
+          "5px": 2
+        },
+        "sourceFiles": [
+          "resources/css/design-system.css",
+          "public/css/portal-theme.css",
+          "resources/css/portal-theme.css"
+        ]
+      },
+      {
+        "proposedName": "radius.card",
+        "currentVariable": "--radius-card",
+        "effectiveValue": "9px",
+        "sourceDefinitions": {
+          "12px": 1,
+          "9px": 2
+        },
+        "sourceFiles": [
+          "resources/css/design-system.css",
+          "public/css/portal-theme.css",
+          "resources/css/portal-theme.css"
+        ]
+      },
+      {
+        "proposedName": "radius.dialog",
+        "currentVariable": "--radius-dialog",
+        "effectiveValue": "16px",
+        "sourceDefinitions": {
+          "16px": 1
+        },
+        "sourceFiles": [
+          "resources/css/design-system.css"
+        ]
+      },
+      {
+        "proposedName": "radius.control.input",
+        "currentVariable": "--radius-input",
+        "effectiveValue": "8px",
+        "sourceDefinitions": {
+          "8px": 1
+        },
+        "sourceFiles": [
+          "resources/css/design-system.css"
+        ]
+      },
+      {
+        "proposedName": "radius.panel",
+        "currentVariable": "--radius-panel",
+        "effectiveValue": "14px",
+        "sourceDefinitions": {
+          "14px": 1
+        },
+        "sourceFiles": [
+          "resources/css/design-system.css"
+        ]
+      },
+      {
+        "proposedName": "shadow.card",
+        "currentVariable": "--shadow-card",
+        "effectiveValue": "0 4px 12px rgba(0,0,0,.08)",
+        "sourceDefinitions": {
+          "0 4px 12px rgba(0,0,0,0.08)": 1
+        },
+        "sourceFiles": [
+          "resources/css/design-system.css"
+        ]
+      },
+      {
+        "proposedName": "shadow.dialog",
+        "currentVariable": "--shadow-dialog",
+        "effectiveValue": "0 12px 32px rgba(0,0,0,.12)",
+        "sourceDefinitions": {
+          "0 12px 32px rgba(0,0,0,0.12)": 1
+        },
+        "sourceFiles": [
+          "resources/css/design-system.css"
+        ]
+      },
+      {
+        "proposedName": "shadow.small",
+        "currentVariable": "--shadow-small",
+        "effectiveValue": "0 2px 6px rgba(0,0,0,.06)",
+        "sourceDefinitions": {
+          "0 2px 6px rgba(0,0,0,0.06)": 1
+        },
+        "sourceFiles": [
+          "resources/css/design-system.css"
+        ]
+      },
+      {
+        "proposedName": "size.layout.sidebar",
+        "currentVariable": "--sidebar-width",
+        "effectiveValue": "260px",
+        "sourceDefinitions": {
+          "260px": 1
+        },
+        "sourceFiles": [
+          "resources/css/design-system.css"
+        ]
+      },
+      {
+        "proposedName": "color.status.success",
+        "currentVariable": "--success",
+        "effectiveValue": "#28A745",
+        "sourceDefinitions": {
+          "#28A745": 1
+        },
+        "sourceFiles": [
+          "resources/css/design-system.css"
+        ]
+      },
+      {
+        "proposedName": "color.status.success-soft",
+        "currentVariable": "--success-light",
+        "effectiveValue": "#E6F4EA",
+        "sourceDefinitions": {
+          "#E6F4EA": 1
+        },
+        "sourceFiles": [
+          "resources/css/design-system.css"
+        ]
+      },
+      {
+        "proposedName": "color.text.primary",
+        "currentVariable": "--text-main",
+        "effectiveValue": "#30343b",
+        "sourceDefinitions": {
+          "#333333": 1,
+          "#30343b": 2
+        },
+        "sourceFiles": [
+          "resources/css/design-system.css",
+          "public/css/platform-colors.css",
+          "resources/css/portal-theme.css"
+        ]
+      },
+      {
+        "proposedName": "color.text.muted",
+        "currentVariable": "--text-muted",
+        "effectiveValue": "#777777",
+        "sourceDefinitions": {
+          "#777777": 1
+        },
+        "sourceFiles": [
+          "resources/css/design-system.css"
+        ]
+      },
+      {
+        "proposedName": "color.text.secondary",
+        "currentVariable": "--text-secondary",
+        "effectiveValue": "#60666d",
+        "sourceDefinitions": {
+          "#555555": 1,
+          "#60666d": 2
+        },
+        "sourceFiles": [
+          "resources/css/design-system.css",
+          "public/css/platform-colors.css",
+          "resources/css/portal-theme.css"
+        ]
+      },
+      {
+        "proposedName": "color.text.inverse",
+        "currentVariable": "--text-white",
+        "effectiveValue": "#FFFFFF",
+        "sourceDefinitions": {
+          "#FFFFFF": 1
+        },
+        "sourceFiles": [
+          "resources/css/design-system.css"
+        ]
+      },
+      {
+        "proposedName": "size.layout.topbar",
+        "currentVariable": "--topbar-height",
+        "effectiveValue": "70px",
+        "sourceDefinitions": {
+          "70px": 1
+        },
+        "sourceFiles": [
+          "resources/css/design-system.css"
+        ]
+      },
+      {
+        "proposedName": "motion.fast",
+        "currentVariable": "--transition-fast",
+        "effectiveValue": ".15s ease-in-out",
+        "sourceDefinitions": {
+          "150ms ease-in-out": 1
+        },
+        "sourceFiles": [
+          "resources/css/design-system.css"
+        ]
+      },
+      {
+        "proposedName": "motion.standard",
+        "currentVariable": "--transition-standard",
+        "effectiveValue": ".25s ease-in-out",
+        "sourceDefinitions": {
+          "250ms ease-in-out": 1
+        },
+        "sourceFiles": [
+          "resources/css/design-system.css"
+        ]
+      },
+      {
+        "proposedName": "color.status.warning",
+        "currentVariable": "--warning",
+        "effectiveValue": "#FFC107",
+        "sourceDefinitions": {
+          "#FFC107": 1
+        },
+        "sourceFiles": [
+          "resources/css/design-system.css"
+        ]
+      },
+      {
+        "proposedName": "color.status.warning-soft",
+        "currentVariable": "--warning-light",
+        "effectiveValue": "#FFF8E1",
+        "sourceDefinitions": {
+          "#FFF8E1": 1
+        },
+        "sourceFiles": [
+          "resources/css/design-system.css"
+        ]
+      }
+    ],
+    "component": [
+      {
+        "name": "button",
+        "currentClasses": [
+          ".btn",
+          ".btn-primary",
+          ".btn-outline",
+          ".btn-secondary",
+          ".btn-success",
+          ".btn-warning",
+          ".btn-danger",
+          ".btn-sm",
+          ".btn-lg",
+          ".btn-block",
+          ".service-start-button",
+          ".service-details-link"
+        ],
+        "anatomy": [
+          "label",
+          "optional icon",
+          "busy state"
+        ],
+        "tokens": [
+          "color.brand.primary",
+          "color.brand.primary-hover",
+          "radius.control.button",
+          "shadow.small",
+          "motion.standard"
+        ],
+        "states": [
+          "default",
+          "hover",
+          "focus-visible",
+          "active",
+          "disabled",
+          "loading/busy",
+          "destructive"
+        ],
+        "futureSpec": {
+          "standardPadding": "12px 24px",
+          "largePadding": "14px 32px",
+          "smallPaddingCurrent": "8px 16px",
+          "minTouchTargetTarget": "44px (decision required; several current variants are 32-42px)",
+          "destructiveRule": "Destructive actions must use danger semantics plus consequence wording and separation from the primary action; current btn-danger usage is nearly absent."
+        },
+        "consistency": "Variants exist in design-system.css, but service buttons in portal-theme differ in radius/height and btn-danger is almost unused.",
+        "migrationPriority": "P1 after token freeze"
+      },
+      {
+        "name": "textfield/select/textarea",
+        "currentClasses": [
+          ".form-control",
+          ".form-label",
+          ".form-group",
+          ".form-error",
+          ".is-invalid",
+          "page-specific field styles"
+        ],
+        "anatomy": [
+          "label above control",
+          "hint linked by aria-describedby",
+          "control",
+          "inline error linked by aria-describedby",
+          "required marker"
+        ],
+        "tokens": [
+          "color.border.input",
+          "radius.control.input",
+          "color.text.primary",
+          "color.status.danger"
+        ],
+        "states": [
+          "default",
+          "hover",
+          "focus-visible",
+          "filled",
+          "invalid",
+          "disabled",
+          "readonly"
+        ],
+        "futureSpec": {
+          "standardHeightCurrent": "46px",
+          "label": "15px/600 above control",
+          "focusRing": "border primary + 3px ring; current ring rgba is hardcoded from the overridden cyan and should reference the effective token in migration",
+          "required": "explicit text/aria-required marker (currently aria-required count = 0)",
+          "errorTiming": "server errors linked to field + focus first invalid; client validation on blur and live revalidation after an error is shown"
+        },
+        "consistency": "Design-system field is coherent; operational and auth fields have local heights and error patterns.",
+        "migrationPriority": "P1"
+      },
+      {
+        "name": "card",
+        "currentClasses": [
+          ".card",
+          ".auth-card",
+          ".gov-service-card/service cards",
+          "dashboard/stat cards"
+        ],
+        "anatomy": [
+          "optional header",
+          "content",
+          "optional footer/actions"
+        ],
+        "tokens": [
+          "radius.card",
+          "shadow.card",
+          "color.border.light",
+          "color.surface.page"
+        ],
+        "states": [
+          "default",
+          "interactive/hover where clickable",
+          "selected/current where applicable"
+        ],
+        "futureSpec": {
+          "effectiveRadius": "9px",
+          "paddingObserved": [
+            "24px",
+            "28px",
+            "32px",
+            "40px 36px 32px"
+          ],
+          "rule": "Do not change radius/shadow in the alias step; consolidate hardcoded shadows later."
+        },
+        "consistency": "Generic .card is little used; most cards are page/portal-specific.",
+        "migrationPriority": "P2"
+      },
+      {
+        "name": "table",
+        "currentClasses": [
+          ".table",
+          ".table-wrapper (defined, unused in views)",
+          "operations tables"
+        ],
+        "anatomy": [
+          "caption/summary",
+          "header row",
+          "rows",
+          "row actions",
+          "pagination/count footer"
+        ],
+        "tokens": [
+          "color.surface.table-header",
+          "color.surface.table-hover",
+          "color.border.soft",
+          "color.text.secondary"
+        ],
+        "states": [
+          "default",
+          "hover row",
+          "sorted (future)",
+          "empty-first-use",
+          "empty-no-results",
+          "loading"
+        ],
+        "futureSpec": {
+          "header": "scope=col on every th; sticky header for long tables (future)",
+          "firstColumn": "human-readable identifier first",
+          "count": "result range (X-Y of N) with pagination",
+          "mobile": "apparent horizontal scroll or column reduction; never hover-only actions"
+        },
+        "consistency": "124 tables; scope present on about 25% of th; no aria-sort anywhere; wrapper class unused.",
+        "migrationPriority": "P1"
+      },
+      {
+        "name": "alert/badge/status",
+        "currentClasses": [
+          ".alert-success",
+          ".alert-danger",
+          ".alert-warning",
+          ".alert-info",
+          ".badge-success",
+          ".badge-warning",
+          ".badge-danger",
+          ".badge-info",
+          ".badge-cyan",
+          ".form-error"
+        ],
+        "anatomy": [
+          "icon optional",
+          "message text",
+          "optional action/dismiss"
+        ],
+        "tokens": [
+          "color.status.*",
+          "color.status.*-soft"
+        ],
+        "states": [
+          "success",
+          "warning",
+          "danger/error",
+          "info",
+          "neutral"
+        ],
+        "futureSpec": {
+          "rule": "Status must never rely on color alone; pair with text label.",
+          "errorPlacement": "Actionable errors belong next to the field, not only in a summary/toast."
+        },
+        "consistency": "Alert system is coherent in design-system.css; flash/summary patterns vary by page.",
+        "migrationPriority": "P1"
+      },
+      {
+        "name": "dialog/modal",
+        "currentClasses": [
+          "confirm-dialog component",
+          "simulation modals",
+          "mock wallet dialogs",
+          "birth-certificate restriction modal",
+          "operations tools dialogs"
+        ],
+        "anatomy": [
+          "title",
+          "description/consequence",
+          "actions",
+          "optional busy state"
+        ],
+        "tokens": [
+          "radius.dialog",
+          "shadow.dialog"
+        ],
+        "states": [
+          "open",
+          "busy",
+          "error",
+          "closed with focus return"
+        ],
+        "futureSpec": {
+          "canonicalPattern": "confirm-dialog: native dialog, initial focus on safe action, focus trap, Escape, focus return, aria-busy while executing",
+          "destructiveLabels": "Buttons must name the consequence, not generic confirm/cancel defaults.",
+          "undoPreference": "Prefer undo for reversible operations; confirm only when undo is impossible."
+        },
+        "consistency": "Only confirm-dialog fully implements focus management; several modals do not.",
+        "migrationPriority": "P0/P1"
+      },
+      {
+        "name": "navigation",
+        "currentClasses": [
+          "public-header",
+          "operations-sidebar",
+          "account-navigation",
+          "public-footer"
+        ],
+        "anatomy": [
+          "brand",
+          "primary navigation",
+          "account actions",
+          "current-section indicator"
+        ],
+        "tokens": [
+          "color.brand.primary",
+          "color.ink.strong",
+          "size.layout.sidebar",
+          "size.layout.topbar"
+        ],
+        "states": [
+          "default",
+          "expanded mobile menu",
+          "current page/section",
+          "focus-visible"
+        ],
+        "futureSpec": {
+          "rules": [
+            "current section must be programmatically and visually indicated",
+            "mobile menu toggles aria-expanded",
+            "breadcrumbs for depth >2",
+            "back/return must preserve context"
+          ]
+        },
+        "consistency": "Sidebar current state exists; public header current state is incomplete.",
+        "migrationPriority": "P1"
+      },
+      {
+        "name": "tabs/pagination/toast/loading/empty",
+        "currentClasses": [
+          "passport-manage tabs",
+          ".pagination",
+          "notification toast",
+          "local spinners",
+          "page empty rows/cards"
+        ],
+        "anatomy": [
+          "tablist/tab/tabpanel or page controls",
+          "status message/announcer",
+          "skeleton/spinner",
+          "empty-state action"
+        ],
+        "tokens": [
+          "color.brand.primary",
+          "radius.control.input",
+          "motion.standard"
+        ],
+        "states": [
+          "selected",
+          "disabled",
+          "loading",
+          "empty-first-use",
+          "empty-no-results",
+          "success/error toast"
+        ],
+        "futureSpec": {
+          "tabs": "URL-addressable state; arrow/Home/End keyboard pattern already correct in passport-manage",
+          "pagination": "38px current height is below the proposed 44px touch target (decision required)",
+          "toast": "errors persist until dismissed; success auto-dismisses; add explicit close",
+          "loading": "skeleton matching layout for whole-screen loads; module spinner for widgets; progress for long work",
+          "empty": "distinguish first-use, no-results, and cleared states with a primary action"
+        },
+        "consistency": "Tabs pattern is strong in one place; other patterns are local.",
+        "migrationPriority": "P1/P2"
+      }
+    ]
+  },
+  "proposedBreakpointsFuturePx": [
+    640,
+    768,
+    1024,
+    1280
+  ],
+  "decisionsRequired": [
+    "Adopt effective computed values as canonical (platform-colors for brand/text/border; portal-theme for button/card radius).",
+    "Remove or archive dead CSS entries (resources app/public/admin/employee/portal-theme-duplicate/homepage-fix) only in a later approved execution phase.",
+    "Adopt 44px minimum touch targets for primary interactive controls.",
+    "Consolidate 17 current breakpoints into a smaller future scale without changing current layouts until visually verified per component.",
+    "Standardize heading scale while preserving font family and brand colors.",
+    "Unify dialog focus management around confirm-dialog pattern.",
+    "Decide postal-layout token alignment without breaking its short task flow."
+  ],
+  "migrationPlan": [
+    {
+      "phase": "1-token-freeze",
+      "scope": "Document effective tokens; no value changes; add visual regression baselines.",
+      "risk": "Low",
+      "gate": "Approval of canonical effective values."
+    },
+    {
+      "phase": "2-consolidate-definitions",
+      "scope": "Remove overridden duplicate definitions after aliasing; keep computed values identical.",
+      "risk": "Medium (cascade order)",
+      "gate": "Playwright screenshots at 5 viewports match baselines."
+    },
+    {
+      "phase": "3-primitives",
+      "scope": "Buttons, fields, badges, alerts.",
+      "risk": "Medium",
+      "gate": "Component states tested (hover/focus/disabled/error/loading)."
+    },
+    {
+      "phase": "4-patterns",
+      "scope": "Tables, navigation, tabs, pagination, dialogs, toast, loading/empty states.",
+      "risk": "Medium-High",
+      "gate": "Keyboard and focus tests; no data-loss paths."
+    },
+    {
+      "phase": "5-environments",
+      "scope": "Citizen/employee/admin/postal alignment; postal layout token parity.",
+      "risk": "High (auth/roles)",
+      "gate": "Role-based tests with approved test accounts only."
+    },
+    {
+      "phase": "6-cleanup",
+      "scope": "Hardcoded colors/shadows and inline styles reduced iteratively.",
+      "risk": "Medium",
+      "gate": "Per-batch visual diff review."
+    }
+  ],
+  "frequencies": {
+    "distinctColorsLexical": 310,
+    "breakpointsCurrent": [
+      {
+        "value": "600px",
+        "count": 9,
+        "files": {
+          "public/css/account-activation.css": 1,
+          "public/css/activation-visit.css": 1,
+          "public/css/identity-attestation.css": 1,
+          "public/css/portal-theme.css": 2,
+          "public/css/postal-network.css": 1,
+          "public/css/registration.css": 2,
+          "public/css/simulation-modals.css": 1
+        }
+      },
+      {
+        "value": "640px",
+        "count": 5,
+        "files": {
+          "public/css/operations-tools.css": 1,
+          "public/css/portal-theme.css": 2,
+          "public/css/service-banner.css": 2
+        }
+      },
+      {
+        "value": "900px",
+        "count": 4,
+        "files": {
+          "public/css/operations-workspace.css": 1,
+          "public/css/portal-theme.css": 1,
+          "public/css/service-banner.css": 2
+        }
+      },
+      {
+        "value": "767px",
+        "count": 3,
+        "files": {
+          "public/css/portal-theme.css": 2,
+          "public/css/service-detail.css": 1
+        }
+      },
+      {
+        "value": "1100px",
+        "count": 2,
+        "files": {
+          "resources/css/design-system.css": 1,
+          "public/css/operations-workspace.css": 1
+        }
+      },
+      {
+        "value": "760px",
+        "count": 2,
+        "files": {
+          "public/css/identity-card-wizard.css": 1,
+          "public/css/lost-cards.css": 1
+        }
+      },
+      {
+        "value": "480px",
+        "count": 2,
+        "files": {
+          "public/css/identity-card-wizard.css": 1,
+          "public/css/portal-theme.css": 1
+        }
+      },
+      {
+        "value": "700px",
+        "count": 2,
+        "files": {
+          "public/css/portal-demo.css": 1,
+          "public/css/service-settings.css": 1
+        }
+      },
+      {
+        "value": "1023px",
+        "count": 1,
+        "files": {
+          "resources/css/design-system.css": 1
+        }
+      },
+      {
+        "value": "639px",
+        "count": 1,
+        "files": {
+          "resources/css/design-system.css": 1
+        }
+      },
+      {
+        "value": "680px",
+        "count": 1,
+        "files": {
+          "public/css/demo-civil-registry.css": 1
+        }
+      },
+      {
+        "value": "650px",
+        "count": 1,
+        "files": {
+          "public/css/identity-workflow.css": 1
+        }
+      },
+      {
+        "value": "850px",
+        "count": 1,
+        "files": {
+          "public/css/operations-workspace.css": 1
+        }
+      },
+      {
+        "value": "520px",
+        "count": 1,
+        "files": {
+          "public/css/operations-workspace.css": 1
+        }
+      },
+      {
+        "value": "1000px",
+        "count": 1,
+        "files": {
+          "public/css/portal-demo.css": 1
+        }
+      },
+      {
+        "value": "720px",
+        "count": 1,
+        "files": {
+          "public/css/portal-theme.css": 1
+        }
+      },
+      {
+        "value": "800px",
+        "count": 1,
+        "files": {
+          "public/css/portal-theme.css": 1
+        }
+      }
+    ],
+    "fontSizesTop": [
+      {
+        "value": "13px",
+        "count": 34,
+        "files": {
+          "resources/css/design-system.css": 3,
+          "resources/css/citizen.css": 2,
+          "public/css/operations-tools.css": 1,
+          "public/css/operations-workspace.css": 8,
+          "public/css/portal-demo.css": 8,
+          "public/css/portal-theme.css": 11,
+          "public/css/service-banner.css": 1
+        }
+      },
+      {
+        "value": "14px",
+        "count": 31,
+        "files": {
+          "resources/css/design-system.css": 6,
+          "resources/css/citizen.css": 3,
+          "public/css/operations-tools.css": 3,
+          "public/css/operations-workspace.css": 8,
+          "public/css/portal-demo.css": 4,
+          "public/css/portal-theme.css": 6,
+          "public/css/service-banner.css": 1
+        }
+      },
+      {
+        "value": "12px",
+        "count": 30,
+        "files": {
+          "public/css/operations-tools.css": 3,
+          "public/css/operations-workspace.css": 12,
+          "public/css/portal-demo.css": 7,
+          "public/css/portal-theme.css": 7,
+          "public/css/service-banner.css": 1
+        }
+      },
+      {
+        "value": "15px",
+        "count": 10,
+        "files": {
+          "resources/css/design-system.css": 3,
+          "resources/css/citizen.css": 1,
+          "public/css/operations-workspace.css": 2,
+          "public/css/portal-theme.css": 4
+        }
+      },
+      {
+        "value": ".85rem",
+        "count": 10,
+        "files": {
+          "public/css/identity-workflow.css": 1,
+          "public/css/operations-tools.css": 2,
+          "public/css/registration.css": 3,
+          "public/css/service-settings.css": 1,
+          "public/css/simulation-modals.css": 3
+        }
+      },
+      {
+        "value": "16px",
+        "count": 8,
+        "files": {
+          "resources/css/design-system.css": 3,
+          "resources/css/citizen.css": 1,
+          "public/css/operations-workspace.css": 3,
+          "public/css/portal-theme.css": 1
+        }
+      },
+      {
+        "value": ".8rem",
+        "count": 8,
+        "files": {
+          "public/css/demo-civil-registry.css": 1,
+          "public/css/identity-workflow.css": 1,
+          "public/css/operations-tools.css": 2,
+          "public/css/registration.css": 1,
+          "public/css/service-settings.css": 2,
+          "public/css/simulation-modals.css": 1
+        }
+      },
+      {
+        "value": ".9rem",
+        "count": 8,
+        "files": {
+          "public/css/identity-attestation.css": 1,
+          "public/css/identity-card-wizard.css": 3,
+          "public/css/operations-tools.css": 1,
+          "public/css/registration.css": 2,
+          "public/css/simulation-modals.css": 1
+        }
+      },
+      {
+        "value": "1.1rem",
+        "count": 8,
+        "files": {
+          "public/css/portal-theme.css": 2,
+          "public/css/registration.css": 2,
+          "public/css/service-detail.css": 1,
+          "public/css/simulation-modals.css": 3
+        }
+      },
+      {
+        "value": ".78rem",
+        "count": 6,
+        "files": {
+          "public/css/demo-civil-registry.css": 1,
+          "public/css/registration.css": 2,
+          "public/css/simulation-modals.css": 3
+        }
+      },
+      {
+        "value": "17px",
+        "count": 5,
+        "files": {
+          "resources/css/design-system.css": 1,
+          "public/css/portal-demo.css": 1,
+          "public/css/portal-theme.css": 3
+        }
+      },
+      {
+        "value": "26px",
+        "count": 5,
+        "files": {
+          "resources/css/citizen.css": 1,
+          "public/css/operations-workspace.css": 2,
+          "public/css/portal-theme.css": 1,
+          "public/css/service-banner.css": 1
+        }
+      },
+      {
+        "value": ".88rem",
+        "count": 5,
+        "files": {
+          "public/css/simulation-modals.css": 5
+        }
+      },
+      {
+        "value": "21px",
+        "count": 4,
+        "files": {
+          "resources/css/design-system.css": 1,
+          "public/css/account-activation.css": 1,
+          "public/css/portal-demo.css": 1,
+          "public/css/portal-theme.css": 1
+        }
+      },
+      {
+        "value": "22px",
+        "count": 4,
+        "files": {
+          "resources/css/citizen.css": 1,
+          "public/css/account-activation.css": 2,
+          "public/css/local-password-recovery.css": 1
+        }
+      }
+    ],
+    "spacingTop": [
+      {
+        "value": "0",
+        "count": 259,
+        "files": {
+          "resources/css/design-system.css": 11,
+          "resources/css/citizen.css": 7,
+          "public/css/account-activation.css": 5,
+          "public/css/activation-visit.css": 1,
+          "public/css/demo-civil-registry.css": 21,
+          "public/css/identity-attestation.css": 8,
+          "public/css/identity-card-wizard.css": 5,
+          "public/css/identity-workflow.css": 5,
+          "public/css/lost-cards.css": 6,
+          "public/css/mock-wallet-payment.css": 3,
+          "public/css/notification-toast.css": 2,
+          "public/css/operations-tools.css": 20,
+          "public/css/operations-workspace.css": 32,
+          "public/css/password-visibility.css": 1,
+          "public/css/portal-demo.css": 25,
+          "public/css/portal-theme.css": 64,
+          "public/css/postal-network.css": 2,
+          "public/css/registration.css": 13,
+          "public/css/service-banner.css": 16,
+          "public/css/service-settings.css": 2,
+          "public/css/simulation-modals.css": 10
+        }
+      },
+      {
+        "value": "12px",
+        "count": 73,
+        "files": {
+          "resources/css/design-system.css": 5,
+          "resources/css/citizen.css": 3,
+          "public/css/account-activation.css": 1,
+          "public/css/activation-visit.css": 2,
+          "public/css/demo-civil-registry.css": 10,
+          "public/css/operations-tools.css": 1,
+          "public/css/operations-workspace.css": 14,
+          "public/css/portal-demo.css": 11,
+          "public/css/portal-theme.css": 14,
+          "public/css/registration.css": 5,
+          "public/css/service-banner.css": 1,
+          "public/css/service-settings.css": 3,
+          "public/css/simulation-modals.css": 3
+        }
+      },
+      {
+        "value": "8px",
+        "count": 62,
+        "files": {
+          "resources/css/design-system.css": 4,
+          "resources/css/citizen.css": 1,
+          "public/css/account-activation.css": 2,
+          "public/css/activation-visit.css": 2,
+          "public/css/demo-civil-registry.css": 6,
+          "public/css/operations-tools.css": 1,
+          "public/css/operations-workspace.css": 15,
+          "public/css/portal-demo.css": 4,
+          "public/css/portal-theme.css": 11,
+          "public/css/registration.css": 8,
+          "public/css/service-banner.css": 1,
+          "public/css/service-detail.css": 1,
+          "public/css/service-settings.css": 1,
+          "public/css/simulation-modals.css": 5
+        }
+      },
+      {
+        "value": "10px",
+        "count": 59,
+        "files": {
+          "resources/css/design-system.css": 1,
+          "public/css/account-activation.css": 4,
+          "public/css/activation-visit.css": 1,
+          "public/css/demo-civil-registry.css": 10,
+          "public/css/operations-tools.css": 2,
+          "public/css/operations-workspace.css": 12,
+          "public/css/portal-demo.css": 3,
+          "public/css/portal-theme.css": 6,
+          "public/css/registration.css": 3,
+          "public/css/service-banner.css": 3,
+          "public/css/service-settings.css": 2,
+          "public/css/simulation-modals.css": 12
+        }
+      },
+      {
+        "value": "16px",
+        "count": 56,
+        "files": {
+          "resources/css/design-system.css": 4,
+          "resources/css/citizen.css": 1,
+          "public/css/account-activation.css": 2,
+          "public/css/activation-visit.css": 2,
+          "public/css/demo-civil-registry.css": 2,
+          "public/css/identity-attestation.css": 1,
+          "public/css/identity-card-wizard.css": 1,
+          "public/css/operations-tools.css": 1,
+          "public/css/operations-workspace.css": 14,
+          "public/css/portal-demo.css": 4,
+          "public/css/portal-theme.css": 12,
+          "public/css/registration.css": 4,
+          "public/css/service-banner.css": 1,
+          "public/css/service-settings.css": 1,
+          "public/css/simulation-modals.css": 6
+        }
+      },
+      {
+        "value": "14px",
+        "count": 55,
+        "files": {
+          "resources/css/design-system.css": 6,
+          "resources/css/citizen.css": 1,
+          "public/css/account-activation.css": 2,
+          "public/css/demo-civil-registry.css": 4,
+          "public/css/operations-tools.css": 3,
+          "public/css/operations-workspace.css": 8,
+          "public/css/portal-demo.css": 3,
+          "public/css/portal-theme.css": 13,
+          "public/css/registration.css": 3,
+          "public/css/service-banner.css": 2,
+          "public/css/service-settings.css": 3,
+          "public/css/simulation-modals.css": 7
+        }
+      },
+      {
+        "value": "24px",
+        "count": 44,
+        "files": {
+          "resources/css/design-system.css": 6,
+          "resources/css/citizen.css": 2,
+          "public/css/account-activation.css": 3,
+          "public/css/activation-visit.css": 2,
+          "public/css/local-password-recovery.css": 1,
+          "public/css/operations-workspace.css": 4,
+          "public/css/portal-demo.css": 7,
+          "public/css/portal-theme.css": 7,
+          "public/css/registration.css": 5,
+          "public/css/service-banner.css": 3,
+          "public/css/service-detail.css": 2,
+          "public/css/simulation-modals.css": 2
+        }
+      },
+      {
+        "value": "18px",
+        "count": 40,
+        "files": {
+          "resources/css/design-system.css": 1,
+          "public/css/account-activation.css": 1,
+          "public/css/operations-tools.css": 1,
+          "public/css/operations-workspace.css": 14,
+          "public/css/portal-demo.css": 9,
+          "public/css/portal-theme.css": 8,
+          "public/css/registration.css": 3,
+          "public/css/service-settings.css": 1,
+          "public/css/simulation-modals.css": 2
+        }
+      },
+      {
+        "value": "20px",
+        "count": 39,
+        "files": {
+          "resources/css/design-system.css": 1,
+          "resources/css/citizen.css": 4,
+          "public/css/account-activation.css": 2,
+          "public/css/identity-attestation.css": 1,
+          "public/css/operations-workspace.css": 8,
+          "public/css/portal-demo.css": 9,
+          "public/css/portal-theme.css": 8,
+          "public/css/registration.css": 1,
+          "public/css/service-settings.css": 2,
+          "public/css/simulation-modals.css": 3
+        }
+      },
+      {
+        "value": "1rem",
+        "count": 33,
+        "files": {
+          "public/css/demo-civil-registry.css": 2,
+          "public/css/identity-attestation.css": 6,
+          "public/css/identity-card-wizard.css": 5,
+          "public/css/identity-workflow.css": 7,
+          "public/css/lost-cards.css": 3,
+          "public/css/mock-wallet-payment.css": 5,
+          "public/css/notification-toast.css": 1,
+          "public/css/operations-tools.css": 1,
+          "public/css/portal-theme.css": 3
+        }
+      },
+      {
+        "value": "6px",
+        "count": 18,
+        "files": {
+          "resources/css/design-system.css": 2,
+          "public/css/demo-civil-registry.css": 4,
+          "public/css/mock-wallet-payment.css": 1,
+          "public/css/operations-tools.css": 1,
+          "public/css/operations-workspace.css": 5,
+          "public/css/portal-demo.css": 1,
+          "public/css/portal-theme.css": 3,
+          "public/css/registration.css": 1
+        }
+      },
+      {
+        "value": "4px",
+        "count": 16,
+        "files": {
+          "resources/css/design-system.css": 1,
+          "public/css/demo-civil-registry.css": 3,
+          "public/css/operations-tools.css": 2,
+          "public/css/operations-workspace.css": 6,
+          "public/css/portal-demo.css": 1,
+          "public/css/portal-theme.css": 3
+        }
+      },
+      {
+        "value": "28px",
+        "count": 16,
+        "files": {
+          "resources/css/citizen.css": 3,
+          "public/css/local-password-recovery.css": 1,
+          "public/css/operations-workspace.css": 2,
+          "public/css/portal-demo.css": 1,
+          "public/css/portal-theme.css": 7,
+          "public/css/registration.css": 1,
+          "public/css/simulation-modals.css": 1
+        }
+      },
+      {
+        "value": ".75rem",
+        "count": 16,
+        "files": {
+          "public/css/identity-attestation.css": 3,
+          "public/css/identity-card-wizard.css": 3,
+          "public/css/identity-workflow.css": 2,
+          "public/css/lost-cards.css": 1,
+          "public/css/operations-tools.css": 3,
+          "public/css/portal-theme.css": 4
+        }
+      },
+      {
+        "value": "22px",
+        "count": 14,
+        "files": {
+          "resources/css/citizen.css": 1,
+          "public/css/account-activation.css": 2,
+          "public/css/portal-demo.css": 1,
+          "public/css/portal-theme.css": 5,
+          "public/css/service-banner.css": 3,
+          "public/css/simulation-modals.css": 2
+        }
+      }
+    ]
+  }
+}

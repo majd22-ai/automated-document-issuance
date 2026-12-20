@@ -1,0 +1,256 @@
+{
+    "captured_at": "2026-12-19T18:27:01+01:00",
+    "counts": {
+        "users": 213,
+        "citizen_service_requests": 9,
+        "citizen_attachments": 27,
+        "citizen_documents": 8,
+        "document_copies": 7,
+        "document_deliveries": 5,
+        "driving_license_drafts": 0,
+        "driving_license_test_attempts": 2,
+        "medical_examinations": 1,
+        "request_charges": 9,
+        "manual_payments": 2,
+        "mock_civil_persons": 102,
+        "mock_wallet_payments": 5
+    },
+    "requests": [
+        {
+            "id": 1,
+            "reference": "REQ-01M742CWEGAWP2TTAGW3BN04E4",
+            "user_id": 7,
+            "service_id": 1,
+            "service_code": "identity-first-issue",
+            "status": "submitted",
+            "assigned_to": null,
+            "completed_at": null
+        },
+        {
+            "id": 2,
+            "reference": "REQ-01M88CHW42RYZ01PPABMW3FKVP",
+            "user_id": 16,
+            "service_id": 1,
+            "service_code": "identity-first-issue",
+            "status": "processing",
+            "assigned_to": 4,
+            "completed_at": null
+        },
+        {
+            "id": 3,
+            "reference": "REQ-01M9HEVE90SWJD7R7F6NH3GGSV",
+            "user_id": 12,
+            "service_id": 2,
+            "service_code": "identity-renewal",
+            "status": "accepted",
+            "assigned_to": 4,
+            "completed_at": null
+        },
+        {
+            "id": 4,
+            "reference": "REQ-01MA5ZY9XTQ6CY1JRENQ26D3YH",
+            "user_id": 8,
+            "service_id": 3,
+            "service_code": "identity-lost",
+            "status": "completed",
+            "assigned_to": 215,
+            "completed_at": "2026-12-19 02:11:56"
+        },
+        {
+            "id": 5,
+            "reference": "REQ-01MA61RMC8J98NBQT1GX2YJYV8",
+            "user_id": 8,
+            "service_id": 8,
+            "service_code": "birth-certificate-first-issue",
+            "status": "processing",
+            "assigned_to": 215,
+            "completed_at": null
+        },
+        {
+            "id": 6,
+            "reference": "REQ-01MA6258SV57F5TZWWBW32WZC8",
+            "user_id": 8,
+            "service_id": 6,
+            "service_code": "license-first-issue",
+            "status": "processing",
+            "assigned_to": 215,
+            "completed_at": null
+        },
+        {
+            "id": 7,
+            "reference": "REQ-01MA62TSGYGH4WD01VMVZMHHVM",
+            "user_id": 8,
+            "service_id": 7,
+            "service_code": "license-renewal",
+            "status": "completed",
+            "assigned_to": 215,
+            "completed_at": "2026-12-19 02:45:58"
+        },
+        {
+            "id": 8,
+            "reference": "PASS-2026-000001",
+            "user_id": 216,
+            "service_id": 4,
+            "service_code": "passport-first-issue",
+            "status": "completed",
+            "assigned_to": null,
+            "completed_at": null
+        },
+        {
+            "id": 9,
+            "reference": "REQ-01MA63YXWAGGMVR7S4CZ4YV82K",
+            "user_id": 216,
+            "service_id": 5,
+            "service_code": "passport-renewal",
+            "status": "completed",
+            "assigned_to": 215,
+            "completed_at": "2026-12-19 14:52:04"
+        }
+    ],
+    "qa_users": [
+        {
+            "id": 214,
+            "name": "مسؤول اختبار QA",
+            "email": "qa-admin@simulation.example.test",
+            "username": "qa_admin",
+            "role": "admin",
+            "is_active": 1,
+            "auth_version": 7,
+            "registration_status": null,
+            "mock_person_id": null
+        },
+        {
+            "id": 215,
+            "name": "موظف اختبار QA",
+            "email": "qa-employee@simulation.example.test",
+            "username": "qa_employee",
+            "role": "employee",
+            "is_active": 1,
+            "auth_version": 7,
+            "registration_status": null,
+            "mock_person_id": null
+        },
+        {
+            "id": 216,
+            "name": "حمزة قاسم محمد الآنسي",
+            "email": "civil-93@simulation.example.test",
+            "username": "99000000093",
+            "role": "citizen",
+            "is_active": 1,
+            "auth_version": 0,
+            "registration_status": "active",
+            "mock_person_id": 93
+        }
+    ],
+    "documents": [
+        {
+            "id": 1,
+            "user_id": 16,
+            "application_id": 2,
+            "document_type_code": "identity",
+            "document_number": "INT-TEST-2026-01M8N00PBQQ89K1B958DB9MEQT",
+            "status": "active",
+            "created_at": "2026-11-30 01:09:55"
+        },
+        {
+            "id": 3,
+            "user_id": 12,
+            "application_id": null,
+            "document_type_code": "identity",
+            "document_number": "99010000001",
+            "status": "active",
+            "created_at": "2026-12-11 01:19:00"
+        },
+        {
+            "id": 4,
+            "user_id": 8,
+            "application_id": 4,
+            "document_type_code": "identity",
+            "document_number": "INT-SIM-IDR-2026-01MA613HPDKFJSR73V75EWEQS8",
+            "status": "active",
+            "created_at": "2026-12-19 02:11:44"
+        },
+        {
+            "id": 5,
+            "user_id": 8,
+            "application_id": 5,
+            "document_type_code": "birth_certificate",
+            "document_number": "INT-TEST-BC-2026-01MA61XCNAQ07VYCRF2ARR333M",
+            "status": "active",
+            "created_at": "2026-12-19 02:25:51"
+        },
+        {
+            "id": 6,
+            "user_id": 8,
+            "application_id": 6,
+            "document_type_code": "driving_license",
+            "document_number": "INT-TEST-2026-01MA62GJ64EE7R0434G5004QH5",
+            "status": "superseded",
+            "created_at": "2026-12-19 02:36:20"
+        },
+        {
+            "id": 7,
+            "user_id": 8,
+            "application_id": 7,
+            "document_type_code": "driving_license",
+            "document_number": "INT-SIM-LR-2026-01MA631PXD9WG8FD13MXTNMF7S",
+            "status": "active",
+            "created_at": "2026-12-19 02:45:41"
+        },
+        {
+            "id": 8,
+            "user_id": 216,
+            "application_id": 8,
+            "document_type_code": "passport",
+            "document_number": "SIM-PASS-01MA63Q4C8TZC7V67CBGA5PJYN",
+            "status": "superseded",
+            "created_at": "2026-12-19 02:57:23"
+        },
+        {
+            "id": 9,
+            "user_id": 216,
+            "application_id": 9,
+            "document_type_code": "passport",
+            "document_number": "INT-SIM-PR-2026-01MA7CGSASQAKV8S5QRHSTBCGW",
+            "status": "active",
+            "created_at": "2026-12-19 14:50:27"
+        }
+    ],
+    "deliveries": [
+        {
+            "id": 1,
+            "document_id": 1,
+            "status": "awaiting_choice",
+            "method": null,
+            "created_at": "2026-11-30 01:09:55"
+        },
+        {
+            "id": 2,
+            "document_id": 5,
+            "status": "awaiting_choice",
+            "method": null,
+            "created_at": "2026-12-19 02:25:51"
+        },
+        {
+            "id": 3,
+            "document_id": 6,
+            "status": "awaiting_choice",
+            "method": null,
+            "created_at": "2026-12-19 02:36:20"
+        },
+        {
+            "id": 4,
+            "document_id": 7,
+            "status": "delivered",
+            "method": "pickup",
+            "created_at": "2026-12-19 02:45:41"
+        },
+        {
+            "id": 5,
+            "document_id": 9,
+            "status": "delivered",
+            "method": "pickup",
+            "created_at": "2026-12-19 14:50:27"
+        }
+    ]
+}

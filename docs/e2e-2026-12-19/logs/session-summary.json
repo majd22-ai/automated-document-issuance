@@ -1,0 +1,71 @@
+{
+  "date": "2026-12-19",
+  "environment": {
+    "app_url_local": "http://127.0.0.1:8000",
+    "db": "MySQL/MariaDB XAMPP e_issuance (10.4.32)",
+    "browser": "Playwright MCP headed Chromium, 3 isolated contexts (admin/citizen/employee)",
+    "service": {"id": 6, "code": "license-first-issue", "fee": "4000.00", "currency": "YER", "rules_version": 2}
+  },
+  "journey1_before_fix": {
+    "request": {"id": 10, "reference": "REQ-01MA7NXKACHDH9KN1F4ZYDM8XP", "user_id": 216, "status": "completed", "completed_at": "2026-12-19 17:43:59"},
+    "document": {"id": 10, "number": "INT-TEST-2026-01MA7PA4SJXB0A7EG155AY3N71", "type": "driving_license", "status": "active", "issued_at": "2026-12-19", "expires_at": null},
+    "medical": {"id": 2, "result": "passed", "source_reference": "MED-QA-20261219-R10"},
+    "tests": {"theory_id": 3, "practical_id": 4, "result": "passed"},
+    "payment": {"charge_id": 12, "status": "paid", "amount": "4000.00", "currency": "YER", "wallet": "jaib"},
+    "delivery": {"id": 6, "method": "address", "status": "delivered", "proof_reference": "REQ-01MA7NXKACHDH9KN1F4ZYDM8XP"},
+    "pdf": {"file": "downloads/request10-driving-license.pdf", "bytes": 71162, "sha256": "dda360997ace6ab76ee5716a2dc8e4d04215494f8c7e25324de4519b5fe80962", "matches_db_copy_sha256": true},
+    "preview_bug": "Bug #1 discovered: preview omitted license_class/city/residence_address/relatives"
+  },
+  "journey2_after_fix": {
+    "request": {"id": 11, "reference": "REQ-01MA7Q5X1M3XXJYXJPFA4F50KJ", "user_id": 216, "status": "completed", "completed_at": "2026-12-19 18:01:10"},
+    "document": {"id": 11, "number": "INT-TEST-2026-01MA7QBQV3P1M9EB4SXXCDBFHZ", "type": "driving_license", "status": "active", "issued_at": "2026-12-19", "expires_at": null},
+    "recipient": {"name": "حمزة قاسم محمد الآنسي", "national_id": "99000000093", "birth_date_simulated": "1985-02-16", "license_class": "خصوصي", "city": "صنعاء", "address": "منطقة اختبار - الجولة الثانية"},
+    "medical": {"id": 3, "result": "passed", "examined_at": "2026-12-19", "source_reference": "MED-QA-20261219-R11"},
+    "tests": {"theory_id": 5, "practical_id": 6, "attempt_number": 1, "result": "passed"},
+    "payment": {"charge_id": 13, "status": "paid", "amount": "4000.00", "currency": "YER", "wallet_id": 7, "wallet_type": "jaib", "transaction_reference": "JB-20261219-4CLU1DDM"},
+    "issuance": {"event_id": 20, "operation_token": "from rendered form", "fingerprint_checked": true, "review_version_after": 6},
+    "delivery": {"id": 7, "method": "address", "status": "delivered", "delivered_at": "2026-12-19 18:01:10", "proof_reference": "REQ-01MA7Q5X1M3XXJYXJPFA4F50KJ"},
+    "document_events": ["issued", "delivery_selected", "delivery_status(ready->preparing)", "delivery_status(preparing->out_for_delivery)", "delivery_status(out_for_delivery->delivered)", "completed"],
+    "pdf": {"file": "downloads/request11-driving-license.pdf", "bytes": 71143, "pages": 2, "sha256": "f77e7e37e23f417498547c6b67340ff863e218124f7777b03cebd4eddb33df1f", "db_copy_sha256": "f77e7e37e23f417498547c6b67340ff863e218124f7777b03cebd4eddb33df1f", "matches_db_copy_sha256": true, "text_contains_number": true, "text_contains_class": true, "text_contains_medical_ref": "MED-3"},
+    "public_verification": {"url": "http://127.0.0.1:8000/verify/e81f403cdf0f5fa95cd0b33227c845ec1fb80d21f5217c2bfa6087b71bd13807", "status": 200, "result": "الوثيقة موثقة وسارية المفعول في السجل التجريبي للمنصة"},
+    "stages_passed": 20,
+    "stages_total": 20
+  },
+  "percentages": {
+    "journey2_citizen_journey": "100% (10/10)",
+    "journey2_employee_journey": "100% (8/8)",
+    "journey2_electronic_issuance_verification": "100% (5/5)",
+    "journey2_full_e2e": "100% (20/20)",
+    "overall_requested_functional_scope_after_fix": "100% (all required outcomes verified in a fresh full journey)",
+    "targeted_automated_test": "100% (1/1, 15 assertions)",
+    "broader_filtered_test_suite": "96.25% (77/80, 1351 assertions; 3 pre-existing DocumentIssuanceTest failures unrelated to changes)"
+  },
+  "browser_logs": {
+    "journey1_and_2_console_errors": 0,
+    "journey1_and_2_page_errors": 0,
+    "journey1_and_2_bad_http_responses_on_app_flows": 0,
+    "expected_non_bug_events": [
+      "download click triggers net::ERR_ABORTED after HTTP 200 attachment (benign browser download behavior)",
+      "GET /citizen/documents/10/electronic-card -> 404 by design (route only for identity renewal/lost)"
+    ]
+  },
+  "db_delta": {
+    "citizen_service_requests": "+2 (ids 10,11; both completed)",
+    "citizen_documents": "+2 (ids 10,11; both active driving_license, one per request)",
+    "document_copies": "+2 (one PDF copy per document)",
+    "document_deliveries": "+2 (address, delivered)",
+    "driving_license_test_attempts": "+4 (theory+practical per request)",
+    "medical_examinations": "+2 (passed per request)",
+    "request_charges": "+2 (paid per request)",
+    "manual_payments": "+0 (wallet payments used)",
+    "mock_wallet_payments": "+2 (jaib, SUCCESS)",
+    "citizen_attachments": "+0",
+    "existing_requests_1_9_unchanged": true,
+    "existing_documents_1_9_unchanged": true,
+    "existing_deliveries_1_5_unchanged": true,
+    "existing_users_except_qa_password_reset_auth_version_unchanged": true,
+    "service6_review_permission_id5_unchanged": true,
+    "service6_config_unchanged": true,
+    "duplicate_documents_per_request": 0
+  }
+}
