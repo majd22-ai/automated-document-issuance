@@ -65,10 +65,10 @@ class PassportFirstIssueSeeder extends Seeder
         foreach ($governorates as $govName => $gov) {
             $entries = $officePlan[$govName] ?? [
                 [
-                    'code' => 'PASS-OFF-' . strtoupper($gov->code ?? ('G' . $gov->id)) . '-01',
+                    'code' => 'PASS-OFF-'.strtoupper($gov->code ?? ('G'.$gov->id)).'-01',
                     'name' => "مكتب جوازات {$govName} - المركز الرئيسي (تجريبي)",
                     'address' => "مركز محافظة {$govName} (بيانات محاكاة)",
-                    'phone' => '01-900' . str_pad((string) $gov->id, 3, '0', STR_PAD_LEFT),
+                    'phone' => '01-900'.str_pad((string) $gov->id, 3, '0', STR_PAD_LEFT),
                 ],
             ];
 
