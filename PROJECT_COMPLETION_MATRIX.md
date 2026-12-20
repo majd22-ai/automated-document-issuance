@@ -22,6 +22,6 @@
 | جودة الكود والتنسيق والبناء وCI | مكتمل | `pint --test`: passed، `test_blade.php`: OK، `vite build`: `455ms` | — | `.github/workflows/ci.yml` جاهز مع حظر فشل Pint. |
 | تحسين الأصول الثابتة (`public/assets`) | مكتمل | `ResponsiveImagesTest` (3/3) | صور الشعارات والمحافظ تظهر (`server.php` أُصلح) | انخفض حجم `public/assets` من `25.56 MB` إلى `16.77 MB` (`-34.4%`). |
 | جاهزية UI/UX للجوال وسطح المكتب | مكتمل | — | ناجح (`390×844` وDesktop) | أُصلح موضع `.operations-tools-launcher` (`static`) على الجوال، وحدود `#invoice-search`، وتعريب `due`. |
-| جاهزية قاعدة البيانات الفعلية للإطلاق | يحتاج موافقة | — | لم تُمس `e_issuance` (`216/12/11`) | النسخة الاحتياطية والخطة جاهزتان في `docs/MIGRATION_PLAN_2026-12-20.md`. |
+| جاهزية قاعدة البيانات الفعلية (`e_issuance`) | مكتمل | `renewal_statuses=["active","expired"]` + `normalized_name` `216/216` + `DemoDataSeeder` | ناجح | نُفِّذ بموافقة صريحة بعد نسخة احتياطية `2.90 MB`. |
 | ملفات التسليم والعرض الأكاديمي (P1) | مكتمل | `DemoDataSeeder` (Idempotent 2/2) + `pint --test` passed | ناجح (`e2e/demo-defense-verification.spec.js` 2/2: 4 أدوار + 4 PDFs + QR `/verify/{token}`) | `README.md`, `DEMO_SCRIPT.md`, `DEPLOYMENT.md`, `DESIGN_SYSTEM.md`, `DemoDataSeeder.php`, `setup-demo.bat`. |
-| أدوات P2 الاختيارية (`Mailpit`, `Larastan`, `axe-playwright`) | غير مثبتة محليًا | غير مشغّلة | — | فُحص توفرها (`False`) ولم يُدَّعَ تشغيلها؛ يمكن تثبيتها اختياريًا قبل المناقشة. |
+| إمكانية الوصول (`@axe-core/playwright`) وأدوات P2 | مكتمل (a11y) / غير مثبت (`Mailpit`, `Larastan`) | `e2e/a11y.spec.js`: **0 Critical** على 10 صفحات | 8/10 صفحات نظيفة تمامًا | ملاحظتا تباين لوني فقط (`home`: 2 nodes، `employee-dashboard`: 5 nodes)؛ `npm audit` = **0**. |

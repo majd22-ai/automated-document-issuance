@@ -67,6 +67,12 @@
 | **1. دخول الأدوار الأربعة (`DemoDataSeeder`)** | **نجح** | دخول `demo_admin`, `demo_employee`, `demo_citizen`, `demo_postal` إلى لوحاتهم بنجاح مع 0 أخطاء console/page/HTTP. |
 | **2. تنزيل PDF الأربع والتحقق عبر `/verify/{token}` والمحفظة الرقمية** | **نجح** | تنزيل ملفات `%PDF-` حقيقية (>5KB، HTTP 200) للوثائق الأربع (`DEMO-ID`, `DEMO-PASS`, `DEMO-LIC`, `DEMO-BC`) + فتح `/citizen/digital-documents` + التحقق من `/verify/{token}` للأربع على سطح المكتب والجوال `390×844` (تمرير أفقي ≤ 2px). لقطات: `demo-citizen-4-documents.png`, `demo-digital-wallet.png`, `demo-verify-birth-certificate.png`, `mobile-demo-verify-identity.png`. |
 
+### جولة فحص إمكانية الوصول WCAG 2.2 AA (`e2e/a11y.spec.js` — `@axe-core/playwright`)
+
+- **النتيجة الإجمالية:** **نجح (0 Critical violations)** عبر جميع الصفحات العشر (`home`, `e-services`, `login`, `register`, `verify`, `citizen-dashboard`, `citizen-documents`, `employee-dashboard`, `admin-reports`, `postal-login`).
+- **8 من أصل 10 صفحات** خالية تمامًا من أي مخالفة (`0 Critical, 0 Serious, 0 Moderate, 0 Minor`).
+- **ملاحظتا تباين لوني فقط (`Serious color-contrast`):** `home` (عنصران) و`employee-dashboard` (5 عناصر) — موثّقتان للتحسين التجميلي المستقبلي.
+
 ---
 
 ## 5. ما لم يُختبر بالكامل في المتصفح (بشفافية)
