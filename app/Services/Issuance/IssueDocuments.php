@@ -10,21 +10,29 @@ use App\Models\DocumentDelivery;
 use App\Models\DocumentEvent;
 use App\Models\GovernmentService;
 use App\Models\IdentityDocumentReview;
+use App\Models\LostCardCase;
+use App\Models\RequestCharge;
 use App\Models\User;
+use App\Services\DocumentRenewal;
+use App\Services\Identity\IdentityJourney;
 use App\Services\Integrations\IntegrationManager;
 use App\Services\Integrations\IntegrationRules;
+use App\Services\LostCardWorkflow;
 use App\Services\Operations\LockedRequest;
+use App\Services\Operations\RequestPrerequisites;
+use App\Services\Payment\MockPaymentGateway;
 use App\Services\Pdf\DocumentStorageService;
 use App\Services\Pdf\DocumentTemplateManager;
 use App\Services\Pdf\PdfGenerator;
 use App\Services\Pdf\VerificationService;
+use App\Services\Registration\MockCivilSystems;
 use App\Services\Requirements\EvidenceRequirements;
 use App\Services\Requirements\PriorDocumentRequirements;
 use App\Services\Review\ApprovalReadiness;
 use App\Services\Review\ReviewActions;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
 class IssueDocuments
@@ -51,9 +59,9 @@ class IssueDocuments
                     throw ValidationException::withMessages(['review' => 'بدأت معاينة وثيقة البطاقة ولم تُعتمد بعد؛ أكمل مراجعة الوثيقة قبل الإصدار.']);
                 }
                 app(ApprovalReadiness::class)->check($request);
-                $replacement = \App\Services\LostCardWorkflow::applies($request);
-                $renewal = \App\Services\DocumentRenewal::applies($request);
-                $rules = app(IssuanceRules::class)->get($replacement ? \App\Services\LostCardWorkflow::ISSUANCE_RULES : $service->issuance_rules);
+                $replacement = LostCardWorkflow::applies($request);
+                $renewal = DocumentRenewal::applies($request);
+                $rules = app(IssuanceRules::class)->get($replacement ? LostCardWorkflow::ISSUANCE_RULES : $service->issuance_rules);
                 $holder = ['name' => $owner->name];
                 if ($service->code === 'license-first-issue') {
                     $holder['license_class'] = data_get($request->request_data, 'license_class');
@@ -78,20 +86,20 @@ class IssueDocuments
                 $isIdentityRenewal = $request->service_code === 'identity-renewal' && $request->identityCardForm?->isRenewal();
                 $isLostJourney = $request->service_code === 'identity-lost' && $request->identityCardForm?->isLostReplacement();
                 $isPickupIdentityJourney = $isIdentityRenewal || $isLostJourney;
-                if (\App\Services\Identity\IdentityJourney::applies($request)) {
+                if (IdentityJourney::applies($request)) {
                     $rules['completion_stage'] = $isPickupIdentityJourney ? 'issuance' : 'delivery';
                     $rules['electronic_copy'] = 'internal_html';
                     $photo = ($request->identityCardForm->isRenewal() || $request->identityCardForm->isLostReplacement())
                         ? $request->identityCardForm->photo
-                        : app(\App\Services\Identity\IdentityJourney::class)->evidence($request->identityCardForm, 'card_photo')?->attachment;
+                        : app(IdentityJourney::class)->evidence($request->identityCardForm, 'card_photo')?->attachment;
                     if (! $photo || ! $photo->intact()) {
                         throw ValidationException::withMessages(['photo' => 'يلزم توفر الصورة الشخصية المعتمدة قبل الإصدار.']);
                     }
                     $holder['identity_card_photo'] = ['attachment_id' => $photo->id, 'sha256' => $photo->sha256];
                     $form = $request->identityCardForm;
                     $formData = is_array($form->data) ? $form->data : [];
-                    $registry = $owner->mock_person_id && \App\Services\Registration\MockCivilSystems::enabled()
-                        ? \Illuminate\Support\Facades\DB::table('mock_civil_persons')->where('id', $owner->mock_person_id)->first()
+                    $registry = $owner->mock_person_id && MockCivilSystems::enabled()
+                        ? DB::table('mock_civil_persons')->where('id', $owner->mock_person_id)->first()
                         : null;
                     $fullNameFromParts = trim(implode(' ', array_filter([
                         $formData['first_name'] ?? null,
@@ -129,18 +137,18 @@ class IssueDocuments
                 if ($replacement) {
                     $charge = $request->charge()->lockForUpdate()->first();
                     $paid = $isLostJourney
-                        ? app(\App\Services\Identity\IdentityJourney::class)->paid($request)
-                        : ($charge && $charge->status === 'paid' && collect(app(\App\Services\Operations\RequestPrerequisites::class)->checks($service, $request, ServiceRequestStatus::Processing))
+                        ? app(IdentityJourney::class)->paid($request)
+                        : ($charge && $charge->status === 'paid' && collect(app(RequestPrerequisites::class)->checks($service, $request, ServiceRequestStatus::Processing))
                             ->firstWhere('code', 'payment')?->state === RequirementState::Met);
                     if (! $paid) {
                         throw ValidationException::withMessages(['charge' => 'يلزم سداد فاتورة بدل الفاقد قبل الإصدار.']);
                     }
-                    $loss = \App\Models\LostCardCase::where('application_id', $request->id)->lockForUpdate()->first();
+                    $loss = LostCardCase::where('application_id', $request->id)->lockForUpdate()->first();
                     $lossValid = $loss && ($isLostJourney ? $loss->confirmedForReplacement() : $loss->ready());
                     if (! $lossValid) {
                         throw ValidationException::withMessages(['lost_card' => 'بلاغ الفقدان غير موجود أو غير معتمد بعد؛ يلزم اعتماد البلاغ قبل الإصدار.']);
                     }
-                    $previous = app(\App\Services\LostCardWorkflow::class)->previousCard($request, $owner);
+                    $previous = app(LostCardWorkflow::class)->previousCard($request, $owner);
                     $holder['replacement'] = true;
                     $holder['lost_card_case_id'] = $loss->id;
                     $holder['lost_card_reference'] = $loss->reference;
@@ -168,7 +176,7 @@ class IssueDocuments
                         throw ValidationException::withMessages(['previous_document_id' => $check->message]);
                     }
                     if ($renewal && $service->code === 'license-renewal') {
-                        $holder['license_class'] = \App\Services\DocumentRenewal::licenseClass($previous);
+                        $holder['license_class'] = DocumentRenewal::licenseClass($previous);
                         $holder = array_replace($holder, array_filter([
                             'national_id' => $owner->nationalIdentity() ?? data_get($previous->holder_snapshot, 'national_id'),
                             'nationality' => $owner->nationality ?? data_get($previous->holder_snapshot, 'nationality'),
@@ -176,7 +184,16 @@ class IssueDocuments
                         ], fn ($v) => $v !== null && $v !== ''));
                     }
                     if ($renewal && $service->code === 'passport-renewal') {
-                        $photo = $request->attachments()->where('document_code', 'renewal_photo')->where('review_status', 'approved')->latest('id')->firstOrFail();
+                        $photo = $request->attachments()->where('document_code', 'renewal_photo')->where('review_status', 'approved')->latest('id')->first()
+                            ?? $request->attachments()
+                                ->where('review_status', 'approved')
+                                ->whereIn('mime_type', ['image/jpeg', 'image/png'])
+                                ->where(fn ($q) => $q->whereIn('document_code', ['renewal_photo', 'doc_2', 'photo', 'personal_photo'])->orWhere('kind', 'photo'))
+                                ->latest('id')
+                                ->first();
+                        if (! $photo || ! $photo->intact()) {
+                            throw ValidationException::withMessages(['attachments' => 'يلزم إرفاق واعتماد صورة شخصية سليمة لإصدار تجديد جواز السفر.']);
+                        }
                         $holder['identity_card_photo'] = ['attachment_id' => $photo->id, 'sha256' => $photo->sha256];
                     }
                     if ($service->verification_rules['document_authenticity_required'] ?? false) {
@@ -193,7 +210,7 @@ class IssueDocuments
                         }
                     }
                 } elseif ($service->operation === 'replacement') {
-                    $loss = \App\Models\LostCardCase::where('application_id', $request->id)->lockForUpdate()->first();
+                    $loss = LostCardCase::where('application_id', $request->id)->lockForUpdate()->first();
                     if (! $loss || ! $loss->ready()) {
                         throw ValidationException::withMessages(['lost_card' => 'بلاغ الفقدان غير موجود أو غير معتمد بعد؛ يلزم اعتماد بلاغ الشرطة ونشر إعلان الفقدان قبل الإصدار.']);
                     }
@@ -203,10 +220,10 @@ class IssueDocuments
                     if (! $owner->hasActivatedIdentity() && ! $assessmentVerified) {
                         throw ValidationException::withMessages(['identity' => 'لم يكتمل التحقق من هوية المواطن وفق قواعد المحاكاة.']);
                     }
-                    $charge = \App\Models\RequestCharge::where('citizen_service_request_id', $request->id)->lockForUpdate()->first();
+                    $charge = RequestCharge::where('citizen_service_request_id', $request->id)->lockForUpdate()->first();
                     $manualPaid = $charge && $charge->payment()->exists();
                     $wallet = $charge?->mockWalletPayments()
-                        ->where('status', \App\Services\Payment\MockPaymentGateway::STATUS_SUCCESS)
+                        ->where('status', MockPaymentGateway::STATUS_SUCCESS)
                         ->latest('id')
                         ->first();
                     $walletPaid = $wallet
@@ -261,7 +278,7 @@ class IssueDocuments
                 ]);
                 $document->save();
                 if (! $isPickupIdentityJourney) {
-                    $center = $replacement ? \App\Services\LostCardWorkflow::CENTER : null;
+                    $center = $replacement ? LostCardWorkflow::CENTER : null;
                     if ($renewal) {
                         $center = $request->appointments()->whereIn('status', ['booked', 'confirmed'])->with('slot')->first()?->slot?->center;
                         if (! $center) {
@@ -312,7 +329,7 @@ class IssueDocuments
                 }
                 app(IssuanceLifecycle::class)->completeIfReady($request, $actor);
                 if ($isLostJourney) {
-                    app(\App\Services\Identity\IdentityJourney::class)->notify(
+                    app(IdentityJourney::class)->notify(
                         $owner,
                         $request,
                         'lost-card-issued:'.$document->id,
@@ -327,9 +344,9 @@ class IssueDocuments
         } catch (\Throwable $error) {
             $this->copies->discard($newPath);
             app(DocumentStorageService::class)->discard($newPdfPath);
-            if ($error instanceof ValidationException && isset($error->errors()['copy']) && \App\Services\Identity\IdentityJourney::applies($request)
+            if ($error instanceof ValidationException && isset($error->errors()['copy']) && IdentityJourney::applies($request)
                 && $actor->fresh()?->can('issueDocument', $request)) {
-                app(\App\Services\Identity\IdentityJourney::class)->issuanceFailed($request, $actor, $data['operation_token'], implode(' ', $error->errors()['copy']));
+                app(IdentityJourney::class)->issuanceFailed($request, $actor, $data['operation_token'], implode(' ', $error->errors()['copy']));
             }
             app(DocumentStorageService::class)->discard($birthPdfPath);
             if ($error instanceof UniqueConstraintViolationException) {

@@ -9,6 +9,7 @@
 @section('content')
 @php
   $localRecovery = \App\Services\Registration\LocalPasswordRecovery::enabled();
+  $mailRecovery = \App\Services\Registration\MailPasswordRecovery::enabled();
   $preview = $localRecovery && session()->has('local_recovery_preview') ? json_decode(\Illuminate\Support\Facades\Crypt::decryptString(session()->pull('local_recovery_preview')), true) : null;
 @endphp
 <div class="auth-wrapper"><div class="auth-card">
@@ -17,12 +18,19 @@
     <h1 style="font-size:22px;font-weight:800;color:#20313e;margin-bottom:6px;">{{ $stage === 3 ? 'إنشاء كلمة مرور جديدة' : 'استعادة كلمة المرور' }}</h1>
     @if($localRecovery)
       <p>{{ $stage === 1 ? 'أدخل البريد الإلكتروني المسجّل في حسابك.' : ($stage === 2 ? 'أدخل رمز الاستعادة بعد نسخه من النافذة المحلية.' : 'اختر كلمة مرور جديدة وأكدها لإكمال الاستعادة.') }}</p>
+    @elseif($mailRecovery)
+      <p>أدخل البريد الإلكتروني المسجّل في حسابك لإرسال رابط استعادة كلمة المرور.</p>
     @endif
   </div>
-  @if(session('status'))<div class="alert {{ $localRecovery ? 'alert-success' : 'alert-warning' }}" role="status">{{ session('status') }}</div>@endif
+  @if(session('status'))<div class="alert {{ ($localRecovery || $mailRecovery) ? 'alert-success' : 'alert-warning' }}" role="status">{{ session('status') }}</div>@endif
   @if($errors->any())<div class="alert alert-danger" role="alert">{{ $errors->first() }}</div>@endif
-  @if(!$localRecovery)
+  @if(!$localRecovery && !$mailRecovery)
     @unless(session('status'))<p>استعادة كلمة المرور عبر هذه الصفحة غير متاحة حاليًا.</p>@endunless
+  @elseif($mailRecovery)
+  <form data-field-errors method="POST" action="{{ route('password.email') }}" class="auth-form">@csrf
+    <div class="form-group"><label class="form-label" for="email">البريد الإلكتروني</label><input type="email" id="email" name="email" class="form-control" value="{{ old('email') }}" autocomplete="email" required></div>
+    <button type="submit" class="btn btn-primary btn-block btn-lg">إرسال رابط استعادة كلمة المرور</button>
+  </form>
   @elseif($stage === 1)
   <form data-field-errors method="POST" action="{{ route('password.email') }}" class="auth-form">@csrf
     <div class="form-group"><label class="form-label" for="email">البريد الإلكتروني</label><input type="email" id="email" name="email" class="form-control" value="{{ old('email') }}" autocomplete="email" required></div>

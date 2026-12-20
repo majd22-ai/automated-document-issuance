@@ -7,17 +7,23 @@ use App\Enums\ServiceRequestStatus;
 use App\Http\Requests\PreviewServiceRequest;
 use App\Models\CitizenServiceRequest;
 use App\Models\GovernmentService;
+use App\Models\LostCardCase;
 use App\Models\User;
+use App\Services\Identity\IdentityJourney;
+use App\Services\Identity\IdentityRenewals;
+use App\Services\Identity\InitialIdentityReview;
 use App\Services\Integrations\IntegrationManager;
 use App\Services\Integrations\IntegrationRequirements;
 use App\Services\Integrations\IntegrationRules;
 use App\Services\Operations\RequestPrerequisites;
+use App\Services\Registration\MockCivilSystems;
 use App\Services\Requirements\EligibilityResult;
 use App\Services\Requirements\EvidenceRequirements;
 use App\Services\Requirements\PriorDocumentRequirements;
 use App\Services\Requirements\RequirementResult;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class ServiceEligibility
@@ -36,19 +42,19 @@ class ServiceEligibility
         $linkedIdentityRenewal = $service->code === 'identity-renewal'
             && ($identityRenewalIntake || $request?->identityCardForm?->isRenewal())
             && app()->environment(['local', 'testing'])
-            && \App\Services\Registration\MockCivilSystems::enabled()
+            && MockCivilSystems::enabled()
             && DocumentRenewal::matchesRegistry($citizen);
         $linkedLostReplacement = $service->code === LostCardWorkflow::SERVICE
             && ($identityLostIntake || $request?->identityCardForm?->isLostReplacement())
             && app()->environment(['local', 'testing'])
-            && \App\Services\Registration\MockCivilSystems::enabled()
+            && MockCivilSystems::enabled()
             && app(LostCardWorkflow::class)->civilPersonFor($citizen) !== null;
         $deferManualAssessment = $firstIssueIntake || $linkedLostReplacement || ($identityRenewalIntake && $service->code === 'identity-renewal'
             && $request === null && $target === null && $citizen->mock_person_id
-            && app()->environment(['local', 'testing']) && \App\Services\Registration\MockCivilSystems::enabled()
+            && app()->environment(['local', 'testing']) && MockCivilSystems::enabled()
             && DocumentRenewal::matchesRegistry($citizen)) || ($target === ServiceRequestStatus::Accepted
             && $request?->service_code === 'identity-first-issue'
-            && \App\Services\Identity\IdentityJourney::applies($request));
+            && IdentityJourney::applies($request));
         $report = new EligibilityResult;
         if ($request && ($request->user_id !== $citizen->id || $request->government_service_id !== $service->id)) {
             $report->add(new RequirementResult('context', 'سياق الطلب', State::Unmet, 'الطلب لا يرتبط بالمواطن والخدمة المحددين.'));
@@ -74,6 +80,9 @@ class ServiceEligibility
         $approved = $service->rules_approved && filled($service->source_reference);
         $report->add(new RequirementResult('service_rules', 'اعتماد قواعد الخدمة', $approved ? State::Met : State::NeedsReview, $approved ? 'بيانات الخدمة معتمدة في المنصة.' : 'شروط الخدمة لم تعتمد بعد من الجهة المختصة.'));
         $missing = $citizen->missingCitizenFields();
+        if ($citizen->registration_status === 'initial_account' && $service->code === 'identity-first-issue') {
+            $missing = array_values(array_diff($missing, ['الرقم الوطني']));
+        }
         foreach ($service->required_fields ?? [] as $field) {
             $value = $field === 'username' ? $citizen->nationalIdentity() : $citizen->{$field};
             // The first-issue workflow must not invent a national ID for an initial account.
@@ -128,7 +137,7 @@ class ServiceEligibility
             $selected = null;
             $identityRenewal = $request?->identityCardForm?->isRenewal();
             if ($identityRenewal) {
-                $renewals = app(\App\Services\Identity\IdentityRenewals::class);
+                $renewals = app(IdentityRenewals::class);
                 foreach ($renewals->registryChecks($request->identityCardForm) as $registryCheck) {
                     $report->add($registryCheck);
                 }
@@ -169,13 +178,14 @@ class ServiceEligibility
                     : $this->evidence->authenticity($citizen, $service, $document, $request));
             }
         }
-        $documentRules = $service->code === 'identity-first-issue' ? [] : ($rules['documents'] ?? []);
+        $skipWizardFirstIssueDocs = $service->code === 'identity-first-issue' && ($firstIssueIntake || $request?->identityCardForm !== null);
+        $documentRules = $skipWizardFirstIssueDocs ? [] : ($rules['documents'] ?? []);
         if (! is_array($documentRules) || count(array_column($documentRules, 'code')) !== count(array_unique(array_column($documentRules, 'code')))) {
             $report->add(new RequirementResult('document_configuration', 'قواعد المستندات', State::Unverifiable, 'بنية قواعد المستندات أو رموزها غير صالحة.'));
             $documentRules = [];
         }
         $configured = array_column($documentRules, null, 'name');
-        foreach ($service->code === 'identity-first-issue' ? [] : ($service->required_documents ?? []) as $name) {
+        foreach ($skipWizardFirstIssueDocs ? [] : ($service->required_documents ?? []) as $name) {
             $rule = $configured[$name] ?? null;
             $valid = is_array($rule) && filled($rule['code'] ?? null) && in_array($rule['kind'] ?? null, ['photo', 'document'], true)
                 && is_array($rule['allowed_mime_types'] ?? null) && $rule['allowed_mime_types'] !== [] && is_bool($rule['requires_review'] ?? null);
@@ -219,7 +229,7 @@ class ServiceEligibility
         }
         if ($request) {
             if ($service->code === LostCardWorkflow::SERVICE && LostCardWorkflow::enabled()) {
-                $loss = \App\Models\LostCardCase::where('application_id', $request->id)->first();
+                $loss = LostCardCase::where('application_id', $request->id)->first();
                 if ($loss) {
                     $data = $request->request_data ?? [];
                     if ($request->identityCardForm?->isLostReplacement()) {
@@ -232,7 +242,7 @@ class ServiceEligibility
                             $matches ? 'بلاغ الفقدان مؤكد ومصادق عليه عبر الجوال ومرتبط بهذا الطلب.' : 'بيانات بلاغ الفقد أو التحقق غير مكتملة أو لا تطابق الطلب.'));
                     } else {
                         $matches = $loss->ready()
-                            && LostCardWorkflow::holderName($data) === \Illuminate\Support\Str::squish($loss->holder_name)
+                            && LostCardWorkflow::holderName($data) === Str::squish($loss->holder_name)
                             && ($data['national_id'] ?? null) === $loss->national_id
                             && ($data['lost_card_number'] ?? null) === $loss->card_number
                             && ($data['police_reference'] ?? null) === $loss->police->reference
@@ -245,7 +255,7 @@ class ServiceEligibility
                     }
                 }
             }
-            foreach (app(\App\Services\Identity\InitialIdentityReview::class)->requirements($request, $target) as $check) {
+            foreach (app(InitialIdentityReview::class)->requirements($request, $target) as $check) {
                 $report->add($check);
             }
             foreach (app(IdentityAttestations::class)->requirements($request, $target) as $check) {

@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\PostalCollector;
 use App\Models\User;
 
 return [
@@ -68,7 +69,7 @@ return [
     'providers' => [
         'postal_collectors' => [
             'driver' => 'eloquent',
-            'model' => App\Models\PostalCollector::class,
+            'model' => PostalCollector::class,
         ],
         'users' => [
             'driver' => 'eloquent',
@@ -121,6 +122,7 @@ return [
     */
 
     'local_password_recovery' => env('LOCAL_PASSWORD_RECOVERY', false),
+    'mail_password_recovery' => (bool) env('AUTH_MAIL_PASSWORD_RECOVERY', false),
     'password_timeout' => env('AUTH_PASSWORD_TIMEOUT', 10800),
 
 ];

@@ -5,10 +5,12 @@ namespace App\Http\Controllers;
 use App\Models\GovernmentService;
 use App\Models\ServiceReviewPermission;
 use App\Models\User;
+use App\Services\DemoCivilRegistry\AuditLogger;
 use App\Services\Oversight\AccountSearchSuggestions;
 use App\Services\Registration\ActivationRequests;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -48,7 +50,7 @@ class ReviewPermissionController extends Controller
     public function save(Request $request, User $user)
     {
         abort_unless($request->user()->role === 'admin' && $request->user()->is_active, 403);
-        $data = $request->validate(['government_service_id' => ['required', 'integer', 'exists:government_services,id'], 'can_review' => ['required', 'boolean'], 'can_approve' => ['required', 'boolean'], 'can_assign' => ['sometimes', 'boolean'], 'can_deliver' => ['sometimes', 'boolean'], 'can_verify' => ['sometimes', 'boolean'], 'can_activate' => ['sometimes', 'boolean'], 'can_manage_finance' => ['sometimes', 'boolean'], 'can_manage_medical' => ['sometimes', 'boolean'], 'can_manage_tests' => ['sometimes', 'boolean']]);
+        $data = $request->validate(['government_service_id' => ['required', 'integer', 'exists:government_services,id'], 'can_review' => ['required', 'boolean'], 'can_approve' => ['required', 'boolean'], 'can_assign' => ['sometimes', 'boolean'], 'can_issue' => ['sometimes', 'boolean'], 'can_deliver' => ['sometimes', 'boolean'], 'can_verify' => ['sometimes', 'boolean'], 'can_activate' => ['sometimes', 'boolean'], 'can_manage_finance' => ['sometimes', 'boolean'], 'can_manage_medical' => ['sometimes', 'boolean'], 'can_manage_tests' => ['sometimes', 'boolean']]);
         DB::transaction(function () use ($request, $user, $data) {
             $service = GovernmentService::whereKey($data['government_service_id'])->lockForUpdate()->firstOrFail();
             if ((($data['can_manage_medical'] ?? false) || ($data['can_manage_tests'] ?? false)) && $service->document_type !== 'driving_license') {
@@ -77,9 +79,9 @@ class ReviewPermissionController extends Controller
         return redirect()->route('admin.review-permissions.index')->with('status', 'تم تحديث صلاحيات الخدمة للموظف. لا تمنح الصلاحيات تلقائيًا لبقية الموظفين.');
     }
 
-    public function updateDemoRegistryAccess(Request $request, User $user, \App\Services\DemoCivilRegistry\AuditLogger $audit)
+    public function updateDemoRegistryAccess(Request $request, User $user, AuditLogger $audit)
     {
-        \Illuminate\Support\Facades\Gate::authorize('manageDemoCivilRegistry', User::class);
+        Gate::authorize('manageDemoCivilRegistry', User::class);
         $data = $request->validate(['can_access_demo_civil_registry' => ['required', 'boolean']]);
         $target = $user->fresh();
         abort_unless($target && $target->role === 'employee' && $target->is_active, 422, 'الوصول يُمنح لموظف نشط فقط.');

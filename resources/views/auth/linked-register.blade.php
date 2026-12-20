@@ -14,8 +14,8 @@
 <div class="registration-grid">
 @foreach(['name'=>'الاسم الكامل / الرباعي','national_id'=>'الرقم الوطني — رقم البطاقة الشخصية','birth_date'=>'تاريخ الميلاد','birth_place'=>'مكان الميلاد','father_name'=>'الاسم الرباعي للأب','mother_name'=>'الاسم الرباعي للأم','father_national_id'=>'الرقم الوطني للأب','mother_national_id'=>'الرقم الوطني للأم','email'=>'البريد الإلكتروني','phone'=>'رقم الجوال اليمني (9 أرقام دون +967)'] as $field=>$label)
 <div class="form-group" @if($field==='national_id') data-card-fields @elseif(!in_array($field,['name','email','phone'])) data-family-fields @endif><label for="linked-{{ $field==='birth_date'?'birth_day':$field }}">{{ $label }}</label>@if($field==='birth_date')
-<div class="linked-birth-date" role="group" aria-label="????? ???????">
-@foreach(['birth_day'=>'?????','birth_month'=>'?????','birth_year'=>'?????'] as $part=>$partLabel)
+<div class="linked-birth-date" role="group" aria-label="تاريخ الميلاد">
+@foreach(['birth_day'=>'اليوم','birth_month'=>'الشهر','birth_year'=>'السنة'] as $part=>$partLabel)
 <select class="form-control" name="{{ $part }}" id="linked-{{ $part }}" aria-label="{{ $partLabel }}" required>
 <option value="">{{ $partLabel }}</option>
 @foreach(($part==='birth_year'?range((int)date('Y'),1900):range(1,$part==='birth_month'?12:31)) as $value)
