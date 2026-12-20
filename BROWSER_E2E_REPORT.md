@@ -60,6 +60,13 @@
 | **3. التسجيل المرتبط ثلاثي المراحل (دون تجاوز CAPTCHA)** | **نجح** | تسجيل `يوسف خالد سالم الاختباري` (`98123456789`) ← رمز OTP المحلي ← إنشاء المستخدم `yousef_e2e` (`id=11`, `pending_activation`) ← تسجيل الدخول والانتقال إلى `/citizen/account/status`. |
 | **4. التحقق من إصلاحات UI/UX الثلاثة** | **نجح** | `/admin/reports`: عرض `مستحقة` (`3`) دون ظهور `due` الخام (`desktop-admin-reports-fixed.png`). الجوال `390×844`: `.operations-tools-launcher` بوضع `position: static` دون أي تداخل (`mobile-citizen-dashboard-fixed.png`). |
 
+### جولة التحقق من عرض لجنة المناقشة (`e2e/demo-defense-verification.spec.js` — 2026-12-21)
+
+| الاختبار | الحالة | الأدلة والنتائج |
+| --- | --- | --- |
+| **1. دخول الأدوار الأربعة (`DemoDataSeeder`)** | **نجح** | دخول `demo_admin`, `demo_employee`, `demo_citizen`, `demo_postal` إلى لوحاتهم بنجاح مع 0 أخطاء console/page/HTTP. |
+| **2. تنزيل PDF الأربع والتحقق عبر `/verify/{token}` والمحفظة الرقمية** | **نجح** | تنزيل ملفات `%PDF-` حقيقية (>5KB، HTTP 200) للوثائق الأربع (`DEMO-ID`, `DEMO-PASS`, `DEMO-LIC`, `DEMO-BC`) + فتح `/citizen/digital-documents` + التحقق من `/verify/{token}` للأربع على سطح المكتب والجوال `390×844` (تمرير أفقي ≤ 2px). لقطات: `demo-citizen-4-documents.png`, `demo-digital-wallet.png`, `demo-verify-birth-certificate.png`, `mobile-demo-verify-identity.png`. |
+
 ---
 
 ## 5. ما لم يُختبر بالكامل في المتصفح (بشفافية)

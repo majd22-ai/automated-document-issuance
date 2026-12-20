@@ -23,3 +23,5 @@
 | تحسين الأصول الثابتة (`public/assets`) | مكتمل | `ResponsiveImagesTest` (3/3) | صور الشعارات والمحافظ تظهر (`server.php` أُصلح) | انخفض حجم `public/assets` من `25.56 MB` إلى `16.77 MB` (`-34.4%`). |
 | جاهزية UI/UX للجوال وسطح المكتب | مكتمل | — | ناجح (`390×844` وDesktop) | أُصلح موضع `.operations-tools-launcher` (`static`) على الجوال، وحدود `#invoice-search`، وتعريب `due`. |
 | جاهزية قاعدة البيانات الفعلية للإطلاق | يحتاج موافقة | — | لم تُمس `e_issuance` (`216/12/11`) | النسخة الاحتياطية والخطة جاهزتان في `docs/MIGRATION_PLAN_2026-12-20.md`. |
+| ملفات التسليم والعرض الأكاديمي (P1) | مكتمل | `DemoDataSeeder` (Idempotent 2/2) + `pint --test` passed | ناجح (`e2e/demo-defense-verification.spec.js` 2/2: 4 أدوار + 4 PDFs + QR `/verify/{token}`) | `README.md`, `DEMO_SCRIPT.md`, `DEPLOYMENT.md`, `DESIGN_SYSTEM.md`, `DemoDataSeeder.php`, `setup-demo.bat`. |
+| أدوات P2 الاختيارية (`Mailpit`, `Larastan`, `axe-playwright`) | غير مثبتة محليًا | غير مشغّلة | — | فُحص توفرها (`False`) ولم يُدَّعَ تشغيلها؛ يمكن تثبيتها اختياريًا قبل المناقشة. |

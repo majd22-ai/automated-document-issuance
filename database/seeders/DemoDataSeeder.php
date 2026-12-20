@@ -239,32 +239,35 @@ class DemoDataSeeder extends Seeder
 
         foreach ($docSpecs as $spec) {
             $svc = GovernmentService::where('code', $spec['service_code'])->first();
-            $doc = CitizenDocument::where('document_number', $spec['number'])->first() ?? new CitizenDocument;
-            $doc->forceFill([
-                'user_id' => $citizen->id,
-                'government_service_id' => $svc?->id,
-                'document_type' => $spec['type_label'],
-                'document_type_code' => $spec['type_code'],
-                'document_number' => $spec['number'],
-                'status' => 'active',
-                'issued_at' => now()->toDateString(),
-                'expires_at' => $spec['expires_at'],
-                'issued_by' => $employee->id,
-                'issued_recorded_at' => now(),
-                'issuance_rules' => [
-                    'enabled' => true,
-                    'electronic_copy' => 'internal_html',
-                    'citizen_download' => true,
-                    'delivery' => [
-                        'methods' => ['pickup'],
-                        'centers' => ['مركز الإصدار الآلي — العرض الأكاديمي (صنعاء)'],
+            $doc = CitizenDocument::where('document_number', $spec['number'])->first();
+            if (! $doc) {
+                $doc = new CitizenDocument;
+                $doc->forceFill([
+                    'user_id' => $citizen->id,
+                    'government_service_id' => $svc?->id,
+                    'document_type' => $spec['type_label'],
+                    'document_type_code' => $spec['type_code'],
+                    'document_number' => $spec['number'],
+                    'status' => 'active',
+                    'issued_at' => now()->toDateString(),
+                    'expires_at' => $spec['expires_at'],
+                    'issued_by' => $employee->id,
+                    'issued_recorded_at' => now(),
+                    'issuance_rules' => [
+                        'enabled' => true,
+                        'electronic_copy' => 'internal_html',
+                        'citizen_download' => true,
+                        'delivery' => [
+                            'methods' => ['pickup'],
+                            'centers' => ['مركز الإصدار الآلي — العرض الأكاديمي (صنعاء)'],
+                        ],
                     ],
-                ],
-                'holder_snapshot' => $spec['snapshot'],
-                'verification_token' => $spec['token'],
-                'verification_token_hash' => hash('sha256', $spec['token']),
-                'verification_revoked_at' => null,
-            ])->save();
+                    'holder_snapshot' => $spec['snapshot'],
+                    'verification_token' => $spec['token'],
+                    'verification_token_hash' => hash('sha256', $spec['token']),
+                    'verification_revoked_at' => null,
+                ])->save();
+            }
 
             $hasPdf = DB::table('document_copies')
                 ->where('citizen_document_id', $doc->id)
@@ -272,31 +275,33 @@ class DemoDataSeeder extends Seeder
                 ->exists();
             if (! $hasPdf) {
                 try {
-                    $pdfGenerator->generate($doc, $employee);
+                    $pdfGenerator->generate($doc, $spec['type_code'], $employee);
                 } catch (\Throwable $e) {
                     $this->command?->warn("PDF generation note for {$spec['number']}: {$e->getMessage()}");
                 }
             }
         }
 
-        // Also seed an expired passport ready for renewal demo
-        $expiredPass = CitizenDocument::where('document_number', 'DEMO-PASS-OLD-0001')->first() ?? new CitizenDocument;
-        $expiredPass->forceFill([
-            'user_id' => $citizen->id,
-            'government_service_id' => GovernmentService::where('code', 'passport-first-issue')->value('id'),
-            'document_type' => 'جواز السفر',
-            'document_type_code' => 'passport',
-            'document_number' => 'DEMO-PASS-OLD-0001',
-            'status' => 'expired',
-            'issued_at' => now()->subYears(6)->subMonth()->toDateString(),
-            'expires_at' => now()->subMonth()->toDateString(),
-            'issued_by' => $employee->id,
-            'issued_recorded_at' => now()->subYears(6),
-            'holder_snapshot' => [
-                'full_name' => $citizen->name,
-                'national_id' => $citizen->national_id,
-            ],
-        ])->save();
+        // Also seed an expired passport ready for renewal demo (idempotent)
+        if (! CitizenDocument::where('document_number', 'DEMO-PASS-OLD-0001')->exists()) {
+            $expiredPass = new CitizenDocument;
+            $expiredPass->forceFill([
+                'user_id' => $citizen->id,
+                'government_service_id' => GovernmentService::where('code', 'passport-first-issue')->value('id'),
+                'document_type' => 'جواز السفر',
+                'document_type_code' => 'passport',
+                'document_number' => 'DEMO-PASS-OLD-0001',
+                'status' => 'expired',
+                'issued_at' => now()->subYears(6)->subMonth()->toDateString(),
+                'expires_at' => now()->subMonth()->toDateString(),
+                'issued_by' => $employee->id,
+                'issued_recorded_at' => now()->subYears(6),
+                'holder_snapshot' => [
+                    'full_name' => $citizen->name,
+                    'national_id' => $citizen->national_id,
+                ],
+            ])->save();
+        }
 
         $this->command?->info('DemoDataSeeder completed: 4 demo accounts + 4 verifiable PDF/QR documents seeded.');
     }

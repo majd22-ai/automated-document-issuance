@@ -70,10 +70,12 @@
 
 ---
 
-## 6. التقارير الخمسة المحدّثة
+## 6. التقارير والوثائق النهائية (محدّثة حتى 2026-12-21)
 
-1. [PROGRESS_REPORT.md](file:///c:/Users/w3h333/e-issuance/PROGRESS_REPORT.md)
-2. [PROJECT_COMPLETION_MATRIX.md](file:///c:/Users/w3h333/e-issuance/PROJECT_COMPLETION_MATRIX.md)
-3. [IMPLEMENTATION_LOG.md](file:///c:/Users/w3h333/e-issuance/IMPLEMENTATION_LOG.md)
-4. [BROWSER_E2E_REPORT.md](file:///c:/Users/w3h333/e-issuance/BROWSER_E2E_REPORT.md)
-5. [FINAL_COMPLETION_REPORT.md](file:///c:/Users/w3h333/e-issuance/FINAL_COMPLETION_REPORT.md)
+1. [DEFENSE_READINESS_ROADMAP.md](file:///c:/Users/w3h333/e-issuance/DEFENSE_READINESS_ROADMAP.md) — خارطة الطريق للتسليم للجنة المناقشة.
+2. [PROGRESS_REPORT.md](file:///c:/Users/w3h333/e-issuance/PROGRESS_REPORT.md) — نسب الإنجاز الموزونة وسجل التقدم.
+3. [PROJECT_COMPLETION_MATRIX.md](file:///c:/Users/w3h333/e-issuance/PROJECT_COMPLETION_MATRIX.md) — مصفوفة اكتمال الوحدات.
+4. [IMPLEMENTATION_LOG.md](file:///c:/Users/w3h333/e-issuance/IMPLEMENTATION_LOG.md) — سجل جميع الإصلاحات والتغييرات.
+5. [BROWSER_E2E_REPORT.md](file:///c:/Users/w3h333/e-issuance/BROWSER_E2E_REPORT.md) — تقرير اختبارات المتصفح واللقطات (`docs/e2e-2026-12-20/`).
+6. [FINAL_COMPLETION_REPORT.md](file:///c:/Users/w3h333/e-issuance/FINAL_COMPLETION_REPORT.md) — هذا التقرير النهائي.
+7. ملفات التسليم الأكاديمي: [README.md](file:///c:/Users/w3h333/e-issuance/README.md)، [DEMO_SCRIPT.md](file:///c:/Users/w3h333/e-issuance/DEMO_SCRIPT.md)، [DEPLOYMENT.md](file:///c:/Users/w3h333/e-issuance/DEPLOYMENT.md)، [DESIGN_SYSTEM.md](file:///c:/Users/w3h333/e-issuance/DESIGN_SYSTEM.md)، [DemoDataSeeder.php](file:///c:/Users/w3h333/e-issuance/database/seeders/DemoDataSeeder.php)، [setup-demo.bat](file:///c:/Users/w3h333/e-issuance/setup-demo.bat).

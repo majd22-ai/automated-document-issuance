@@ -65,3 +65,12 @@
 - **خطة الترحيل الآمنة والنسخة الاحتياطية:** [docs/MIGRATION_PLAN_2026-12-20.md](file:///c:/Users/w3h333/e-issuance/docs/MIGRATION_PLAN_2026-12-20.md) + `backup_e_issuance_2026-12-20.sql` (`2.96 MB`).
 - **اختبارات الإغلاق:** إضافة اختبار انتهاء الصلاحية والتهدئة وHTTP 429 في `tests/Feature/UserAuthenticationTest.php` (`36/36`)، وإنشاء [e2e/full-journeys.spec.js](file:///c:/Users/w3h333/e-issuance/e2e/full-journeys.spec.js) و[e2e/closure-journeys.spec.js](file:///c:/Users/w3h333/e-issuance/e2e/closure-journeys.spec.js).
 - **تحديث الرسم المعرفي:** `graphify update .` → `5,531` عقدة، `13,208` علاقة، `627` مجتمعًا.
+
+---
+
+## 6. تجهيز التسليم للجنة المناقشة (2026-12-21)
+
+- **P0.2 تنظيف Git:** أخذ نسخة احتياطية لـ `output.txt` وحذفه، وتنظيم الـ 224 ملفًا في 5 Commits محلية نظيفة (`8a8e135`, `14f3c30`, `77c0745`, `997eada`, `ef71a2f`) دون الدفع إلى GitHub.
+- **P0.3 بيانات العرض (`DemoDataSeeder.php` + `setup-demo.bat`):** إنشاء بذّار Idempotent لـ 4 حسابات عرض آمنة + 4 وثائق مُصدرة مع PDF حقيقية ورموز QR للتحقق (`DEMO-ID/PASS/LIC/BC-2026-0001`) + جواز منتهٍ للتجديد، واختباره مرتين متتاليتين (`SEED1=0`, `SEED2=0`) + التحقق عبر [e2e/demo-defense-verification.spec.js](file:///c:/Users/w3h333/e-issuance/e2e/demo-defense-verification.spec.js) (`2/2 passed`).
+- **P1 ملفات التسليم الأكاديمي:** تحديث [README.md](file:///c:/Users/w3h333/e-issuance/README.md)، وإنشاء [DEMO_SCRIPT.md](file:///c:/Users/w3h333/e-issuance/DEMO_SCRIPT.md)، و[DEPLOYMENT.md](file:///c:/Users/w3h333/e-issuance/DEPLOYMENT.md)، و[DESIGN_SYSTEM.md](file:///c:/Users/w3h333/e-issuance/DESIGN_SYSTEM.md) (مع مخطط ERD).
+- **P2 فحص الأدوات الاختيارية:** التحقق الصريح من عدم تثبيت `mailpit` و`phpstan/larastan` و`@axe-core/playwright` على الجهاز الحالي.
