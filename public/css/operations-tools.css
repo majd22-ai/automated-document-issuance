@@ -1,5 +1,5 @@
 .operations-tools[hidden],.operations-tools [hidden]{display:none!important}
-.operations-tools-launcher{position:fixed;left:16px;bottom:14px;z-index:1100;max-width:16rem;padding:.55rem .95rem;border:1px solid var(--primary-cyan-hover);border-radius:999px;background:var(--primary-cyan-hover);color:#fff;font:inherit;font-size:.85rem;font-weight:700;box-shadow:0 4px 16px #153f4338;cursor:pointer}
+.operations-tools-launcher{position:fixed;left:14px;bottom:14px;z-index:1100;max-width:15rem;padding:.45rem .85rem;border:1px solid var(--primary-cyan-hover);border-radius:999px;background:var(--primary-cyan-hover);color:#fff;font:inherit;font-size:.8rem;font-weight:700;box-shadow:0 4px 14px #153f4330;cursor:pointer;opacity:.94}
 .operations-tools-launcher:hover{background:#0f6f87}
 body:has(.operations-tools-launcher) #main-content{padding-bottom:68px}
 .operations-tools{position:fixed;top:0;bottom:0;left:0;width:min(var(--ops-tools-width,410px),100%);z-index:1200;display:flex;flex-direction:column;box-sizing:border-box;background:var(--primary-cyan-light);color:var(--text-main);box-shadow:12px 0 36px #142f3a30;border-right:1px solid var(--border-light)}

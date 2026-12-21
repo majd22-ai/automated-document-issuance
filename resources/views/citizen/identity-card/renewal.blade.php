@@ -22,14 +22,16 @@
       <p>الخطوة {{ $step }} من {{ count($steps) }}</p>
     </div>
     <nav aria-label="مراحل الاستمارة">
-      <ol class="identity-progress">
+      <ol class="identity-progress identity-progress--3">
         @foreach($steps as $number => $title)
           <li @class(['is-current' => $number === $step]) @if($number === $step) aria-current="step" @endif><span>{{ $number }}</span>{{ $title }}</li>
         @endforeach
       </ol>
     </nav>
-    <label for="renewal-completion">نسبة تقدم الاستمارة: {{ $completion }}٪</label>
-    <progress id="renewal-completion" max="100" value="{{ $completion }}">{{ $completion }}٪</progress>
+    <div class="identity-completion-wrap">
+      <label for="renewal-completion"><span>نسبة تقدم الاستمارة</span><bdi dir="ltr">{{ $completion }}%</bdi></label>
+      <progress id="renewal-completion" max="100" value="{{ $completion }}">{{ $completion }}%</progress>
+    </div>
 
     @if(session('status'))<p class="identity-notice" role="status">{{ session('status') }}</p>@endif
     @if($errors->any())

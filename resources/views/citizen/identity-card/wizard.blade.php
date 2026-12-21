@@ -15,8 +15,10 @@
     <a href="{{ route('citizen.identity-card.index') }}">جميع الاستمارات</a>
     <div class="identity-heading"><div><h1>استمارة طلب البطاقة الشخصية</h1><p>مرجع الاستمارة الداخلي: <b dir="ltr">{{ $form->reference }}</b> · {{ $form->statusLabel() }}</p></div><p>الخطوة {{ $step }} من 7</p></div>
     <nav aria-label="مراحل الاستمارة"><ol class="identity-progress">@foreach($steps as $number => $title)<li class="{{ $number === $step ? 'is-current' : '' }}" @if($number === $step) aria-current="step" @endif><span>{{ $number }}</span>{{ $title }}</li>@endforeach</ol></nav>
-    <label for="identity-completion">نسبة تقدم الاستمارة: {{ $completion }}٪</label>
-    <progress id="identity-completion" max="100" value="{{ $completion }}">{{ $completion }}٪</progress>
+    <div class="identity-completion-wrap">
+      <label for="identity-completion"><span>نسبة تقدم الاستمارة</span><bdi dir="ltr">{{ $completion }}%</bdi></label>
+      <progress id="identity-completion" max="100" value="{{ $completion }}">{{ $completion }}%</progress>
+    </div>
     @if(session('status') || session('success'))<p class="identity-notice" role="status">{{ session('status') ?? session('success') }}</p>@endif
     @if($errors->any())
         @php

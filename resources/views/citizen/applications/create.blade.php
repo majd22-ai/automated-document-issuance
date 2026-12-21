@@ -24,7 +24,7 @@
   @if(session('status'))<div class="alert alert-success" role="status">{{ session('status') }}</div>@endif
   @if(isset($report))@include('components.requirements-result', ['requirementsResult' => $report->toArray()])@endif
   @if($reasons)
-    <div class="alert alert-danger" role="alert"><h2>لا يمكن بدء الخدمة</h2><ul>@foreach($reasons as $reason)<li>{{ $reason }}</li>@endforeach</ul></div>
+    <div class="alert alert-danger" role="alert" style="display:flex;flex-direction:column;align-items:flex-start;gap:.5rem;margin-top:1rem;"><h2 style="margin:0;font-size:1.1rem;">لا يمكن بدء الخدمة</h2><ul style="margin:0;padding-inline-start:1.25rem;">@foreach($reasons as $reason)<li>{{ $reason }}</li>@endforeach</ul></div>
     <p>يمكن استكمال بيانات الاتصال من الملف الشخصي، أما التحقق الرسمي والشروط والموانع فتراجع لدى الجهة المختصة.</p>
   @else
     <p role="status">لم يتم إنشاء طلب بعد. أدخل البيانات ثم راجع الملخص وأقر بصحتها قبل الإرسال.</p>

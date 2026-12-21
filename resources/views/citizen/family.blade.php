@@ -30,7 +30,7 @@
       </div>
       <div class="form-group">
         <label for="dep-birth">تاريخ الميلاد</label>
-        <input id="dep-birth" type="date" name="birth_date" class="form-control" value="{{ old('birth_date') }}" required>
+        <input id="dep-birth" type="date" name="birth_date" class="form-control" lang="en" dir="ltr" value="{{ old('birth_date') }}" required>
       </div>
       <div class="form-group">
         <label for="dep-nat">الجنسية</label>
@@ -42,7 +42,7 @@
       </div>
       <div class="form-group">
         <label for="dep-doc-exp">تاريخ انتهاء الوثيقة</label>
-        <input id="dep-doc-exp" type="date" name="document_expiry" class="form-control" value="{{ old('document_expiry') }}">
+        <input id="dep-doc-exp" type="date" name="document_expiry" class="form-control" lang="en" dir="ltr" value="{{ old('document_expiry') }}">
       </div>
       <div class="form-group" style="display:flex;align-items:flex-end;">
         <button type="submit" class="btn btn-primary">إضافة التابع</button>

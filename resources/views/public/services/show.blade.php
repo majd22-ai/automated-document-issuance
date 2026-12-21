@@ -4,10 +4,10 @@
 <link rel="stylesheet" href="{{ asset('css/service-detail.css') }}?v={{ filemtime(public_path('css/service-detail.css')) }}">
 @endpush
 @section('content')
-<section class="page-hero"><div class="container"><h1>{{ $service->name }}</h1><p>{{ $service->description ?? 'الوصف قيد الاعتماد.' }}</p></div></section>
+<section class="page-hero"><div class="container"><h1>{{ $service->name }}</h1><p class="service-hero-meta">{{ \App\Models\GovernmentService::DOCUMENT_TYPES[$service->document_type] }} — {{ \App\Models\GovernmentService::OPERATIONS[$service->operation] }}</p></div></section>
 <section class="section service-detail"><div class="container"><div class="grid service-details-grid">
   <div>
-    <div class="card mb-3"><h2>وصف الخدمة</h2><p>{{ $service->description ?? 'لم يعتمد وصف الخدمة بعد.' }}</p><p>نوع الوثيقة: {{ \App\Models\GovernmentService::DOCUMENT_TYPES[$service->document_type] }} — العملية: {{ \App\Models\GovernmentService::OPERATIONS[$service->operation] }}</p></div>
+    <div class="card mb-3"><h2>وصف الخدمة</h2><p>{{ $service->description ?? 'لم يعتمد وصف الخدمة بعد.' }}</p></div>
     @if($service->code === 'license-first-issue')
       <div class="card mb-3"><h2>خطوات الطلب التجريبي</h2><ol class="requirements-list"><li>التحقق من بيانات الحساب وأي سجل مدني تجريبي مرتبط.</li><li>تعبئة الاستمارة وإرفاق المستندات المحددة في إعدادات الخدمة.</li><li>مراجعة الموظف المختص للطلب.</li><li>سداد الرسوم عند استحقاقها وفق إعدادات الخدمة.</li><li>تسجيل الفحص الطبي واختباري النظري والعملي من الموظفين المخولين.</li><li>تسجيل القرار النهائي ومتابعته من صفحة الطلب.</li></ol><p>الاختبارات والفحص تُسجل يدويًا في بيئة المحاكاة؛ لا يوجد تحقق خارجي تلقائي ولا تصدر رخصة رسمية.</p></div>
       <div class="card mb-3"><h2>فئات الرخصة المتاحة</h2><ul class="requirements-list">@forelse($service->workflow_rules['license_classes'] ?? [] as $licenseClass)<li>{{ $licenseClass }}</li>@empty<li>لم تُضف فئات معتمدة في إعدادات الخدمة بعد.</li>@endforelse</ul><p>المتطلبات والفئات والرسوم والمدة تظهر حسب إعدادات الخدمة المعتمدة داخل النظام.</p></div>
@@ -41,7 +41,7 @@
   <aside><div class="card">
     <h2>معلومات الخدمة</h2>
     <p>الحالة: {{ $service->is_active ? 'مفعّلة' : 'غير مفعّلة' }}</p>
-    <p>الرسوم: {{ $service->fee !== null ? $service->fee.' '.$service->currency : 'لم تُحدّد' }}</p>
+    <p>الرسوم: {{ $service->fee !== null ? number_format((float) $service->fee, fmod((float) $service->fee, 1) == 0.0 ? 0 : 2).' '.$service->currency : 'لم تُحدّد' }}</p>
     <p>المدة التقديرية: {{ $service->estimated_duration ?? 'لم تُحدّد' }}</p>
     @auth
       @if(auth()->user()->role === 'citizen')
@@ -57,7 +57,7 @@
         @else
         @if($service->is_active && $service->rules_approved)<p><a class="btn btn-outline" href="{{ route('citizen.services.attachments.index', $service) }}">استكمال الصور والمرفقات</a></p>@endif
         @if($reasons)
-          <div class="alert alert-danger" role="alert"><h3>لا يمكنك بدء الخدمة حاليًا</h3><ul>@foreach($reasons as $reason)<li>{{ $reason }}</li>@endforeach</ul></div>
+          <div class="alert alert-danger" role="alert" style="display:flex;flex-direction:column;align-items:flex-start;gap:.45rem;margin-top:.75rem;"><h3 style="margin:0;font-size:1rem;">لا يمكنك بدء الخدمة حاليًا</h3><ul style="margin:0;padding-inline-start:1.2rem;">@foreach($reasons as $reason)<li>{{ $reason }}</li>@endforeach</ul></div>
           <a href="{{ route('citizen.data') }}">مراجعة بياناتي</a>
         @else
           <form method="POST" action="{{ route('citizen.services.start', $service) }}">@csrf<button type="submit" class="btn btn-primary btn-block">بدء الخدمة</button></form>
@@ -70,13 +70,17 @@
       @endif
     @else
       @if($service->is_active)
-        <a class="btn btn-primary" href="{{ route('login', ['redirect' => $service->code === 'identity-first-issue' ? '/citizen/identity-card' : '/citizen/applications/new?service='.$service->code]) }}">تسجيل الدخول لبدء الطلب</a>
+        <a class="btn btn-primary" href="{{ route('login', ['redirect' => $service->code === 'identity-first-issue' ? route('citizen.identity-card.start') : '/citizen/applications/new?service='.$service->code]) }}">تسجيل الدخول لبدء الطلب</a>
       @endif
     @endauth
   </div></aside>
 </div></div></section>
 @if(isset($report))<section class="section"><div class="container">@include('components.requirements-result', ['requirementsResult' => $report->toArray()])</div></section>@endif
 @if($service->document_type === 'identity')
-@include('components.civil-registry-guide', ['guide' => config('civil_registry_guides.identity')])
+<section class="section"><div class="container"><div class="card">
+  <h2>دليل وثائق السجل المدني</h2>
+  <p>للاطلاع على المتطلبات الإرشادية الكاملة لخدمات البطاقة الشخصية وبقية وثائق السجل المدني في صفحة مستقلة:</p>
+  <a class="btn btn-outline" href="{{ route('services.civil-registry.guide', 'identity') }}">عرض دليل البطاقة الشخصية</a>
+</div></div></section>
 @endif
 @endsection

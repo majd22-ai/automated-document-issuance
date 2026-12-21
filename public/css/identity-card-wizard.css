@@ -30,6 +30,14 @@
 .witness-picker-cancel{margin-top:1rem;background:#fff;color:var(--primary-cyan-hover)}
 @media(max-width:480px){.witness-date-selects{gap:.35rem}.witness-date-selects select{padding-inline:.35rem}}
 
+.identity-progress--3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.identity-completion-wrap{margin-block:0 1.25rem}
+.identity-completion-wrap label{display:flex;justify-content:space-between;align-items:center;font-size:.9rem;font-weight:700;color:var(--text-secondary);margin-bottom:.4rem}
+.identity-completion-wrap progress{display:block;width:100%;height:10px;border:0;border-radius:999px;overflow:hidden;background:var(--border-light);accent-color:var(--primary-cyan-hover)}
+.identity-completion-wrap progress::-webkit-progress-bar{background:var(--border-light);border-radius:999px}
+.identity-completion-wrap progress::-webkit-progress-value{background:var(--primary-cyan-hover);border-radius:999px}
+.identity-completion-wrap progress::-moz-progress-bar{background:var(--primary-cyan-hover);border-radius:999px}
+@media(max-width:760px){.identity-progress--3{grid-template-columns:1fr}}
 .renewal-upload { background: var(--background-soft, #f9fafb); }
 .renewal-upload p { margin-block: .4rem .75rem; color: var(--text-secondary); }
 .renewal-upload input[type="file"] {

@@ -69,7 +69,7 @@
     $preservePageBanner = request()->routeIs('home', 'services.identity.*', 'services.passports.*', 'services.driving-licenses.*', 'services.civil-registry.*', 'services.catalog.show');
     $serviceBanner = match ($bannerRoute) {
       'services.identity' => [
-        'title' => 'خدمات البطاقة الشخصية', 'subtitle' => 'إصدار الهوية الشخصية وتجديدها واستبدالها',
+        'title' => 'خدمات الأحوال المدنية والسجل المدني', 'subtitle' => 'البطاقة الشخصية، شهادات الميلاد والوفاة، القيد العائلي، وتصحيح القيود',
         'agency' => 'assets/images/banner/civil-registry-logo.webp', 'agencyAlt' => 'شعار مصلحة الأحوال المدنية والسجل المدني',
         'agencyWidth' => 1080, 'agencyHeight' => 1092,
         'document' => 'assets/images/services/identity-document.webp', 'documentAlt' => 'صورة البطاقة الشخصية اليمنية',
@@ -83,7 +83,7 @@
         'documentWidth' => 1200, 'documentHeight' => 896,
       ],
       'services.driving-licenses' => [
-        'title' => 'خدمات رخصة القيادة', 'subtitle' => 'خدمات إصدار رخصة القيادة اليمنية وتجديدها',
+        'title' => 'خدمات الإدارة العامة للمرور', 'subtitle' => 'رخص القيادة، استمارات المركبات، نقل الملكية، والمخالفات المرورية',
         'agency' => 'assets/images/services/traffic-logo.webp', 'agencyAlt' => 'شعار الإدارة العامة للمرور',
         'agencyWidth' => 423, 'agencyHeight' => 405,
         'document' => 'assets/images/services/driving-license.webp', 'documentAlt' => 'صورة رخصة قيادة يمنية',
