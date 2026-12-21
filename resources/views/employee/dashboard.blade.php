@@ -11,6 +11,7 @@
         && ($item['key'] !== 'residence' || \App\Services\IdentityAttestations::enabled())
     ));
   $workModules = array_values(array_filter($visibleModules, fn ($item) => $item['key'] !== 'dashboard'));
+  $operationalSections = app(\App\Services\Workspace\EmployeeWorkspace::class)->operationalSections($employee, $visibleModules, $sectionCounts ?? []);
   $employeeShortName = implode(' ', array_slice(preg_split('/\s+/u', trim(auth()->user()->name), -1, PREG_SPLIT_NO_EMPTY), 0, 2));
 @endphp
 <x-workspace-heading title="مرحبًا، {{ $employeeShortName }}" role-label="مساحة الموظف" description="تعرض هذه المساحة المهام والخدمات التي فوضك بها مدير النظام فقط." />
@@ -70,15 +71,16 @@
   @endif
 </section>
 @endif
-@if($workModules !== [])
-<x-workspace-quick-links title="أقسام عملي المتاحة" :items="$workModules" />
+@if($operationalSections !== [])
+<x-employee-operational-hub title="الأقسام العملية" :sections="$operationalSections" />
 @endif
-@if($workModules === [])<div class="ops-empty"><h2>لا توجد مهام مفوضة حاليًا</h2><p>يحدد مدير النظام صلاحياتك قبل بدء العمل. يبقى ملفك الشخصي وإشعاراتك متاحين من الشريط العلوي.</p></div>@endif
+@if($operationalSections === [])<div class="ops-empty"><h2>لا توجد مهام مفوضة حاليًا</h2><p>يحدد مدير النظام صلاحياتك قبل بدء العمل. يبقى ملفك الشخصي وإشعاراتك متاحين من الشريط العلوي.</p></div>@endif
 @if(\App\Services\IdentityAttestations::enabled() && \App\Models\NeighborhoodOfficial::authorized($employee))
 <article class="card ops-card workspace-notice"><h2>اختصاصك: اعتماد السكن في حيك</h2><p>تظهر طلبات الشهادات الموجهة إليك فقط في قسم «شهادات السكن». لا يمنح هذا الاختصاص الوصول إلى معاملات الموظفين الآخرين أو ملفاتهم.</p></article>
 @endif
 <div class="ops-grid" aria-label="ملخص العمل">
-<article class="ops-metric"><strong>{{ count($workModules) }}</strong><p>أقسام عمل متاحة حسب التفويض</p></article>
+<article class="ops-metric"><strong>{{ count($operationalSections) }}</strong><p>أقسام عملية رئيسية متاحة</p></article>
+<article class="ops-metric"><strong>{{ count($workModules) }}</strong><p>مهام فرعية مخوّلة</p></article>
 <article class="ops-metric"><strong>{{ $grants->filter(fn($grant)=>collect(['can_review','can_approve','can_assign','can_issue','can_deliver','can_verify','can_activate'])->contains(fn($ability)=>(bool)$grant->{$ability}))->count() + ($passportGrantCount ?? 0) }}</strong><p>خدمات مفوضة</p></article>
 </div>
 @if($grants->isNotEmpty())

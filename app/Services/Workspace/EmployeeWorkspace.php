@@ -86,6 +86,96 @@ class EmployeeWorkspace
         return $items;
     }
 
+    /**
+     * Groups the employee's authorized modules into 6 unified operational sections
+     * without removing any route, function, or permission check.
+     *
+     * @param  array<int, array<string, string>>  $visibleModules
+     * @param  array<string, int>  $counts
+     * @return array<int, array<string, mixed>>
+     */
+    public function operationalSections(User $user, array $visibleModules, array $counts = []): array
+    {
+        $byKey = collect($visibleModules)
+            ->filter(fn ($item) => ($item['key'] ?? '') !== 'dashboard')
+            ->keyBy('key');
+
+        if ($byKey->isEmpty()) {
+            return [];
+        }
+
+        $pick = static function (array $keys) use ($byKey): array {
+            $items = [];
+            foreach ($keys as $key => $override) {
+                $moduleKey = is_int($key) ? $override : $key;
+                if (! $byKey->has($moduleKey)) {
+                    continue;
+                }
+                $base = $byKey->get($moduleKey);
+                if (is_array($override)) {
+                    $base = array_merge($base, $override);
+                }
+                $items[] = $base;
+            }
+
+            return $items;
+        };
+
+        $definitions = [
+            [
+                'key' => 'requests',
+                'title' => 'مراجعة الطلبات والقرارات',
+                'icon' => 'clipboard-list',
+                'description' => 'مراجعة الطلبات الواردة، اتخاذ قرار الموافقة أو الرفض أو الاستكمال، وتفعيل الحسابات.',
+                'count' => $counts['requests'] ?? null,
+                'count_label' => 'طلب نشط',
+                'items' => $pick([
+                    'review' => ['label' => 'مراجعة الطلبات واتخاذ القرار', 'description' => 'فحص الطلبات الواردة والموافقة عليها أو رفضها أو إعادتها للاستكمال.'],
+                    'activation' => ['label' => 'تفعيل حسابات المواطنين', 'description' => 'مراجعة طلبات تفعيل الحسابات واعتمادها بشريًا.'],
+                    'passport' => ['label' => 'مراجعة طلبات الجوازات', 'description' => 'اتخاذ قرارات طلبات الجوازات في مكاتبك المفوضة.'],
+                    'residence' => ['label' => 'اعتماد شهادات السكن', 'description' => 'مراجعة واعتماد شهادات السكن الموجهة إليك.'],
+                    'appointments' => ['label' => 'تأكيد حضور المواعيد', 'description' => 'تأكيد حضور المواطنين ومواعيدهم في المركز.'],
+                    'citizens' => ['label' => 'ملفات المواطنين', 'description' => 'استعراض بيانات المواطنين المرتبطة بقرارات المراجعة.'],
+                ]),
+            ],
+            [
+                'key' => 'audit',
+                'title' => 'تدقيق المرفقات والصور',
+                'icon' => 'shield',
+                'description' => 'فحص المرفقات والصور الشخصية واعتمادها أو طلب استبدالها.',
+                'count' => $counts['audit'] ?? null,
+                'count_label' => 'مرفق للمراجعة',
+                'items' => $pick([
+                    'attachments' => ['label' => 'مراجعة المرفقات والصور', 'description' => 'اعتماد أو رفض الصور والمستندات المرفقة من المواطنين.'],
+                ]),
+            ],
+            [
+                'key' => 'issuance',
+                'title' => 'إصدار الوثائق',
+                'icon' => 'file',
+                'description' => 'تأكيد جاهزية الطلبات المعتمدة وإصدار الوثائق الرسمية.',
+                'count' => $counts['issuance'] ?? null,
+                'count_label' => 'جاهز للإصدار',
+                'items' => $pick([
+                    'issuance' => ['label' => 'تأكيد إصدار الوثائق', 'description' => 'فحص الجاهزية النهائية واعتماد إصدار الوثيقة.'],
+                ]),
+            ],
+            [
+                'key' => 'delivery',
+                'title' => 'تسليم الوثائق',
+                'icon' => 'briefcase',
+                'description' => 'تسليم الوثائق الجاهزة للمستفيدين وتوثيق الاستلام الفعلي.',
+                'count' => $counts['delivery'] ?? null,
+                'count_label' => 'جاهز للتسليم',
+                'items' => $pick([
+                    'delivery' => ['label' => 'تسليم الوثائق وتوثيق الاستلام', 'description' => 'تسليم الوثيقة للمستفيد وتأكيد الاستلام.'],
+                ]),
+            ],
+        ];
+
+        return array_values(array_filter($definitions, fn (array $section) => $section['items'] !== []));
+    }
+
     public function allowsRoute(User $user, string $route): bool
     {
         if (str_starts_with($route, 'employee.lost-cards.')) {

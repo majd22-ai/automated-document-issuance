@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\GovernmentService;
 use App\Models\ServiceReviewPermission;
 use App\Models\User;
 use App\Notifications\CitizenActivity;
@@ -113,6 +114,35 @@ class WorkspaceExperienceTest extends TestCase
             ->assertDontSee('workspace-quick-links', false)
             ->getContent();
         $this->assertStringNotContainsString(route('employee.applications.index'), $html);
+
+        $service = GovernmentService::where('code', 'identity-first-issue')->firstOrFail();
+        (new ServiceReviewPermission)->forceFill([
+            'user_id' => $employee->id,
+            'government_service_id' => $service->id,
+            'can_review' => true,
+            'can_approve' => true,
+            'can_assign' => true,
+            'can_issue' => true,
+            'can_deliver' => true,
+            'can_verify' => true,
+            'can_manage_finance' => true,
+            'granted_by' => $admin->id,
+        ])->save();
+
+        $hubHtml = $this->actingAs($employee)->get(route('employee.dashboard'))
+            ->assertOk()
+            ->assertSee('مراجعة الطلبات والقرارات')
+            ->assertSee('تدقيق المرفقات والصور')
+            ->assertSee('إصدار الوثائق')
+            ->assertSee('تسليم الوثائق')
+            ->assertDontSee('data-emp-section="finance"', false)
+            ->assertDontSee('data-emp-section="decisions"', false)
+            ->assertSee(route('employee.applications.index'))
+            ->assertSee(route('employee.attachments.index'))
+            ->assertSee(route('employee.issuance.index'))
+            ->assertSee(route('employee.deliveries.index'))
+            ->getContent();
+        $this->assertSame(4, substr_count($hubHtml, 'data-emp-section='));
     }
 
     public function test_inbox_open_checks_current_request_permission_and_owns_read_actions(): void

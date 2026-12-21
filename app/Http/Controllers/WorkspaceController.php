@@ -2,8 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\CitizenAppointment;
+use App\Models\CitizenAttachment;
+use App\Models\CitizenDocument;
 use App\Models\CitizenServiceRequest;
 use App\Models\PassportOfficeEmployee;
+use App\Models\RequestCharge;
 use App\Services\Workspace\EmployeeWorkspace;
 use Illuminate\Http\Request;
 
@@ -21,7 +25,23 @@ class WorkspaceController extends Controller
                 ->orWhere('can_issue', true)->orWhere('can_deliver', true)->orWhere('can_view_reports', true))
             ->exists() ? 1 : 0;
 
-        return response()->view('employee.dashboard', compact('assigned', 'grants', 'passportGrantCount') + ['modules' => $workspace->modules($user)])->header('Cache-Control', 'no-store, private');
+        $sectionCounts = $ids === [] ? [] : [
+            'requests' => CitizenServiceRequest::whereIn('government_service_id', $ids)
+                ->whereNotIn('status', ['completed', 'rejected'])->count(),
+            'audit' => CitizenAttachment::whereIn('government_service_id', $ids)
+                ->whereNull('reviewed_at')->count(),
+            'finance' => RequestCharge::whereIn('government_service_id', $ids)
+                ->where('status', 'due')->count(),
+            'decisions' => CitizenAppointment::whereHas('application', fn ($q) => $q->whereIn('government_service_id', $ids))
+                ->whereIn('status', ['booked', 'confirmed'])->count(),
+            'issuance' => CitizenServiceRequest::whereIn('government_service_id', $ids)
+                ->where('status', 'approved')->count(),
+            'delivery' => CitizenDocument::whereHas('application', fn ($q) => $q->whereIn('government_service_id', $ids))
+                ->where('status', 'active')
+                ->whereDoesntHave('delivery', fn ($q) => $q->where('status', 'delivered'))->count(),
+        ];
+
+        return response()->view('employee.dashboard', compact('assigned', 'grants', 'passportGrantCount', 'sectionCounts') + ['modules' => $workspace->modules($user)])->header('Cache-Control', 'no-store, private');
     }
 
     public function citizen(Request $request)

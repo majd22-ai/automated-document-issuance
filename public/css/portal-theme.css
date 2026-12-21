@@ -1163,9 +1163,9 @@ input[type="date"] {
 .ops-shortcut:hover,
 .ops-quick-link:hover,
 a.card:hover {
-  background: #EDE0B8;
-  border-color: #d4b25c;
-  border-top-color: #b8912d;
+  background: #EDF9FC;
+  border-color: #b8e3ee;
+  border-top-color: #149fbe;
   color: #1a2e3a;
   transform: translateY(-3px);
   box-shadow: 0 22px 38px -6px rgba(184, 145, 45, 0.24);
@@ -1454,14 +1454,32 @@ button.is-loading::after {
 }
 
 /* Phase 4A (P0 — WCAG 1.4.3 Contrast): Surgical AA contrast using existing catalog #0b6b82 */
-.btn-primary {
-  background-color: var(--primary-cyan-aa, #0b6b82);
-  border-color: var(--primary-cyan-aa, #0b6b82);
+.btn-primary,
+button.btn-primary,
+a.btn-primary,
+.service-start-button,
+.gov-nav-button,
+.pd-button,
+.postal-page button,
+.witness-upload-button,
+.witness-picker-actions button,
+.operations-tools-launcher {
+  background-color: var(--primary-cyan, #149fbe);
+  border-color: var(--primary-cyan, #149fbe);
   color: #fff;
 }
-.btn-primary:hover {
-  background-color: var(--primary-cyan-aa-dark, #085466);
-  border-color: var(--primary-cyan-aa-dark, #085466);
+.btn-primary:hover,
+button.btn-primary:hover,
+a.btn-primary:hover,
+.service-start-button:hover,
+.gov-nav-button:hover,
+.pd-button:hover,
+.postal-page button:hover,
+.witness-upload-button:hover,
+.witness-picker-actions button:hover,
+.operations-tools-launcher:hover {
+  background-color: var(--primary-cyan-hover, #107f98);
+  border-color: var(--primary-cyan-hover, #107f98);
   color: #fff;
 }
 .btn-primary:focus-visible {
@@ -1542,11 +1560,11 @@ a.card,
 .ops-quick-link:hover,
 .gov-quick-action:hover,
 a.card:hover {
-  background: #EDE0B8;
+  background: #EDF9FC;
   color: #1a2e3a;
   transform: translateY(-3px);
-  box-shadow: 0 8px 24px rgba(184, 145, 45, 0.22);
-  border-color: #d4b25c;
+  box-shadow: 0 8px 24px rgba(20, 159, 190, 0.14);
+  border-color: #b8e3ee;
 }
 
 .gov-service-card:active,
