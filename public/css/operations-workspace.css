@@ -198,3 +198,11 @@
 .form-control:focus { outline:none; border-color:var(--primary-cyan); box-shadow:0 0 0 3px rgba(28,167,201,0.15); }
 .form-control[aria-invalid="true"] { border-color:var(--danger); }
 .form-control[aria-invalid="true"]:focus { box-shadow:0 0 0 3px rgba(220,53,69,0.15); }
+
+/* Phase 4A (P0 — WCAG 1.4.3 Contrast): Surgical AA contrast for operational table links */
+.ops-table-wrap table a,
+.ops-card table a { color:var(--primary-cyan-aa,#0b6b82); }
+.ops-table-wrap table a:hover,
+.ops-card table a:hover { color:var(--primary-cyan-aa-dark,#085466); }
+.ops-table-wrap table a:focus-visible,
+.ops-card table a:focus-visible { outline:3px solid var(--primary-gold,#d9b83f); outline-offset:2px; }

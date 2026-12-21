@@ -20,10 +20,12 @@ class GovernmentServiceController extends Controller
     public function index(Request $request): Response
     {
         $type = $request->route('documentType');
-        $services = GovernmentService::where('is_active', true)->whereNotIn('document_type', GovernmentService::RETIRED_PUBLIC_DOCUMENT_TYPES)
+        $services = GovernmentService::where('is_active', true)
+            ->whereNotIn('document_type', GovernmentService::RETIRED_PUBLIC_DOCUMENT_TYPES)
+            ->whereNotIn('code', GovernmentService::RETIRED_PUBLIC_CODES)
             ->whereIn('document_type', match ($type) {
-                'identity' => ['identity', 'birth_certificate', 'death_certificate', 'civil_correction', 'family_record'],
-                'driving_license' => ['driving_license', 'vehicle_registration', 'vehicle_transfer', 'traffic_violation'],
+                'identity' => ['identity', 'birth_certificate'],
+                'driving_license' => ['driving_license'],
                 default => [$type],
             })
             ->orderBy('id')->paginate(12);

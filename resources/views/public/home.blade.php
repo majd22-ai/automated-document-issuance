@@ -39,41 +39,6 @@
 
   <div class="gov-container"><div class="gold-divider"><span class="diamond"></span></div></div>
 
-  <section class="gov-quick-actions-section" aria-label="وصول سريع للخدمات الأساسية">
-    <div class="gov-container">
-      <div class="gov-quick-actions">
-        <a href="{{ route('public.verify') }}" class="gov-quick-action">
-          <span class="gov-quick-action__icon" aria-hidden="true"><x-icon name="shield" /></span>
-          <span class="gov-quick-action__text">
-            <strong>التحقق من وثيقة</strong>
-            <small>تحقق فوري برقم الوثيقة أو رمز QR</small>
-          </span>
-        </a>
-        <a href="{{ route('e-services.index') }}" class="gov-quick-action">
-          <span class="gov-quick-action__icon" aria-hidden="true"><x-icon name="briefcase" /></span>
-          <span class="gov-quick-action__text">
-            <strong>جميع الخدمات الإلكترونية</strong>
-            <small>بحث وتصفية فورية حسب القطاع</small>
-          </span>
-        </a>
-        <a href="{{ route('inquiry.reference') }}" class="gov-quick-action">
-          <span class="gov-quick-action__icon" aria-hidden="true"><x-icon name="search" /></span>
-          <span class="gov-quick-action__text">
-            <strong>الاستعلام عن طلب</strong>
-            <small>متابعة المعاملة بالرقم المرجعي</small>
-          </span>
-        </a>
-        <a href="{{ route('inquiries.index') }}" class="gov-quick-action">
-          <span class="gov-quick-action__icon" aria-hidden="true"><x-icon name="clipboard-list" /></span>
-          <span class="gov-quick-action__text">
-            <strong>الاستعلامات الموحدة</strong>
-            <small>استعراض المعاملات حسب القطاع والحالة</small>
-          </span>
-        </a>
-      </div>
-    </div>
-  </section>
-
   <section class="gov-services-section section" id="services">
     <div class="gov-container">
       <div class="section-header">
@@ -86,7 +51,7 @@
             <div class="gov-service-icon" aria-hidden="true"><x-icon name="identity" /></div>
             <div class="gov-service-card__copy">
               <h3>خدمات مصلحة الأحوال المدنية</h3>
-              <p>البطاقة الشخصية (إصدار، تجديد، بدل فاقد)، شهادات الميلاد والوفاة، القيد العائلي، وتصحيح السجل المدني.</p>
+              <p>إصدار شهادة ميلاد، وإصدار البطاقة الشخصية لأول مرة، وتجديد البطاقة، وبدل فاقد أو تالف.</p>
             </div>
           </div>
           <span class="gov-service-more">تصفح الخدمات <x-icon name="arrow-left" /></span>
@@ -96,7 +61,7 @@
             <div class="gov-service-icon" aria-hidden="true"><x-icon name="passport" /></div>
             <div class="gov-service-card__copy">
               <h3>خدمات مصلحة الهجرة والجوازات والجنسية</h3>
-              <p>إصدار جواز السفر، تجديد الجواز، وإصدار بدل فاقد أو تالف جواز سفر.</p>
+              <p>إصدار جواز السفر لأول مرة وتجديد جواز السفر.</p>
             </div>
           </div>
           <span class="gov-service-more">تصفح الخدمات <x-icon name="arrow-left" /></span>
@@ -105,8 +70,8 @@
           <div class="gov-service-card__top">
             <div class="gov-service-icon" aria-hidden="true"><x-icon name="car" /></div>
             <div class="gov-service-card__copy">
-              <h3>خدمات الإدارة العامة للمرور والمركبات</h3>
-              <p>رخص القيادة (إصدار، تجديد، بدل فاقد)، استمارة المركبة، نقل الملكية، والمخالفات المرورية.</p>
+              <h3>خدمات الإدارة العامة للمرور</h3>
+              <p>إصدار رخصة القيادة لأول مرة وتجديد رخصة القيادة.</p>
             </div>
           </div>
           <span class="gov-service-more">تصفح الخدمات <x-icon name="arrow-left" /></span>

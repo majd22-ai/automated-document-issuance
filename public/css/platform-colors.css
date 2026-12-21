@@ -1,13 +1,21 @@
-/* Shared colors from the homepage. */
+/* Shared colors from the homepage (canonical Yemeni brand palette + WCAG 2.2 AA tokens). */
 :root {
   --primary-cyan:#149fbe;
   --primary-cyan-hover:#107f98;
   --primary-cyan-light:#edf9fc;
+  --primary-cyan-aa:#0b6b82;
+  --primary-cyan-aa-dark:#085466;
+  --primary-cyan-text-aa:#0b6378;
   --primary-gold:#d9b83f;
   --primary-gold-light:#f5e9b9;
   --primary-black:#080808;
   --primary:var(--primary-cyan);
   --text-main:#30343b;
   --text-secondary:#60666d;
+  --text-muted-aa:#555d66;
+  --text-subtle-aa:#4f575f;
   --border-light:#e2e7eb;
+  --border-card:#e3e3e3;
+  --radius-card-lg:1rem;
+  --shadow-card-airy:0 17px 33px -2px rgba(28, 39, 49, 0.05);
 }

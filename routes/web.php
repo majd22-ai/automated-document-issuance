@@ -308,16 +308,8 @@ Route::middleware(['auth', 'role:citizen'])
         Route::get('/dashboard', [WorkspaceController::class, 'citizen'])->name('dashboard');
         Route::get('/reports', [CitizenPortalFeaturesController::class, 'reports'])->name('reports');
         Route::get('/digital-documents', [CitizenPortalFeaturesController::class, 'digitalDocuments'])->name('digital-documents');
-        Route::get('/family', [CitizenPortalFeaturesController::class, 'family'])->name('family');
-        Route::post('/family/dependents', [CitizenPortalFeaturesController::class, 'storeDependent'])->middleware('throttle:20,1')->name('family.dependents.store');
-        Route::patch('/family/dependents/{id}', [CitizenPortalFeaturesController::class, 'updateDependent'])->whereNumber('id')->name('family.dependents.update');
-        Route::delete('/family/dependents/{id}', [CitizenPortalFeaturesController::class, 'destroyDependent'])->whereNumber('id')->name('family.dependents.destroy');
-        Route::get('/vehicles', [CitizenPortalFeaturesController::class, 'vehicles'])->name('vehicles');
-        Route::post('/vehicles', [CitizenPortalFeaturesController::class, 'storeVehicle'])->middleware('throttle:20,1')->name('vehicles.store');
-        Route::post('/vehicles/violations/{id}/pay', [CitizenPortalFeaturesController::class, 'payViolation'])->whereNumber('id')->middleware('throttle:20,1')->name('vehicles.violations.pay');
         Route::patch('/contact-profile', [CitizenPortalFeaturesController::class, 'updateContact'])->middleware('throttle:20,1')->name('contact.update');
 
-        Route::get('/data', [CitizenDataController::class, 'show'])->name('data');
         Route::get('/account/status', [CitizenAccountController::class, 'status'])->name('account.status');
         Route::post('/account/mock-face', [MockActivationController::class, 'capture'])->middleware('throttle:6,1,mock-face:')->name('account.mock-face');
         Route::post('/account/mock-correction', [MockActivationController::class, 'correct'])->middleware('throttle:6,1,mock-correction:')->name('account.mock-correction');
@@ -356,7 +348,6 @@ Route::middleware(['auth', 'role:citizen'])
         Route::post('/applications/{id}/appointments', [AppointmentController::class, 'book'])->middleware('throttle:20,1')->name('applications.appointments.store');
         Route::patch('/appointments/{appointment}', [AppointmentController::class, 'change'])->name('appointments.update');
 
-        Route::get('/documents', [CitizenDataController::class, 'documents'])->name('documents.index');
         Route::get('/documents/{id}', [DocumentIssuanceController::class, 'show'])->name('documents.show');
         Route::get('/documents/{id}/preview', [DocumentIssuanceController::class, 'preview'])->name('documents.preview');
         Route::get('/documents/{id}/download', [DocumentIssuanceController::class, 'download'])->name('documents.download');

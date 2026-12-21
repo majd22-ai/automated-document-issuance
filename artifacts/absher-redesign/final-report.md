@@ -67,6 +67,18 @@ Visually inspected key After captures (`home-1440.png`, `home-390.png`, `e-servi
 
 ---
 
-## 6. Remaining Notes
+## 6. Post-Redesign UI/UX Gap Closure (100% Automated Engineering Polish)
+- **CSS Token Unification:** Resolved the cascade conflict between `resources/css/design-system.css` and `public/css/platform-colors.css` by aligning all brand colors (`#149fbe`, `#107f98`, `#edf9fc`, `#d9b83f`, `#f5e9b9`, `#080808`, `#30343b`, `#60666d`, `#e2e7eb`) and adding canonical WCAG 2.2 AA & airy card tokens (`--primary-cyan-aa`, `--primary-cyan-aa-dark`, `--primary-cyan-text-aa`, `--text-muted-aa`, `--text-subtle-aa`, `--border-card`, `--radius-card-lg`, `--shadow-card-airy`).
+- **CSP-Safe Interactive UX:**
+  - `public/js/password-strength.js`: live Arabic RTL password strength meter (`ضعيفة` / `متوسطة` / `جيدة` / `قوية`) with `role="status"` & `aria-live="polite"` criteria checklist on `new-password` fields.
+  - `public/js/ux-polish.js` + `.ux-skeleton`: non-blocking form submit loading spinner and reusable shimmer utility respecting `prefers-reduced-motion: reduce`.
+  - `public/js/appointments-calendar.js` + `public/js/portal-demo.js`: interactive RTL monthly calendar on both `/citizen/appointments` and `/appointments/book`.
+- **Expanded Automated Accessibility & Keyboard QA (`e2e/a11y.spec.js`):**
+  - **11/11 key pages** (including `/citizen/appointments`) passed WCAG 2.2 AA with **`critical=0, serious=0, moderate=0, minor=0`**.
+  - Verified keyboard `Tab` focus on `#main-content` skip-link, `Escape` closing header dropdowns, RTL landmarks (`<header>`, `<nav>`, `<main>`, `<footer>`), live password strength transitions, and monthly calendar interaction with **0 JS errors** and **0px horizontal overflow** (`1440px` & `390px`).
+  - Visual screenshots captured & inspected: `after/password-strength-1440.png`, `after/appointments-calendar-1440.png`, `after/appointments-calendar-390.png`.
+
+## 7. Remaining Notes
 - Changes are currently in the local working tree ready for your review and commit/push whenever you choose (recovery branch `backup/pre-absher-redesign-20261221` is preserved).
 - Inner Absher `/wps/portal/` pages remained blocked (`HTTP 503`) by upstream firewall and were not claimed as analyzed.
+- Human-only sessions (manual NVDA screen-reader listening & live usability testing with external human participants) are outside automated tooling scope and can be run manually before/during defense if desired.

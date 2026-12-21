@@ -1,0 +1,932 @@
+{
+  "generatedAt": "2026-12-21",
+  "totalBladeComponents": 53,
+  "categoriesSummary": {
+    "Navigation Components": 3,
+    "Tables": 1,
+    "Form Controls": 5,
+    "Service Components": 29,
+    "Dialogs / Modals": 2,
+    "Cards": 7,
+    "Layout Components": 6
+  },
+  "components": [
+    {
+      "name": "account-navigation",
+      "category": "Navigation Components",
+      "file": "resources/views/components/account-navigation.blade.php",
+      "lines": 49,
+      "usageCount": 1,
+      "usedInFilesCount": 1,
+      "usedInSample": [
+        "resources/views/components/public-header.blade.php"
+      ],
+      "accessibilitySignals": {
+        "hasAriaOrRole": true,
+        "hasInlineStyle": true
+      },
+      "cssVariablesReferenced": [
+        "--primary-gold"
+      ]
+    },
+    {
+      "name": "attachment-list",
+      "category": "Tables",
+      "file": "resources/views/components/attachment-list.blade.php",
+      "lines": 15,
+      "usageCount": 4,
+      "usedInFilesCount": 4,
+      "usedInSample": [
+        "resources/views/citizen/applications/preview.blade.php",
+        "resources/views/citizen/attachments/index.blade.php",
+        "resources/views/components/request-details.blade.php",
+        "resources/views/employee/attachments/index.blade.php"
+      ],
+      "accessibilitySignals": {
+        "hasAriaOrRole": false,
+        "hasInlineStyle": true
+      },
+      "cssVariablesReferenced": []
+    },
+    {
+      "name": "birth-certificate-fields",
+      "category": "Form Controls",
+      "file": "resources/views/components/birth-certificate-fields.blade.php",
+      "lines": 40,
+      "usageCount": 1,
+      "usedInFilesCount": 1,
+      "usedInSample": [
+        "resources/views/citizen/applications/create.blade.php"
+      ],
+      "accessibilitySignals": {
+        "hasAriaOrRole": false,
+        "hasInlineStyle": false
+      },
+      "cssVariablesReferenced": []
+    },
+    {
+      "name": "birth-details",
+      "category": "Service Components",
+      "file": "resources/views/components/birth-details.blade.php",
+      "lines": 69,
+      "usageCount": 1,
+      "usedInFilesCount": 1,
+      "usedInSample": [
+        "resources/views/citizen/identity-card/wizard.blade.php"
+      ],
+      "accessibilitySignals": {
+        "hasAriaOrRole": true,
+        "hasInlineStyle": false
+      },
+      "cssVariablesReferenced": []
+    },
+    {
+      "name": "citizen-details",
+      "category": "Service Components",
+      "file": "resources/views/components/citizen-details.blade.php",
+      "lines": 23,
+      "usageCount": 3,
+      "usedInFilesCount": 3,
+      "usedInSample": [
+        "resources/views/citizen/data.blade.php",
+        "resources/views/employee/citizens/show.blade.php",
+        "resources/views/employee/reviews/show.blade.php"
+      ],
+      "accessibilitySignals": {
+        "hasAriaOrRole": true,
+        "hasInlineStyle": true
+      },
+      "cssVariablesReferenced": []
+    },
+    {
+      "name": "citizen-documents",
+      "category": "Service Components",
+      "file": "resources/views/components/citizen-documents.blade.php",
+      "lines": 20,
+      "usageCount": 2,
+      "usedInFilesCount": 2,
+      "usedInSample": [
+        "resources/views/citizen/documents/index.blade.php",
+        "resources/views/employee/citizens/show.blade.php"
+      ],
+      "accessibilitySignals": {
+        "hasAriaOrRole": true,
+        "hasInlineStyle": true
+      },
+      "cssVariablesReferenced": []
+    },
+    {
+      "name": "citizen-requests",
+      "category": "Service Components",
+      "file": "resources/views/components/citizen-requests.blade.php",
+      "lines": 44,
+      "usageCount": 2,
+      "usedInFilesCount": 2,
+      "usedInSample": [
+        "resources/views/citizen/applications/index.blade.php",
+        "resources/views/employee/citizens/show.blade.php"
+      ],
+      "accessibilitySignals": {
+        "hasAriaOrRole": false,
+        "hasInlineStyle": true
+      },
+      "cssVariablesReferenced": []
+    },
+    {
+      "name": "civil-registry-guide",
+      "category": "Service Components",
+      "file": "resources/views/components/civil-registry-guide.blade.php",
+      "lines": 11,
+      "usageCount": 1,
+      "usedInFilesCount": 1,
+      "usedInSample": [
+        "resources/views/public/services/civil-registry-guide.blade.php"
+      ],
+      "accessibilitySignals": {
+        "hasAriaOrRole": true,
+        "hasInlineStyle": false
+      },
+      "cssVariablesReferenced": []
+    },
+    {
+      "name": "civil-registry-links",
+      "category": "Service Components",
+      "file": "resources/views/components/civil-registry-links.blade.php",
+      "lines": 6,
+      "usageCount": 1,
+      "usedInFilesCount": 1,
+      "usedInSample": [
+        "resources/views/public/services/index.blade.php"
+      ],
+      "accessibilitySignals": {
+        "hasAriaOrRole": false,
+        "hasInlineStyle": false
+      },
+      "cssVariablesReferenced": []
+    },
+    {
+      "name": "civil-registry-simulation",
+      "category": "Service Components",
+      "file": "resources/views/components/civil-registry-simulation.blade.php",
+      "lines": 42,
+      "usageCount": 1,
+      "usedInFilesCount": 1,
+      "usedInSample": [
+        "resources/views/components/operations-tools.blade.php"
+      ],
+      "accessibilitySignals": {
+        "hasAriaOrRole": true,
+        "hasInlineStyle": false
+      },
+      "cssVariablesReferenced": []
+    },
+    {
+      "name": "confirm-dialog",
+      "category": "Dialogs / Modals",
+      "file": "resources/views/components/confirm-dialog.blade.php",
+      "lines": 33,
+      "usageCount": 2,
+      "usedInFilesCount": 2,
+      "usedInSample": [
+        "resources/views/citizen/family.blade.php",
+        "resources/views/postal/collection.blade.php"
+      ],
+      "accessibilitySignals": {
+        "hasAriaOrRole": true,
+        "hasInlineStyle": false
+      },
+      "cssVariablesReferenced": []
+    },
+    {
+      "name": "demo-civil-registry-window",
+      "category": "Service Components",
+      "file": "resources/views/components/demo-civil-registry-window.blade.php",
+      "lines": 48,
+      "usageCount": 1,
+      "usedInFilesCount": 1,
+      "usedInSample": [
+        "resources/views/components/operations-tools.blade.php"
+      ],
+      "accessibilitySignals": {
+        "hasAriaOrRole": true,
+        "hasInlineStyle": false
+      },
+      "cssVariablesReferenced": []
+    },
+    {
+      "name": "demo-postal-panel",
+      "category": "Service Components",
+      "file": "resources/views/components/demo-postal-panel.blade.php",
+      "lines": 71,
+      "usageCount": 1,
+      "usedInFilesCount": 1,
+      "usedInSample": [
+        "resources/views/components/operations-tools.blade.php"
+      ],
+      "accessibilitySignals": {
+        "hasAriaOrRole": true,
+        "hasInlineStyle": false
+      },
+      "cssVariablesReferenced": []
+    },
+    {
+      "name": "driving-license-fields",
+      "category": "Form Controls",
+      "file": "resources/views/components/driving-license-fields.blade.php",
+      "lines": 40,
+      "usageCount": 1,
+      "usedInFilesCount": 1,
+      "usedInSample": [
+        "resources/views/citizen/applications/create.blade.php"
+      ],
+      "accessibilitySignals": {
+        "hasAriaOrRole": true,
+        "hasInlineStyle": false
+      },
+      "cssVariablesReferenced": []
+    },
+    {
+      "name": "icon",
+      "category": "Service Components",
+      "file": "resources/views/components/icon.blade.php",
+      "lines": 3,
+      "usageCount": 64,
+      "usedInFilesCount": 15,
+      "usedInSample": [
+        "resources/views/admin/roles/index.blade.php",
+        "resources/views/admin/services/edit.blade.php",
+        "resources/views/citizen/identity-card/renewal.blade.php",
+        "resources/views/components/account-navigation.blade.php",
+        "resources/views/components/location-map.blade.php",
+        "resources/views/components/public-footer.blade.php",
+        "resources/views/components/public-header.blade.php",
+        "resources/views/components/service-catalog-card.blade.php"
+      ],
+      "accessibilitySignals": {
+        "hasAriaOrRole": true,
+        "hasInlineStyle": false
+      },
+      "cssVariablesReferenced": []
+    },
+    {
+      "name": "identity-attestation-stamp",
+      "category": "Cards",
+      "file": "resources/views/components/identity-attestation-stamp.blade.php",
+      "lines": 17,
+      "usageCount": 5,
+      "usedInFilesCount": 5,
+      "usedInSample": [
+        "resources/views/components/identity-card-summary.blade.php",
+        "resources/views/components/neighborhood-phone.blade.php",
+        "resources/views/employee/neighborhood-attestation.blade.php",
+        "resources/views/identity-workflow/print.blade.php",
+        "resources/views/simulation/identity-attestations/show.blade.php"
+      ],
+      "accessibilitySignals": {
+        "hasAriaOrRole": true,
+        "hasInlineStyle": false
+      },
+      "cssVariablesReferenced": []
+    },
+    {
+      "name": "identity-card-attestation",
+      "category": "Cards",
+      "file": "resources/views/components/identity-card-attestation.blade.php",
+      "lines": 50,
+      "usageCount": 3,
+      "usedInFilesCount": 2,
+      "usedInSample": [
+        "resources/views/citizen/identity-card/wizard.blade.php",
+        "resources/views/employee/identity-card/show.blade.php"
+      ],
+      "accessibilitySignals": {
+        "hasAriaOrRole": true,
+        "hasInlineStyle": false
+      },
+      "cssVariablesReferenced": []
+    },
+    {
+      "name": "identity-card-summary",
+      "category": "Cards",
+      "file": "resources/views/components/identity-card-summary.blade.php",
+      "lines": 54,
+      "usageCount": 4,
+      "usedInFilesCount": 3,
+      "usedInSample": [
+        "resources/views/citizen/identity-card/wizard.blade.php",
+        "resources/views/employee/identity-card/show.blade.php",
+        "resources/views/identity-workflow/administration-show.blade.php"
+      ],
+      "accessibilitySignals": {
+        "hasAriaOrRole": true,
+        "hasInlineStyle": false
+      },
+      "cssVariablesReferenced": []
+    },
+    {
+      "name": "identity-journey-summary",
+      "category": "Cards",
+      "file": "resources/views/components/identity-journey-summary.blade.php",
+      "lines": 28,
+      "usageCount": 2,
+      "usedInFilesCount": 2,
+      "usedInSample": [
+        "resources/views/operations/request.blade.php",
+        "resources/views/tracking/show.blade.php"
+      ],
+      "accessibilitySignals": {
+        "hasAriaOrRole": true,
+        "hasInlineStyle": true
+      },
+      "cssVariablesReferenced": []
+    },
+    {
+      "name": "identity-journey",
+      "category": "Service Components",
+      "file": "resources/views/components/identity-journey.blade.php",
+      "lines": 62,
+      "usageCount": 3,
+      "usedInFilesCount": 3,
+      "usedInSample": [
+        "resources/views/employee/reviews/show.blade.php",
+        "resources/views/identity-workflow/administration-show.blade.php",
+        "resources/views/identity-workflow/device.blade.php"
+      ],
+      "accessibilitySignals": {
+        "hasAriaOrRole": true,
+        "hasInlineStyle": true
+      },
+      "cssVariablesReferenced": []
+    },
+    {
+      "name": "image-preload",
+      "category": "Service Components",
+      "file": "resources/views/components/image-preload.blade.php",
+      "lines": 9,
+      "usageCount": 3,
+      "usedInFilesCount": 1,
+      "usedInSample": [
+        "resources/views/layouts/public.blade.php"
+      ],
+      "accessibilitySignals": {
+        "hasAriaOrRole": false,
+        "hasInlineStyle": false
+      },
+      "cssVariablesReferenced": []
+    },
+    {
+      "name": "initial-identity-review",
+      "category": "Service Components",
+      "file": "resources/views/components/initial-identity-review.blade.php",
+      "lines": 165,
+      "usageCount": 1,
+      "usedInFilesCount": 1,
+      "usedInSample": [
+        "resources/views/employee/reviews/show.blade.php"
+      ],
+      "accessibilitySignals": {
+        "hasAriaOrRole": true,
+        "hasInlineStyle": true
+      },
+      "cssVariablesReferenced": []
+    },
+    {
+      "name": "integration-rules-editor",
+      "category": "Service Components",
+      "file": "resources/views/components/integration-rules-editor.blade.php",
+      "lines": 5,
+      "usageCount": 0,
+      "usedInFilesCount": 0,
+      "usedInSample": [],
+      "accessibilitySignals": {
+        "hasAriaOrRole": false,
+        "hasInlineStyle": false
+      },
+      "cssVariablesReferenced": []
+    },
+    {
+      "name": "integration-status",
+      "category": "Cards",
+      "file": "resources/views/components/integration-status.blade.php",
+      "lines": 9,
+      "usageCount": 1,
+      "usedInFilesCount": 1,
+      "usedInSample": [
+        "resources/views/components/request-details.blade.php"
+      ],
+      "accessibilitySignals": {
+        "hasAriaOrRole": false,
+        "hasInlineStyle": false
+      },
+      "cssVariablesReferenced": []
+    },
+    {
+      "name": "location-map",
+      "category": "Service Components",
+      "file": "resources/views/components/location-map.blade.php",
+      "lines": 26,
+      "usageCount": 1,
+      "usedInFilesCount": 1,
+      "usedInSample": [
+        "resources/views/public/home.blade.php"
+      ],
+      "accessibilitySignals": {
+        "hasAriaOrRole": true,
+        "hasInlineStyle": false
+      },
+      "cssVariablesReferenced": []
+    },
+    {
+      "name": "mobile-attestation-simulator",
+      "category": "Cards",
+      "file": "resources/views/components/mobile-attestation-simulator.blade.php",
+      "lines": 13,
+      "usageCount": 1,
+      "usedInFilesCount": 1,
+      "usedInSample": [
+        "resources/views/components/operations-tools.blade.php"
+      ],
+      "accessibilitySignals": {
+        "hasAriaOrRole": true,
+        "hasInlineStyle": false
+      },
+      "cssVariablesReferenced": []
+    },
+    {
+      "name": "mock-civil-service-filter",
+      "category": "Service Components",
+      "file": "resources/views/components/mock-civil-service-filter.blade.php",
+      "lines": 11,
+      "usageCount": 2,
+      "usedInFilesCount": 2,
+      "usedInSample": [
+        "resources/views/admin/mock-civil-registry/index.blade.php",
+        "resources/views/components/civil-registry-simulation.blade.php"
+      ],
+      "accessibilitySignals": {
+        "hasAriaOrRole": false,
+        "hasInlineStyle": false
+      },
+      "cssVariablesReferenced": []
+    },
+    {
+      "name": "neighborhood-phone",
+      "category": "Service Components",
+      "file": "resources/views/components/neighborhood-phone.blade.php",
+      "lines": 35,
+      "usageCount": 2,
+      "usedInFilesCount": 2,
+      "usedInSample": [
+        "resources/views/components/identity-card-attestation.blade.php",
+        "resources/views/simulation/identity-attestations/show.blade.php"
+      ],
+      "accessibilitySignals": {
+        "hasAriaOrRole": true,
+        "hasInlineStyle": false
+      },
+      "cssVariablesReferenced": []
+    },
+    {
+      "name": "operations-sidebar",
+      "category": "Layout Components",
+      "file": "resources/views/components/operations-sidebar.blade.php",
+      "lines": 43,
+      "usageCount": 1,
+      "usedInFilesCount": 1,
+      "usedInSample": [
+        "resources/views/layouts/public.blade.php"
+      ],
+      "accessibilitySignals": {
+        "hasAriaOrRole": true,
+        "hasInlineStyle": false
+      },
+      "cssVariablesReferenced": []
+    },
+    {
+      "name": "operations-tools",
+      "category": "Service Components",
+      "file": "resources/views/components/operations-tools.blade.php",
+      "lines": 189,
+      "usageCount": 2,
+      "usedInFilesCount": 1,
+      "usedInSample": [
+        "resources/views/layouts/public.blade.php"
+      ],
+      "accessibilitySignals": {
+        "hasAriaOrRole": true,
+        "hasInlineStyle": true
+      },
+      "cssVariablesReferenced": []
+    },
+    {
+      "name": "page-banner",
+      "category": "Layout Components",
+      "file": "resources/views/components/page-banner.blade.php",
+      "lines": 34,
+      "usageCount": 1,
+      "usedInFilesCount": 1,
+      "usedInSample": [
+        "resources/views/layouts/public.blade.php"
+      ],
+      "accessibilitySignals": {
+        "hasAriaOrRole": true,
+        "hasInlineStyle": false
+      },
+      "cssVariablesReferenced": []
+    },
+    {
+      "name": "portal-demo",
+      "category": "Service Components",
+      "file": "resources/views/components/portal-demo.blade.php",
+      "lines": 12,
+      "usageCount": 3,
+      "usedInFilesCount": 3,
+      "usedInSample": [
+        "resources/views/citizen/appointments/index.blade.php",
+        "resources/views/citizen/payments/index.blade.php",
+        "resources/views/public/appointments.blade.php"
+      ],
+      "accessibilitySignals": {
+        "hasAriaOrRole": false,
+        "hasInlineStyle": false
+      },
+      "cssVariablesReferenced": []
+    },
+    {
+      "name": "public-footer",
+      "category": "Navigation Components",
+      "file": "resources/views/components/public-footer.blade.php",
+      "lines": 38,
+      "usageCount": 1,
+      "usedInFilesCount": 1,
+      "usedInSample": [
+        "resources/views/layouts/public.blade.php"
+      ],
+      "accessibilitySignals": {
+        "hasAriaOrRole": true,
+        "hasInlineStyle": false
+      },
+      "cssVariablesReferenced": []
+    },
+    {
+      "name": "public-header",
+      "category": "Navigation Components",
+      "file": "resources/views/components/public-header.blade.php",
+      "lines": 144,
+      "usageCount": 1,
+      "usedInFilesCount": 1,
+      "usedInSample": [
+        "resources/views/layouts/public.blade.php"
+      ],
+      "accessibilitySignals": {
+        "hasAriaOrRole": true,
+        "hasInlineStyle": false
+      },
+      "cssVariablesReferenced": []
+    },
+    {
+      "name": "request-details",
+      "category": "Service Components",
+      "file": "resources/views/components/request-details.blade.php",
+      "lines": 54,
+      "usageCount": 5,
+      "usedInFilesCount": 5,
+      "usedInSample": [
+        "resources/views/citizen/applications/show.blade.php",
+        "resources/views/employee/applications/readonly.blade.php",
+        "resources/views/employee/issuance/review.blade.php",
+        "resources/views/employee/reviews/show.blade.php",
+        "resources/views/tracking/show.blade.php"
+      ],
+      "accessibilitySignals": {
+        "hasAriaOrRole": true,
+        "hasInlineStyle": true
+      },
+      "cssVariablesReferenced": []
+    },
+    {
+      "name": "request-filters",
+      "category": "Service Components",
+      "file": "resources/views/components/request-filters.blade.php",
+      "lines": 6,
+      "usageCount": 1,
+      "usedInFilesCount": 1,
+      "usedInSample": [
+        "resources/views/citizen/applications/index.blade.php"
+      ],
+      "accessibilitySignals": {
+        "hasAriaOrRole": false,
+        "hasInlineStyle": true
+      },
+      "cssVariablesReferenced": []
+    },
+    {
+      "name": "request-progress",
+      "category": "Service Components",
+      "file": "resources/views/components/request-progress.blade.php",
+      "lines": 65,
+      "usageCount": 2,
+      "usedInFilesCount": 2,
+      "usedInSample": [
+        "resources/views/admin/requests/show.blade.php",
+        "resources/views/tracking/show.blade.php"
+      ],
+      "accessibilitySignals": {
+        "hasAriaOrRole": true,
+        "hasInlineStyle": false
+      },
+      "cssVariablesReferenced": []
+    },
+    {
+      "name": "request-wizard-assets",
+      "category": "Service Components",
+      "file": "resources/views/components/request-wizard-assets.blade.php",
+      "lines": 10,
+      "usageCount": 3,
+      "usedInFilesCount": 3,
+      "usedInSample": [
+        "resources/views/citizen/applications/create.blade.php",
+        "resources/views/citizen/applications/preview.blade.php",
+        "resources/views/passport/create.blade.php"
+      ],
+      "accessibilitySignals": {
+        "hasAriaOrRole": false,
+        "hasInlineStyle": false
+      },
+      "cssVariablesReferenced": []
+    },
+    {
+      "name": "request-wizard-controls",
+      "category": "Service Components",
+      "file": "resources/views/components/request-wizard-controls.blade.php",
+      "lines": 5,
+      "usageCount": 2,
+      "usedInFilesCount": 2,
+      "usedInSample": [
+        "resources/views/citizen/applications/create.blade.php",
+        "resources/views/passport/create.blade.php"
+      ],
+      "accessibilitySignals": {
+        "hasAriaOrRole": false,
+        "hasInlineStyle": false
+      },
+      "cssVariablesReferenced": []
+    },
+    {
+      "name": "request-wizard-progress",
+      "category": "Service Components",
+      "file": "resources/views/components/request-wizard-progress.blade.php",
+      "lines": 27,
+      "usageCount": 3,
+      "usedInFilesCount": 3,
+      "usedInSample": [
+        "resources/views/citizen/applications/create.blade.php",
+        "resources/views/citizen/applications/preview.blade.php",
+        "resources/views/passport/create.blade.php"
+      ],
+      "accessibilitySignals": {
+        "hasAriaOrRole": true,
+        "hasInlineStyle": false
+      },
+      "cssVariablesReferenced": []
+    },
+    {
+      "name": "requirements-result",
+      "category": "Service Components",
+      "file": "resources/views/components/requirements-result.blade.php",
+      "lines": 50,
+      "usageCount": 7,
+      "usedInFilesCount": 6,
+      "usedInSample": [
+        "resources/views/citizen/applications/create.blade.php",
+        "resources/views/components/request-details.blade.php",
+        "resources/views/employee/issuance/review.blade.php",
+        "resources/views/employee/reviews/show.blade.php",
+        "resources/views/operations/request.blade.php",
+        "resources/views/public/services/show.blade.php"
+      ],
+      "accessibilitySignals": {
+        "hasAriaOrRole": true,
+        "hasInlineStyle": true
+      },
+      "cssVariablesReferenced": [
+        "--background-table-header",
+        "--border-light",
+        "--text-secondary"
+      ]
+    },
+    {
+      "name": "residence-country-selects",
+      "category": "Form Controls",
+      "file": "resources/views/components/residence-country-selects.blade.php",
+      "lines": 28,
+      "usageCount": 1,
+      "usedInFilesCount": 1,
+      "usedInSample": [
+        "resources/views/citizen/identity-card/wizard.blade.php"
+      ],
+      "accessibilitySignals": {
+        "hasAriaOrRole": true,
+        "hasInlineStyle": false
+      },
+      "cssVariablesReferenced": []
+    },
+    {
+      "name": "residence-selects",
+      "category": "Form Controls",
+      "file": "resources/views/components/residence-selects.blade.php",
+      "lines": 19,
+      "usageCount": 2,
+      "usedInFilesCount": 2,
+      "usedInSample": [
+        "resources/views/admin/neighborhood-officials.blade.php",
+        "resources/views/components/identity-card-attestation.blade.php"
+      ],
+      "accessibilitySignals": {
+        "hasAriaOrRole": false,
+        "hasInlineStyle": false
+      },
+      "cssVariablesReferenced": []
+    },
+    {
+      "name": "responsive-image",
+      "category": "Service Components",
+      "file": "resources/views/components/responsive-image.blade.php",
+      "lines": 10,
+      "usageCount": 10,
+      "usedInFilesCount": 3,
+      "usedInSample": [
+        "resources/views/components/page-banner.blade.php",
+        "resources/views/components/service-banner.blade.php",
+        "resources/views/public/home.blade.php"
+      ],
+      "accessibilitySignals": {
+        "hasAriaOrRole": false,
+        "hasInlineStyle": true
+      },
+      "cssVariablesReferenced": []
+    },
+    {
+      "name": "review-history",
+      "category": "Service Components",
+      "file": "resources/views/components/review-history.blade.php",
+      "lines": 12,
+      "usageCount": 1,
+      "usedInFilesCount": 1,
+      "usedInSample": [
+        "resources/views/components/request-details.blade.php"
+      ],
+      "accessibilitySignals": {
+        "hasAriaOrRole": true,
+        "hasInlineStyle": true
+      },
+      "cssVariablesReferenced": []
+    },
+    {
+      "name": "review-image-dialog",
+      "category": "Dialogs / Modals",
+      "file": "resources/views/components/review-image-dialog.blade.php",
+      "lines": 15,
+      "usageCount": 5,
+      "usedInFilesCount": 1,
+      "usedInSample": [
+        "resources/views/components/initial-identity-review.blade.php"
+      ],
+      "accessibilitySignals": {
+        "hasAriaOrRole": true,
+        "hasInlineStyle": false
+      },
+      "cssVariablesReferenced": []
+    },
+    {
+      "name": "service-application-fields",
+      "category": "Form Controls",
+      "file": "resources/views/components/service-application-fields.blade.php",
+      "lines": 21,
+      "usageCount": 2,
+      "usedInFilesCount": 2,
+      "usedInSample": [
+        "resources/views/citizen/applications/create.blade.php",
+        "resources/views/components/driving-license-fields.blade.php"
+      ],
+      "accessibilitySignals": {
+        "hasAriaOrRole": false,
+        "hasInlineStyle": false
+      },
+      "cssVariablesReferenced": []
+    },
+    {
+      "name": "service-banner",
+      "category": "Layout Components",
+      "file": "resources/views/components/service-banner.blade.php",
+      "lines": 25,
+      "usageCount": 2,
+      "usedInFilesCount": 2,
+      "usedInSample": [
+        "resources/views/layouts/public.blade.php",
+        "resources/views/postal/layout.blade.php"
+      ],
+      "accessibilitySignals": {
+        "hasAriaOrRole": true,
+        "hasInlineStyle": false
+      },
+      "cssVariablesReferenced": []
+    },
+    {
+      "name": "service-catalog-card",
+      "category": "Cards",
+      "file": "resources/views/components/service-catalog-card.blade.php",
+      "lines": 40,
+      "usageCount": 1,
+      "usedInFilesCount": 1,
+      "usedInSample": [
+        "resources/views/public/e-services.blade.php"
+      ],
+      "accessibilitySignals": {
+        "hasAriaOrRole": true,
+        "hasInlineStyle": false
+      },
+      "cssVariablesReferenced": []
+    },
+    {
+      "name": "service-requirements",
+      "category": "Service Components",
+      "file": "resources/views/components/service-requirements.blade.php",
+      "lines": 83,
+      "usageCount": 2,
+      "usedInFilesCount": 2,
+      "usedInSample": [
+        "resources/views/public/services/identity.blade.php",
+        "resources/views/public/services/passports.blade.php"
+      ],
+      "accessibilitySignals": {
+        "hasAriaOrRole": true,
+        "hasInlineStyle": false
+      },
+      "cssVariablesReferenced": []
+    },
+    {
+      "name": "workspace-dashboard",
+      "category": "Layout Components",
+      "file": "resources/views/components/workspace-dashboard.blade.php",
+      "lines": 5,
+      "usageCount": 7,
+      "usedInFilesCount": 7,
+      "usedInSample": [
+        "resources/views/admin/reports/index.blade.php",
+        "resources/views/citizen/dashboard.blade.php",
+        "resources/views/citizen/digital-documents.blade.php",
+        "resources/views/citizen/family.blade.php",
+        "resources/views/citizen/reports.blade.php",
+        "resources/views/citizen/vehicles.blade.php",
+        "resources/views/employee/dashboard.blade.php"
+      ],
+      "accessibilitySignals": {
+        "hasAriaOrRole": false,
+        "hasInlineStyle": false
+      },
+      "cssVariablesReferenced": []
+    },
+    {
+      "name": "workspace-heading",
+      "category": "Layout Components",
+      "file": "resources/views/components/workspace-heading.blade.php",
+      "lines": 13,
+      "usageCount": 8,
+      "usedInFilesCount": 8,
+      "usedInSample": [
+        "resources/views/admin/reports/index.blade.php",
+        "resources/views/admin/users/index.blade.php",
+        "resources/views/citizen/dashboard.blade.php",
+        "resources/views/citizen/digital-documents.blade.php",
+        "resources/views/citizen/family.blade.php",
+        "resources/views/citizen/reports.blade.php",
+        "resources/views/citizen/vehicles.blade.php",
+        "resources/views/employee/dashboard.blade.php"
+      ],
+      "accessibilitySignals": {
+        "hasAriaOrRole": true,
+        "hasInlineStyle": false
+      },
+      "cssVariablesReferenced": []
+    },
+    {
+      "name": "workspace-quick-links",
+      "category": "Layout Components",
+      "file": "resources/views/components/workspace-quick-links.blade.php",
+      "lines": 13,
+      "usageCount": 3,
+      "usedInFilesCount": 3,
+      "usedInSample": [
+        "resources/views/admin/reports/index.blade.php",
+        "resources/views/citizen/dashboard.blade.php",
+        "resources/views/employee/dashboard.blade.php"
+      ],
+      "accessibilitySignals": {
+        "hasAriaOrRole": true,
+        "hasInlineStyle": false
+      },
+      "cssVariablesReferenced": []
+    }
+  ]
+}

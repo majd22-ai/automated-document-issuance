@@ -137,9 +137,40 @@
     }
     return card('تفاصيل الطلب', info + action) + '<div class="pd-columns">' + card('المرفقات', files || '<p>لا توجد مرفقات</p>') + card('سجل تتبع الطلب', '<ol class="pd-timeline">' + r.history.map(h => '<li><b>' + labels[h.status] + '</b><p>' + esc(h.note) + '</p><small>' + dateLabel(h.at) + '</small></li>').join('') + '</ol>') + '</div>';
   }
+  let calCursor = (() => { const d = new Date(); return { year: d.getFullYear(), month: d.getMonth() }; })();
+  function appointmentsCalendar() {
+    const months = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+    const weekdays = ['السبت', 'الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة'];
+    const year = calCursor.year;
+    const month = calCursor.month;
+    const first = new Date(year, month, 1);
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const startOffset = (first.getDay() + 1) % 7; // Saturday = 0
+    const todayStr = today();
+    const bookedMap = {};
+    state.requests.forEach(r => {
+      if (r.appointment && r.appointment.date) {
+        bookedMap[r.appointment.date] = (bookedMap[r.appointment.date] || 0) + 1;
+      }
+    });
+    let cells = '';
+    for (let i = 0; i < startOffset; i++) {
+      cells += '<span class="pd-cal-cell pd-cal-empty" aria-hidden="true"></span>';
+    }
+    for (let day = 1; day <= daysInMonth; day++) {
+      const iso = year + '-' + String(month + 1).padStart(2, '0') + '-' + String(day).padStart(2, '0');
+      const count = bookedMap[iso] || 0;
+      const isPast = iso < todayStr;
+      const isToday = iso === todayStr;
+      const cls = ['pd-cal-cell', 'pd-cal-day', isToday ? 'is-today' : '', count ? 'has-appt' : '', isPast ? 'is-past' : ''].filter(Boolean).join(' ');
+      const aria = iso + (isToday ? ' (اليوم)' : '') + (count ? ' — ' + count + ' موعد محجوز' : ' — متاح للحجز');
+      cells += '<button type="button" class="' + cls + '" data-cal-date="' + iso + '"' + (isPast ? ' disabled' : '') + ' aria-label="' + esc(aria) + '"><span>' + day + '</span>' + (count ? '<small class="pd-cal-dot" aria-hidden="true">' + count + '</small>' : '') + '</button>';
+    }
+    return '<div class="pd-calendar" role="region" aria-label="التقويم الشهري للمواعيد"><div class="pd-cal-head"><button type="button" class="pd-button pd-secondary pd-cal-nav" data-cal-prev aria-label="الشهر السابق">الشهر السابق</button><strong class="pd-cal-title">' + months[month] + ' ' + year + '</strong><button type="button" class="pd-button pd-secondary pd-cal-nav" data-cal-next aria-label="الشهر التالي">الشهر التالي</button></div><div class="pd-cal-weekdays" aria-hidden="true">' + weekdays.map(w => '<span>' + w + '</span>').join('') + '</div><div class="pd-cal-grid">' + cells + '</div><div class="pd-cal-legend"><span><i class="pd-cal-swatch is-today" aria-hidden="true"></i> اليوم</span><span><i class="pd-cal-swatch has-appt" aria-hidden="true"></i> يوم به موعد محجوز</span><span>انقر على أي يوم متاح لاختياره في نموذج الحجز</span></div></div>';
+  }
   function appointments(id) {
     const active = state.requests.filter(r => !['completed', 'rejected'].includes(r.status));
-    return card('حجز موعد أو تعديله', '<form id="pd-book"><div class="pd-form-grid"><label>الطلب<select name="id" required><option value="">اختر الطلب</option>' + options(active.map(r => [r.id, r.id + ' — ' + findService(r.service)[1]]), id) + '</select></label><label>مركز الخدمة<select name="center">' + options(['صنعاء', 'عدن', 'تعز'].map(x => [x, 'مركز ' + x])) + '</select></label><label>التاريخ<input type="date" name="date" min="' + today() + '" required></label><label>الوقت<select name="time">' + options(['09:00', '10:00', '11:00', '12:00'].map(x => [x, x])) + '</select></label></div><button class="pd-button">تأكيد الموعد التجريبي</button></form>') + card('مواعيدي', state.requests.filter(r => r.appointment).map(r => '<div class="pd-list-item"><div><b>' + esc(r.id) + '</b><p>' + esc(r.appointment.date + ' • ' + r.appointment.time + ' • مركز ' + r.appointment.center) + '</p></div><button class="pd-button pd-secondary" data-cancel="' + esc(r.id) + '">إلغاء الموعد</button></div>').join('') || '<div class="pd-empty">لا توجد مواعيد. اختر طلبًا لحجز موعد.</div>');
+    return card('التقويم الشهري للمواعيد', appointmentsCalendar()) + card('حجز موعد أو تعديله', '<form id="pd-book"><div class="pd-form-grid"><label>الطلب<select name="id" required><option value="">اختر الطلب</option>' + options(active.map(r => [r.id, r.id + ' — ' + findService(r.service)[1]]), id) + '</select></label><label>مركز الخدمة<select name="center">' + options(['صنعاء', 'عدن', 'تعز'].map(x => [x, 'مركز ' + x])) + '</select></label><label>التاريخ<input type="date" name="date" min="' + today() + '" required></label><label>الوقت<select name="time">' + options(['09:00', '10:00', '11:00', '12:00'].map(x => [x, x])) + '</select></label></div><button class="pd-button">تأكيد الموعد التجريبي</button></form>') + card('مواعيدي', state.requests.filter(r => r.appointment).map(r => '<div class="pd-list-item"><div><b>' + esc(r.id) + '</b><p>' + esc(r.appointment.date + ' • ' + r.appointment.time + ' • مركز ' + r.appointment.center) + '</p></div><button class="pd-button pd-secondary" data-cancel="' + esc(r.id) + '">إلغاء الموعد</button></div>').join('') || '<div class="pd-empty">لا توجد مواعيد. اختر طلبًا لحجز موعد.</div>');
   }
   function payments(id) {
     const unpaid = state.requests.filter(r => !r.paid && !['rejected', 'completed'].includes(r.status));
@@ -228,6 +259,19 @@
       fillAppointment();
     }
     if (bookForm) bookForm.onsubmit = e => { e.preventDefault(); const d = Object.fromEntries(new FormData(bookForm)); act(() => book(d.id, d.date, d.time, d.center), 'تم تأكيد الموعد.'); };
+    const calPrev = root.querySelector('[data-cal-prev]');
+    const calNext = root.querySelector('[data-cal-next]');
+    if (calPrev) calPrev.onclick = () => { calCursor.month -= 1; if (calCursor.month < 0) { calCursor.month = 11; calCursor.year -= 1; } render(); };
+    if (calNext) calNext.onclick = () => { calCursor.month += 1; if (calCursor.month > 11) { calCursor.month = 0; calCursor.year += 1; } render(); };
+    root.querySelectorAll('[data-cal-date]').forEach(btn => {
+      btn.onclick = () => {
+        if (!bookForm || btn.disabled) return;
+        bookForm.elements.date.value = btn.dataset.calDate;
+        root.querySelectorAll('[data-cal-date].is-selected').forEach(x => x.classList.remove('is-selected'));
+        btn.classList.add('is-selected');
+        bookForm.elements.date.focus();
+      };
+    });
     root.querySelectorAll('[data-cancel]').forEach(el => el.onclick = () => { if (window.confirm('هل تريد إلغاء هذا الموعد التجريبي؟')) act(() => cancelAppointment(el.dataset.cancel), 'تم إلغاء الموعد.'); });
     const payForm = root.querySelector('#pd-pay');
     if (payForm) payForm.onsubmit = e => { e.preventDefault(); const d = Object.fromEntries(new FormData(payForm)); if (window.confirm('تأكيد محاكاة الدفع؟ لن يتم خصم أي مبلغ.')) act(() => pay(d.id, d.method), 'تم تسجيل الدفع وإضافة الإيصال التجريبي.'); };

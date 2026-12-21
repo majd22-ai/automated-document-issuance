@@ -1,0 +1,296 @@
+{
+  "generatedAt": "2026-12-21",
+  "baselineReference": "docs/hci/phase-2/design-tokens.json",
+  "phase2EffectiveRootVariableCount": 43,
+  "currentCssFilesScanned": 32,
+  "definedTokensCount": 75,
+  "usedTokensCount": 68,
+  "unusedTokensCount": 7,
+  "unusedTokens": [
+    "--primary",
+    "--font-sans",
+    "--background-secondary",
+    "--background-footer",
+    "--sidebar-width",
+    "--topbar-height",
+    "--radius-panel"
+  ],
+  "cascadeConflictsCount": 3,
+  "cascadeConflicts": [
+    {
+      "token": "--radius-button",
+      "definitions": [
+        {
+          "file": "public/css/portal-theme.css",
+          "value": "5px"
+        },
+        {
+          "file": "resources/css/design-system.css",
+          "value": "10px"
+        },
+        {
+          "file": "resources/css/portal-theme.css",
+          "value": "5px"
+        }
+      ]
+    },
+    {
+      "token": "--radius-card",
+      "definitions": [
+        {
+          "file": "public/css/portal-theme.css",
+          "value": "9px"
+        },
+        {
+          "file": "resources/css/design-system.css",
+          "value": "12px"
+        },
+        {
+          "file": "resources/css/portal-theme.css",
+          "value": "9px"
+        }
+      ]
+    },
+    {
+      "token": "--profile-label-width",
+      "definitions": [
+        {
+          "file": "public/css/portal-theme.css",
+          "value": "clamp(8rem, 26%, 18rem)"
+        },
+        {
+          "file": "public/css/portal-theme.css",
+          "value": "42%"
+        }
+      ]
+    }
+  ],
+  "totalHardcodedColorOccurrencesOutsideRoot": 860,
+  "inlineStyleAttributesInBlade": 875,
+  "perFileBreakdown": [
+    {
+      "file": "public/css/account-activation.css",
+      "lines": 3,
+      "defs": 0,
+      "varUses": 13,
+      "hardcodedColors": 15
+    },
+    {
+      "file": "public/css/activation-visit.css",
+      "lines": 3,
+      "defs": 0,
+      "varUses": 12,
+      "hardcodedColors": 10
+    },
+    {
+      "file": "public/css/demo-civil-registry.css",
+      "lines": 19,
+      "defs": 5,
+      "varUses": 44,
+      "hardcodedColors": 23
+    },
+    {
+      "file": "public/css/icons.css",
+      "lines": 14,
+      "defs": 0,
+      "varUses": 0,
+      "hardcodedColors": 6
+    },
+    {
+      "file": "public/css/identity-attestation.css",
+      "lines": 111,
+      "defs": 0,
+      "varUses": 21,
+      "hardcodedColors": 25
+    },
+    {
+      "file": "public/css/identity-card-wizard.css",
+      "lines": 60,
+      "defs": 0,
+      "varUses": 36,
+      "hardcodedColors": 18
+    },
+    {
+      "file": "public/css/identity-workflow.css",
+      "lines": 5,
+      "defs": 0,
+      "varUses": 15,
+      "hardcodedColors": 13
+    },
+    {
+      "file": "public/css/local-password-recovery.css",
+      "lines": 9,
+      "defs": 0,
+      "varUses": 4,
+      "hardcodedColors": 5
+    },
+    {
+      "file": "public/css/lost-cards.css",
+      "lines": 77,
+      "defs": 0,
+      "varUses": 4,
+      "hardcodedColors": 0
+    },
+    {
+      "file": "public/css/mock-wallet-payment.css",
+      "lines": 301,
+      "defs": 0,
+      "varUses": 33,
+      "hardcodedColors": 19
+    },
+    {
+      "file": "public/css/notification-toast.css",
+      "lines": 33,
+      "defs": 0,
+      "varUses": 3,
+      "hardcodedColors": 2
+    },
+    {
+      "file": "public/css/operations-tools.css",
+      "lines": 89,
+      "defs": 4,
+      "varUses": 40,
+      "hardcodedColors": 19
+    },
+    {
+      "file": "public/css/operations-workspace.css",
+      "lines": 201,
+      "defs": 0,
+      "varUses": 145,
+      "hardcodedColors": 27
+    },
+    {
+      "file": "public/css/password-visibility.css",
+      "lines": 45,
+      "defs": 0,
+      "varUses": 0,
+      "hardcodedColors": 1
+    },
+    {
+      "file": "public/css/platform-colors.css",
+      "lines": 22,
+      "defs": 18,
+      "varUses": 1,
+      "hardcodedColors": 0
+    },
+    {
+      "file": "public/css/portal-demo.css",
+      "lines": 117,
+      "defs": 3,
+      "varUses": 81,
+      "hardcodedColors": 85
+    },
+    {
+      "file": "public/css/portal-theme.css",
+      "lines": 1430,
+      "defs": 4,
+      "varUses": 191,
+      "hardcodedColors": 308
+    },
+    {
+      "file": "public/css/postal-network.css",
+      "lines": 2,
+      "defs": 0,
+      "varUses": 13,
+      "hardcodedColors": 9
+    },
+    {
+      "file": "public/css/registration.css",
+      "lines": 91,
+      "defs": 0,
+      "varUses": 33,
+      "hardcodedColors": 20
+    },
+    {
+      "file": "public/css/request-wizard.css",
+      "lines": 18,
+      "defs": 0,
+      "varUses": 1,
+      "hardcodedColors": 0
+    },
+    {
+      "file": "public/css/service-banner.css",
+      "lines": 56,
+      "defs": 0,
+      "varUses": 2,
+      "hardcodedColors": 28
+    },
+    {
+      "file": "public/css/service-detail.css",
+      "lines": 11,
+      "defs": 0,
+      "varUses": 3,
+      "hardcodedColors": 1
+    },
+    {
+      "file": "public/css/service-settings.css",
+      "lines": 2,
+      "defs": 0,
+      "varUses": 9,
+      "hardcodedColors": 11
+    },
+    {
+      "file": "public/css/simulation-modals.css",
+      "lines": 649,
+      "defs": 14,
+      "varUses": 87,
+      "hardcodedColors": 45
+    },
+    {
+      "file": "resources/css/admin.css",
+      "lines": 1,
+      "defs": 0,
+      "varUses": 0,
+      "hardcodedColors": 0
+    },
+    {
+      "file": "resources/css/app.css",
+      "lines": 12,
+      "defs": 1,
+      "varUses": 0,
+      "hardcodedColors": 0
+    },
+    {
+      "file": "resources/css/citizen.css",
+      "lines": 277,
+      "defs": 0,
+      "varUses": 21,
+      "hardcodedColors": 27
+    },
+    {
+      "file": "resources/css/design-system.css",
+      "lines": 427,
+      "defs": 51,
+      "varUses": 93,
+      "hardcodedColors": 10
+    },
+    {
+      "file": "resources/css/employee.css",
+      "lines": 1,
+      "defs": 0,
+      "varUses": 0,
+      "hardcodedColors": 0
+    },
+    {
+      "file": "resources/css/homepage-fix.css",
+      "lines": 68,
+      "defs": 0,
+      "varUses": 0,
+      "hardcodedColors": 18
+    },
+    {
+      "file": "resources/css/portal-theme.css",
+      "lines": 308,
+      "defs": 12,
+      "varUses": 40,
+      "hardcodedColors": 72
+    },
+    {
+      "file": "resources/css/public.css",
+      "lines": 150,
+      "defs": 0,
+      "varUses": 20,
+      "hardcodedColors": 43
+    }
+  ]
+}

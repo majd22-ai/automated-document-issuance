@@ -1,0 +1,136 @@
+{
+  "generatedAt": "2026-12-21",
+  "auditScope": {
+    "pagesAuditedLive": 26,
+    "viewports": [
+      "1440x900",
+      "1024x768",
+      "390x844",
+      "375x812",
+      "320x700"
+    ],
+    "totalRoutes": 352
+  },
+  "issues": [
+    {
+      "id": "UX-01",
+      "page": "/verify, /appointments/book, /terms, /postal/login, /postal",
+      "heuristic": "H4 — الاتساق والمعايير (Consistency and Standards)",
+      "severity": "High",
+      "priority": "P1",
+      "verification": "live-browser",
+      "description": "وجود عنصري <h1> في 5 صفحات مفحوصة فعليًا بسبب اجتماع <h1> البانر العلوي مع <h1> داخل المحتوى الرئيسي.",
+      "evidence": "Playwright DOM audit: h1Count=2 على /verify و/appointments/book و/terms و/postal/login و/postal.",
+      "userImpact": "إرباك التسلسل الهرمي البصري وبنية الصفحة لمستخدمي قارئات الشاشة والتنقل بالعناوين.",
+      "proposedFix": "تحويل عنوان البانر العام أو العنوان الداخلي الثانوي إلى <p> أو <h2> مع الإبقاء على <h1> واحد فقط يمثل عنوان الصفحة الرئيسي."
+    },
+    {
+      "id": "UX-02",
+      "page": "/citizen/applications, /admin/reports (320px)",
+      "heuristic": "H7 — المرونة والكفاءة (Flexibility and Efficiency of Use)",
+      "severity": "High",
+      "priority": "P1",
+      "verification": "live-browser",
+      "description": "حاويات الجداول القابلة للتمرير الأفقي (overflow-x: auto) لا تقبل التركيز بلوحة المفاتيح على الشاشات الصغيرة 320px.",
+      "evidence": "axe-core (scrollable-region-focusable): 1 node في /citizen/applications و2 nodes في /admin/reports.",
+      "userImpact": "يتعذر على مستخدمي لوحة المفاتيح تمرير الجداول العريضة لقراءة الأعمدة المخفية.",
+      "proposedFix": "إضافة tabindex=\"0\" وrole=\"region\" مع aria-label وصفي لحاويات .ops-table-wrap وحاويات الجداول القابلة للتمرير."
+    },
+    {
+      "id": "UX-03",
+      "page": "/services/identity, /services/passports, /services/driving-licenses, /employee/applications, /postal",
+      "heuristic": "H7 — المرونة والكفاءة / H5 — منع الأخطاء",
+      "severity": "Medium",
+      "priority": "P1",
+      "verification": "live-browser",
+      "description": "روابط قوائم الخدمات، مربعات الاختيار في الدخول والتسجيل، وروابط الشريط التشغيلي يقل ارتفاعها عن 24px (13px–22px) على الجوال 390px.",
+      "evidence": "Playwright Target Size audit (390x844): 7 عناصر في /services/identity، 5 في /services/driving-licenses، 3 في /services/passports و/login و/register و/employee/applications، 1 في /postal.",
+      "userImpact": "صعوبة النقر باللمس على الجوال وزيادة احتمالية الضغط الخاطئ بين روابط الخدمات المتجاورة.",
+      "proposedFix": "رفع min-height إلى 44px للروابط التفاعلية وحقول الاختيار أو زيادة الحشوة الرأسية padding-block لضمان ≥ 24×24px كحد أدنى و44×44px كهدف موصى به."
+    },
+    {
+      "id": "UX-04",
+      "page": "/, /inquiries, /verify, /login, /forgot-password, /contact, /employee/applications",
+      "heuristic": "H1 — وضوح حالة النظام / H4 — الاتساق والمعايير",
+      "severity": "High",
+      "priority": "P0",
+      "verification": "live-browser",
+      "description": "تباين أزرار .btn-primary و.btn-outline وروابط الأرقام المرجعية باستخدام اللون #149fbe يساوي 3.12:1 فقط (أقل من حد WCAG AA 4.5:1 للنصوص العادية)، بينما أزرار الكتالوج تستخدم #0b6b82 بتباين 5.97:1.",
+      "evidence": "Playwright computed styles + axe-core: color-contrast serious على /services/identity و/services/passports و/employee/applications (4 عقد) + قياس 3.12:1 لـ .btn-primary/.btn-outline.",
+      "userImpact": "ضعف قابلية القراءة لذوي ضعف البصر أو تحت إضاءة الجوال القوية، وتفاوت بصري بين أزرار الكتالوج وبقية البوابة.",
+      "proposedFix": "اعتماد متغير --primary-cyan-aa (#0b6b82) للأزرار ذات النص الأبيض و--primary-cyan-text-aa (#0b6378) للروابط و.btn-outline دون تغيير لون الهوية الزخرفي #149fbe."
+    },
+    {
+      "id": "UX-05",
+      "page": "/appointments/book مقابل /citizen/appointments",
+      "heuristic": "H2 — توافق النظام مع العالم الحقيقي / H6 — التعرف بدل التذكر",
+      "severity": "Medium",
+      "priority": "P2",
+      "verification": "live-browser",
+      "description": "وجود نقطتي دخول منفصلتين للمواعيد (/appointments/book للمعاينة التجريبية و/citizen/appointments للحجز الفعلي) مما قد يربك المواطن المسجّل.",
+      "evidence": "فحص المسارات والصفحتين فعليًا: /appointments/book يعرض بطاقة توجيهية + قسم <details> مطوي للمعاينة التجريبية بينما الحجز الفعلي يتم من داخل تفاصيل الطلب.",
+      "userImpact": "خطوات إضافية للوصول إلى الحجز الفعلي عند النقر على رابط المواعيد من القائمة العامة.",
+      "proposedFix": "إظهار زر مباشر واضح «حجز موعد لطلب قائم» للمواطن المسجّل وتمييز شارة «معاينة تجريبية» بوضوح أكبر."
+    },
+    {
+      "id": "UX-06",
+      "page": "الصفحات التشغيلية للمواطن والموظف والمدير (124 جدولًا)",
+      "heuristic": "H7 — المرونة والكفاءة / H1 — وضوح حالة النظام",
+      "severity": "Medium",
+      "priority": "P2",
+      "verification": "code-analysis",
+      "description": "300 من أصل 401 خلية رأس جدول <th> تفتقر إلى سمة scope=\"col|row\"، وأغلب الجداول لا تدعم الفرز أو تثبيت الرأس.",
+      "evidence": "Static Blade scan: tableCount=124, thCount=401, thScopeCount=101.",
+      "userImpact": "صعوبة قراءة الجداول العريضة عبر قارئات الشاشة وبطء تصفح القوائم الطويلة للموظف والمدير.",
+      "proposedFix": "إضافة scope=\"col\" في قوالب الجداول الأساسية وتوحيد مكوّن جدول تشغيلي قابل للفرز."
+    },
+    {
+      "id": "UX-07",
+      "page": "قوالب Blade المتفرقة (875 سمة style=)",
+      "heuristic": "H4 — الاتساق والمعايير / H8 — التصميم البسيط",
+      "severity": "Medium",
+      "priority": "P2",
+      "verification": "code-analysis",
+      "description": "وجود 875 سمة style= مضمّنة في قوالب Blade و860 قيمة لونية Hardcoded في CSS خارج :root.",
+      "evidence": "Static scan across 214 Blade templates and 32 CSS files.",
+      "userImpact": "تفاوت المسافات والحواف وأنماط الأزرار بين الشاشات وصعوبة الحفاظ على الاتساق البصري.",
+      "proposedFix": "ترحيل الأنماط المكررة تدريجيًا إلى فئات موحدة مرتبطة بـ Design Tokens في Phase 5."
+    },
+    {
+      "id": "UX-08",
+      "page": "النماذج متعددة الخطوات والتحقق من الأخطاء (203 نموذجًا)",
+      "heuristic": "H9 — مساعدة المستخدم على اكتشاف الأخطاء ومعالجتها",
+      "severity": "Medium",
+      "priority": "P2",
+      "verification": "code-analysis",
+      "description": "غياب التعميم الكامل لسمات aria-required وaria-errormessage عبر كل النماذج الـ203 رغم وجود form-errors.js.",
+      "evidence": "Phase 1 + current static scan: بعض النماذج المحمية ما زالت تعتمد على ملخص أخطاء علوي فقط دون ربط حقل-بحقل.",
+      "userImpact": "تأخر اكتشاف الحقل الخاطئ في النماذج الطويلة خاصة على الجوال.",
+      "proposedFix": "تعميم مكوّن حقل موحد <x-form-field> يربط label وhint وerror تلقائيًا عبر aria-describedby وaria-invalid."
+    },
+    {
+      "id": "UX-09",
+      "page": "بوابة البريد (/postal/login و/postal)",
+      "heuristic": "H4 — الاتساق والمعايير",
+      "severity": "Low",
+      "priority": "P3",
+      "verification": "live-browser",
+      "description": "بوابة البريد تستخدم تخطيطًا مستقلًا (postal/layout.blade.php) لا يحمّل design-system.css ولا portal-theme.css، وتظهر فيها H1 مزدوجة ورابط بارتفاع 19px.",
+      "evidence": "Playwright audit: postal-login (h1=2), postal-home (h1=2, smallTargets24=1: 297x19px).",
+      "userImpact": "اختلاف طفيف في شكل الأزرار والارتفاعات بين بوابة البريد وبقية المنصة.",
+      "proposedFix": "توحيد متغيرات الحواف والأزرار في postal-network.css وضبط min-height:44px للروابط وإزالة H1 المكرر."
+    },
+    {
+      "id": "UX-10",
+      "page": "صفحات الطباعة والمعاينة والصور المضمّنة",
+      "heuristic": "H4 — الاتساق والمعايير / H10 — التوثيق والمساعدة",
+      "severity": "Low",
+      "priority": "P3",
+      "verification": "code-analysis",
+      "description": "وجود 7 وسوم <img> بلا سمة alt في قوالب Blade (معظمها في قوالب الطباعة/PDF/المعاينة).",
+      "evidence": "Static scan: imgCount=49, imgNoAltCount=7 (بينما الصفحات الحية الـ26 أظهرت missingAlt=0).",
+      "userImpact": "نقص البديل النصي عند فتح معاينات HTML أو تصديرها للوصول المساعد.",
+      "proposedFix": "إضافة alt وصفي أو alt=\"\" للصور الزخرفية في قوالب المعاينة والطباعة الـ7."
+    }
+  ]
+}

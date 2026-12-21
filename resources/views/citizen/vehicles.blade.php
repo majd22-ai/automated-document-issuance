@@ -64,7 +64,7 @@
               <td>{{ $veh->make_model }}</td>
               <td>{{ $veh->year ?? '-' }}</td>
               <td>{{ $veh->registration_expiry?->format('Y-m-d') ?? '-' }}</td>
-              <td><a class="btn btn-outline" href="{{ route('services.catalog.show', 'vehicle-registration-renewal') }}">تجديد رخصة السير</a></td>
+              <td><a class="btn btn-outline" href="{{ route('services.catalog.show', 'license-renewal') }}">تجديد رخصة القيادة</a></td>
             </tr>
           @empty
             <tr><td colspan="6" class="ops-empty">لا توجد مركبات مسجلة حاليًا.</td></tr>
@@ -127,9 +127,8 @@
       </table>
     </div>
     <p class="ops-toolbar" style="margin-top:1rem;">
-      <a class="btn btn-primary" href="{{ route('services.catalog.show', 'vehicle-registration-renewal') }}">إصدار/تجديد استمارة مركبة</a>
-      <a class="btn btn-outline" href="{{ route('services.catalog.show', 'vehicle-ownership-transfer') }}">نقل ملكية مركبة</a>
-      <a class="btn btn-outline" href="{{ route('services.catalog.show', 'traffic-violations-inquiry') }}">طلب براءة ذمة مرورية</a>
+      <a class="btn btn-primary" href="{{ route('services.catalog.show', 'license-first-issue') }}">إصدار رخصة قيادة لأول مرة</a>
+      <a class="btn btn-outline" href="{{ route('services.catalog.show', 'license-renewal') }}">تجديد رخصة القيادة</a>
     </p>
   </article>
 

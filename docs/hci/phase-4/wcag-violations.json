@@ -1,0 +1,230 @@
+{
+  "generatedAt": "2026-12-21",
+  "standard": "WCAG 2.2 Level AA",
+  "auditedPagesCount": 26,
+  "viewports": [
+    "1440x900",
+    "1024x768",
+    "390x844",
+    "375x812",
+    "320x700"
+  ],
+  "axeViolationsByPage": [
+    {
+      "pageId": "services-identity",
+      "url": "/services/identity",
+      "role": "public",
+      "desktop1440": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": 1,
+          "sample": "<a href=\"http://127.0.0.1:8017/login?redirect=http%3A%2F%2F127.0.0.1%3A8017%2Fcitizen%2Fapplications%2Fnew%3Fservice%3Ddeath-certificate-fir"
+        }
+      ],
+      "smallMobile320": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": 1,
+          "sample": "<a href=\"http://127.0.0.1:8017/login?redirect=http%3A%2F%2F127.0.0.1%3A8017%2Fcitizen%2Fapplications%2Fnew%3Fservice%3Ddeath-certificate-fir"
+        }
+      ]
+    },
+    {
+      "pageId": "services-passports",
+      "url": "/services/passports",
+      "role": "public",
+      "desktop1440": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": 1,
+          "sample": "<a href=\"http://127.0.0.1:8017/login?redirect=http%3A%2F%2F127.0.0.1%3A8017%2Fcitizen%2Fapplications%2Fnew%3Fservice%3Dpassport-first-issue\""
+        }
+      ],
+      "smallMobile320": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": 1,
+          "sample": "<a href=\"http://127.0.0.1:8017/login?redirect=http%3A%2F%2F127.0.0.1%3A8017%2Fcitizen%2Fapplications%2Fnew%3Fservice%3Dpassport-first-issue\""
+        }
+      ]
+    },
+    {
+      "pageId": "citizen-applications",
+      "url": "/citizen/applications",
+      "role": "citizen",
+      "desktop1440": [],
+      "smallMobile320": [
+        {
+          "id": "scrollable-region-focusable",
+          "impact": "serious",
+          "help": "Scrollable region must have keyboard access",
+          "nodes": 1,
+          "sample": "<div class=\"card\" style=\"padding:1.5rem;overflow-x:auto\">"
+        }
+      ]
+    },
+    {
+      "pageId": "employee-applications",
+      "url": "/employee/applications",
+      "role": "employee",
+      "desktop1440": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": 4,
+          "sample": "<bdi>E2E-IDREN-CLOSURE-01</bdi>"
+        }
+      ],
+      "smallMobile320": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": 4,
+          "sample": "<bdi>E2E-IDREN-CLOSURE-01</bdi>"
+        }
+      ]
+    },
+    {
+      "pageId": "admin-reports",
+      "url": "/admin/reports",
+      "role": "admin",
+      "desktop1440": [],
+      "smallMobile320": [
+        {
+          "id": "scrollable-region-focusable",
+          "impact": "serious",
+          "help": "Scrollable region must have keyboard access",
+          "nodes": 2,
+          "sample": "<div class=\"ops-table-wrap\">"
+        }
+      ]
+    }
+  ],
+  "violations": [
+    {
+      "id": "WCAG-01",
+      "criterion": "1.4.3 Contrast (Minimum) — Level AA",
+      "severity": "serious",
+      "priority": "P0",
+      "pages": [
+        "/services/identity",
+        "/services/passports",
+        "/employee/applications",
+        "/, /login, /inquiries, /verify, /forgot-password, /contact"
+      ],
+      "component": ".btn-primary, .btn-outline, روابط الأرقام المرجعية في جدول الطلبات",
+      "evidence": "axe-core: 6 عقد serious (1 في /services/identity، 1 في /services/passports، 4 في /employee/applications) + قياس المتصفح الفعلي 3.12:1 للون #149fbe مع #ffffff.",
+      "userImpact": "صعوبة قراءة نصوص الأزرار والروابط لذوي ضعف البصر أو في الإضاءة الساطعة.",
+      "proposedFix": "تطبيق --primary-cyan-aa (#0b6b82، تباين 5.97:1) و--primary-cyan-text-aa (#0b6378، تباين 6.55:1) على الأزرار والروابط النصية مع إبقاء #149fbe للهوية والحدود.",
+      "affectedFiles": [
+        "public/css/portal-theme.css",
+        "public/css/operations-workspace.css",
+        "resources/css/design-system.css"
+      ],
+      "verificationMethod": "إعادة تشغيل axe-core + سكربت قياس التباين المحسوب على جميع الصفحات الـ26 والتأكد من ≥ 4.5:1."
+    },
+    {
+      "id": "WCAG-02",
+      "criterion": "2.1.1 Keyboard — Level A (Scrollable Region Focusable)",
+      "severity": "serious",
+      "priority": "P1",
+      "pages": [
+        "/citizen/applications",
+        "/admin/reports"
+      ],
+      "component": ".ops-table-wrap وحاوية جدول طلبات المواطن (overflow-x:auto)",
+      "evidence": "axe-core عند 320x700: scrollable-region-focusable (1 عقدة في /citizen/applications، عقدتان في /admin/reports).",
+      "userImpact": "عجز مستخدم لوحة المفاتيح عن تمرير الجداول أفقيًا على الشاشات الضيقة.",
+      "proposedFix": "إضافة tabindex=\"0\" وrole=\"region\" وaria-label لحاويات الجداول القابلة للتمرير.",
+      "affectedFiles": [
+        "resources/views/citizen/applications/index.blade.php",
+        "resources/views/admin/reports/_body.blade.php",
+        "resources/views/components/"
+      ],
+      "verificationMethod": "اختبار axe-core عند 320x700 + اختبار Tab وArrowLeft/ArrowRight عبر Playwright."
+    },
+    {
+      "id": "WCAG-03",
+      "criterion": "2.5.8 Target Size (Minimum) — Level AA (≥ 24×24 CSS px)",
+      "severity": "moderate",
+      "priority": "P1",
+      "pages": [
+        "/services/identity",
+        "/services/passports",
+        "/services/driving-licenses",
+        "/login",
+        "/register",
+        "/forgot-password",
+        "/citizen/documents",
+        "/employee/*",
+        "/admin/*",
+        "/postal"
+      ],
+      "component": "روابط قوائم الخدمات (22px)، checkboxes/radios (13–18px)، رابط مساحة العمل (20px)، زر البريد (19px)",
+      "evidence": "Playwright bounding-box audit عند 390x844: 33 عنصرًا تفاعليًا عبر 14 صفحة يقل ارتفاعها أو عرضها عن 24px.",
+      "userImpact": "أخطاء لمس متكررة لمستخدمي الجوال وذوي الإعاقة الحركية.",
+      "proposedFix": "ضبط min-height ≥ 24px (ويُفضل 44px) للروابط والأزرار وتغليف checkboxes/radios بـ label بمساحة لمس ≥ 44px.",
+      "affectedFiles": [
+        "public/css/portal-theme.css",
+        "public/css/operations-workspace.css",
+        "public/css/postal-network.css",
+        "public/css/registration.css"
+      ],
+      "verificationMethod": "فحص Playwright للأبعاد المحسوبة على 390x844 و320x700."
+    },
+    {
+      "id": "WCAG-04",
+      "criterion": "1.3.1 Info and Relationships — Level A (Heading Hierarchy & Table Scope)",
+      "severity": "moderate",
+      "priority": "P1",
+      "pages": [
+        "/verify",
+        "/appointments/book",
+        "/terms",
+        "/postal/login",
+        "/postal",
+        "جداول القوالب الداخلية"
+      ],
+      "component": "عناوين <h1> المزدوجة في البانر والمحتوى + خلايا <th> بلا scope",
+      "evidence": "Playwright DOM audit: h1Count=2 في 5 صفحات؛ جرد Blade: 300 من 401 خلية <th> بلا scope.",
+      "userImpact": "إرباك التنقل الهيكلي لقارئات الشاشة عند قراءة العناوين والجداول.",
+      "proposedFix": "توحيد <h1> واحد لكل صفحة وإضافة scope=\"col\" لرؤوس الجداول.",
+      "affectedFiles": [
+        "resources/views/layouts/public.blade.php",
+        "resources/views/postal/layout.blade.php",
+        "resources/views/public/verify.blade.php",
+        "resources/views/auth/terms.blade.php"
+      ],
+      "verificationMethod": "فحص Playwright للتأكد من h1Count===1 وskippedHeadings===0 عبر الصفحات الـ26."
+    },
+    {
+      "id": "WCAG-05",
+      "criterion": "1.1.1 Non-text Content — Level A",
+      "severity": "moderate",
+      "priority": "P2",
+      "pages": [
+        "قوالب الطباعة والمعاينة (كود فقط)"
+      ],
+      "component": "7 وسوم <img> بلا سمة alt",
+      "evidence": "Static Blade scan: imgCount=49, imgNoAltCount=7 (في الصفحات الحية الـ26: missingAlt=0).",
+      "userImpact": "نطق اسم الملف أو تجاهل الصورة في قارئات الشاشة داخل معاينات الوثائق.",
+      "proposedFix": "إضافة alt مناسب لكل صورة ذات معنى أو alt=\"\" للصور الزخرفية.",
+      "affectedFiles": [
+        "resources/views/documents/",
+        "resources/views/passport/",
+        "resources/views/identity-workflow/"
+      ],
+      "verificationMethod": "فحص Blade ثابت + Playwright لمعاينة الوثائق."
+    }
+  ]
+}

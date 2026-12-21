@@ -848,8 +848,8 @@ input[type="date"] {
   color: #0b6378;
 }
 .gov-catalog-pill.is-active {
-  background: #0b6b82;
-  border-color: #0b6b82;
+  background: var(--primary-cyan-aa, #0b6b82);
+  border-color: var(--primary-cyan-aa, #0b6b82);
   color: #fff;
 }
 .gov-catalog-pill:focus-visible {
@@ -859,7 +859,7 @@ input[type="date"] {
 .gov-catalog-count {
   margin: 0;
   font-size: 13px;
-  color: #4f575f;
+  color: var(--text-subtle-aa, #4f575f);
   font-weight: 600;
 }
 .gov-catalog-empty {
@@ -892,7 +892,7 @@ input[type="date"] {
   flex-shrink: 0;
   border-radius: 0.75rem;
   background: var(--primary-cyan-light, #edf9fc);
-  color: #0b6378;
+  color: var(--primary-cyan-text-aa, #0b6378);
 }
 .gov-catalog-sector__head h2 {
   margin: 0 0 0.25rem;
@@ -902,7 +902,7 @@ input[type="date"] {
 .gov-catalog-sector__desc {
   margin: 0;
   font-size: 14px;
-  color: #555d66;
+  color: var(--text-muted-aa, #555d66);
   line-height: 1.6;
 }
 .gov-catalog-grid {
@@ -917,10 +917,10 @@ input[type="date"] {
   gap: 1.15rem;
   padding: 1.65rem 1.4rem 1.25rem;
   background: #fff;
-  border: 1px solid #e3e3e3;
+  border: 1px solid var(--border-card, #e3e3e3);
   border-top: 3px solid var(--primary-gold, #d9b83f);
-  border-radius: 1rem;
-  box-shadow: 0 17px 33px -2px rgba(28, 39, 49, 0.05);
+  border-radius: var(--radius-card-lg, 1rem);
+  box-shadow: var(--shadow-card-airy, 0 17px 33px -2px rgba(28, 39, 49, 0.05));
   transition: background-color 0.25s ease, transform 0.2s ease, box-shadow 0.25s ease, border-color 0.25s ease;
 }
 .gov-catalog-card:hover {
@@ -940,7 +940,7 @@ input[type="date"] {
   height: 44px;
   border-radius: 0.75rem;
   background: var(--primary-cyan-light, #edf9fc);
-  color: #0b6378;
+  color: var(--primary-cyan-text-aa, #0b6378);
   flex-shrink: 0;
 }
 .gov-catalog-card__title {
@@ -953,7 +953,7 @@ input[type="date"] {
 .gov-catalog-card__desc {
   margin: 0;
   font-size: 14px;
-  color: #555d66;
+  color: var(--text-muted-aa, #555d66);
   line-height: 1.65;
 }
 .gov-catalog-card__footer {
@@ -970,7 +970,7 @@ input[type="date"] {
   padding: 0.3rem 0.75rem;
   border-radius: 999px;
   background: var(--primary-cyan-light, #edf9fc);
-  color: #0b6378;
+  color: var(--primary-cyan-text-aa, #0b6378);
   font-size: 13px;
   font-weight: 700;
 }
@@ -981,7 +981,7 @@ input[type="date"] {
   min-height: 44px;
   padding: 0.5rem 1rem;
   border-radius: 0.6rem;
-  background: #0b6b82;
+  background: var(--primary-cyan-aa, #0b6b82);
   color: #fff;
   font-size: 14px;
   font-weight: 700;
@@ -989,7 +989,7 @@ input[type="date"] {
   transition: background-color 0.2s ease;
 }
 .gov-catalog-card__cta:hover {
-  background: #085466;
+  background: var(--primary-cyan-aa-dark, #085466);
   color: #fff;
 }
 .gov-catalog-card__cta:focus-visible {
@@ -1068,7 +1068,7 @@ input[type="date"] {
   min-height: 68px;
   padding: 14px 16px;
   background: #fff;
-  border: 1px solid #e3e3e3;
+  border: 1px solid var(--border-card, #e3e3e3);
   border-inline-start: 3px solid var(--primary-gold, #d9b83f);
   border-radius: 0.9rem;
   color: var(--text-main, #30343b);
@@ -1079,7 +1079,7 @@ input[type="date"] {
 .gov-quick-action:hover {
   background: var(--primary-cyan-light, #edf9fc);
   border-color: var(--primary-cyan, #149fbe);
-  border-inline-start-color: #0b6b82;
+  border-inline-start-color: var(--primary-cyan-aa, #0b6b82);
   transform: translateY(-2px);
   box-shadow: 0 14px 28px -6px rgba(16, 127, 152, 0.14);
 }
@@ -1095,7 +1095,7 @@ input[type="date"] {
   flex-shrink: 0;
   border-radius: 0.7rem;
   background: var(--primary-cyan-light, #edf9fc);
-  color: #0b6378;
+  color: var(--primary-cyan-text-aa, #0b6378);
 }
 .gov-quick-action__text {
   display: flex;
@@ -1110,7 +1110,7 @@ input[type="date"] {
 }
 .gov-quick-action__text small {
   font-size: 12.5px;
-  color: #555d66;
+  color: var(--text-muted-aa, #555d66);
   line-height: 1.5;
 }
 
@@ -1121,10 +1121,10 @@ input[type="date"] {
 }
 .gov-home-page .gov-service-card {
   padding: 28px 24px 22px;
-  border: 1px solid #e3e3e3;
+  border: 1px solid var(--border-card, #e3e3e3);
   border-top: 3px solid var(--primary-gold, #d9b83f);
-  border-radius: 1rem;
-  box-shadow: 0 17px 33px -2px rgba(28, 39, 49, 0.05);
+  border-radius: var(--radius-card-lg, 1rem);
+  box-shadow: var(--shadow-card-airy, 0 17px 33px -2px rgba(28, 39, 49, 0.05));
   transition: background-color 0.28s ease, color 0.28s ease, transform 0.2s ease, box-shadow 0.28s ease, border-color 0.28s ease;
 }
 .gov-service-card__top {
@@ -1141,37 +1141,62 @@ input[type="date"] {
 }
 .gov-service-card__copy p {
   margin: 0;
-  color: #555d66;
+  color: var(--text-muted-aa, #555d66);
   font-size: 14.5px;
   line-height: 1.75;
 }
 .gov-home-page .gov-service-icon {
-  color: #0b6378;
+  color: var(--primary-cyan-text-aa, #0b6378);
   border-radius: 0.75rem;
   transition: background-color 0.28s ease, color 0.28s ease;
 }
 .gov-home-page .gov-service-more {
-  color: #0b6378;
+  color: var(--primary-cyan-text-aa, #0b6378);
   font-size: 14px;
   transition: color 0.28s ease, border-color 0.28s ease;
 }
-.gov-home-page .gov-service-card:hover {
-  background: #0b6b82;
-  border-color: #0b6b82;
-  border-top-color: var(--primary-gold, #d9b83f);
-  color: #fff;
+.gov-service-card:hover,
+.gov-quick-action:hover,
+.service-item:hover,
+.card-hover:hover,
+.stat-card:hover,
+.ops-shortcut:hover,
+.ops-quick-link:hover,
+a.card:hover {
+  background: #EDE0B8;
+  border-color: #d4b25c;
+  border-top-color: #b8912d;
+  color: #1a2e3a;
   transform: translateY(-3px);
-  box-shadow: 0 22px 38px -6px rgba(11, 107, 130, 0.24);
+  box-shadow: 0 22px 38px -6px rgba(184, 145, 45, 0.24);
 }
-.gov-home-page .gov-service-card:hover h3,
-.gov-home-page .gov-service-card:hover p,
-.gov-home-page .gov-service-card:hover .gov-service-more {
-  color: #fff;
-  border-top-color: rgba(255, 255, 255, 0.25);
+.gov-service-card:hover h2,
+.gov-service-card:hover h3,
+.gov-service-card:hover p,
+.gov-service-card:hover .gov-service-more,
+.gov-quick-action:hover strong,
+.gov-quick-action:hover small,
+.service-item:hover h2,
+.service-item:hover h2 a,
+.service-item:hover p,
+.card-hover:hover h2,
+.card-hover:hover h3,
+.card-hover:hover p,
+.stat-card:hover .stat-value,
+.stat-card:hover .stat-label,
+.ops-shortcut:hover,
+.ops-quick-link:hover,
+a.card:hover h2,
+a.card:hover h3,
+a.card:hover p {
+  color: #1a2e3a;
+  border-top-color: rgba(26, 46, 58, 0.16);
 }
-.gov-home-page .gov-service-card:hover .gov-service-icon {
-  background: rgba(255, 255, 255, 0.16);
-  color: #fff;
+.gov-service-card:hover .gov-service-icon,
+.gov-quick-action:hover .gov-quick-action__icon,
+.service-item:hover .icon-box {
+  background: rgba(255, 255, 255, 0.55);
+  color: #1a2e3a;
 }
 
 @media (max-width: 1024px) {
@@ -1205,5 +1230,429 @@ input[type="date"] {
   }
   .gov-service-card__copy p {
     font-size: 13.5px;
+  }
+}
+
+/* Interactive UX Polish: Password Strength Meter, Loading Spinner & Skeleton Shimmer */
+.ux-pw-meter {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-light, #e2e7eb);
+  border-radius: 8px;
+  background: #fafcfd;
+}
+.ux-pw-meter__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 12.5px;
+  color: var(--text-main, #30343b);
+}
+.ux-pw-meter__label {
+  font-weight: 700;
+  color: var(--text-subtle-aa, #4f575f);
+}
+.ux-pw-meter__bar {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+  height: 6px;
+  margin-bottom: 8px;
+}
+.ux-pw-meter__seg {
+  border-radius: 999px;
+  background: var(--border-light, #e2e7eb);
+  transition: background-color 0.2s ease;
+}
+.ux-pw-meter[data-level="1"] .ux-pw-meter__seg:nth-child(1) { background: #b42318; }
+.ux-pw-meter[data-level="1"] .ux-pw-meter__label { color: #b42318; }
+.ux-pw-meter[data-level="2"] .ux-pw-meter__seg:nth-child(-n+2) { background: #9a5b00; }
+.ux-pw-meter[data-level="2"] .ux-pw-meter__label { color: #8a5000; }
+.ux-pw-meter[data-level="3"] .ux-pw-meter__seg:nth-child(-n+3) { background: var(--primary-cyan-aa, #0b6b82); }
+.ux-pw-meter[data-level="3"] .ux-pw-meter__label { color: var(--primary-cyan-text-aa, #0b6378); }
+.ux-pw-meter[data-level="4"] .ux-pw-meter__seg { background: #146c3a; }
+.ux-pw-meter[data-level="4"] .ux-pw-meter__label { color: #146c3a; }
+.ux-pw-meter__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  font-size: 12px;
+  color: var(--text-muted-aa, #555d66);
+}
+.ux-pw-meter__item::before {
+  content: "○ ";
+  font-weight: 700;
+}
+.ux-pw-meter__item.is-met {
+  color: #146c3a;
+  font-weight: 600;
+}
+.ux-pw-meter__item.is-met::before {
+  content: "✓ ";
+}
+
+/* CSP-safe Form Submit Loading State */
+.btn.is-loading,
+button.is-loading {
+  position: relative;
+  pointer-events: none;
+  opacity: 0.85;
+}
+.btn.is-loading::after,
+button.is-loading::after {
+  content: "";
+  display: inline-block;
+  width: 15px;
+  height: 15px;
+  margin-inline-start: 8px;
+  border: 2px solid currentColor;
+  border-inline-start-color: transparent;
+  border-radius: 50%;
+  vertical-align: middle;
+  animation: ux-spin 0.75s linear infinite;
+}
+@keyframes ux-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Reusable Skeleton Shimmer Utility */
+.ux-skeleton {
+  display: block;
+  min-height: 1rem;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #eef2f5 25%, #f7fafb 50%, #eef2f5 75%);
+  background-size: 200% 100%;
+  animation: ux-shimmer 1.4s ease-in-out infinite;
+}
+@keyframes ux-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ux-pw-meter__seg { transition: none; }
+  .btn.is-loading::after,
+  button.is-loading::after,
+  .ux-skeleton { animation: none; }
+}
+
+/* Visual Monthly Appointments Calendar (RTL + WCAG 2.2 AA) */
+.ux-calendar-card {
+  padding: 1.5rem;
+  border: 1px solid var(--border-card, #e3e3e3);
+  border-top: 3px solid var(--primary-gold, #d9b83f);
+  border-radius: var(--radius-card-lg, 1rem);
+  box-shadow: var(--shadow-card-airy, 0 17px 33px -2px rgba(28, 39, 49, 0.05));
+}
+.ux-calendar-card__title {
+  margin: 0 0 1rem;
+  font-size: 18px;
+  color: var(--primary-cyan-text-aa, #0b6378);
+}
+.ux-calendar {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.ux-cal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.ux-cal-title {
+  font-size: 16px;
+  color: var(--text-main, #30343b);
+}
+.ux-cal-nav {
+  min-height: 40px;
+  padding: 6px 14px;
+  font-size: 13px;
+}
+.ux-cal-weekdays,
+.ux-cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+.ux-cal-weekdays span {
+  text-align: center;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-subtle-aa, #4f575f);
+  padding: 6px 2px;
+  background: var(--background-table-header, #f3f8fa);
+  border-radius: 6px;
+}
+.ux-cal-cell {
+  min-height: 44px;
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-size: 13.5px;
+}
+.ux-cal-day {
+  background: #fff;
+  border: 1px solid var(--border-light, #e2e7eb);
+  color: var(--text-main, #30343b);
+  cursor: pointer;
+  padding: 4px;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+.ux-cal-day:hover {
+  background: var(--primary-cyan-light, #edf9fc);
+  border-color: var(--primary-cyan, #149fbe);
+}
+.ux-cal-day:focus-visible {
+  outline: 3px solid var(--primary-gold, #d9b83f);
+  outline-offset: 2px;
+}
+.ux-cal-day.is-today {
+  border: 2px solid var(--primary-gold, #d9b83f);
+  font-weight: 700;
+}
+.ux-cal-day.has-appt {
+  background: var(--primary-cyan-light, #edf9fc);
+  border-color: var(--primary-cyan-aa, #0b6b82);
+  color: var(--primary-cyan-text-aa, #0b6378);
+  font-weight: 700;
+}
+.ux-cal-day.is-selected {
+  background: var(--primary-cyan-aa, #0b6b82);
+  border-color: var(--primary-cyan-aa, #0b6b82);
+  color: #fff;
+}
+.ux-cal-dot {
+  display: inline-block;
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--primary-cyan-aa, #0b6b82);
+  color: #fff;
+  font-size: 11px;
+  line-height: 1.4;
+}
+.ux-cal-day.is-selected .ux-cal-dot {
+  background: #fff;
+  color: var(--primary-cyan-aa, #0b6b82);
+}
+.ux-cal-summary {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--background-soft, #f9fafb);
+  border: 1px solid var(--border-light, #e2e7eb);
+  font-size: 13px;
+  color: var(--text-subtle-aa, #4f575f);
+}
+
+/* Phase 4A (P0 — WCAG 1.4.3 Contrast): Surgical AA contrast using existing catalog #0b6b82 */
+.btn-primary {
+  background-color: var(--primary-cyan-aa, #0b6b82);
+  border-color: var(--primary-cyan-aa, #0b6b82);
+  color: #fff;
+}
+.btn-primary:hover {
+  background-color: var(--primary-cyan-aa-dark, #085466);
+  border-color: var(--primary-cyan-aa-dark, #085466);
+  color: #fff;
+}
+.btn-primary:focus-visible {
+  outline: 3px solid var(--primary-gold, #d9b83f);
+  outline-offset: 2px;
+}
+.btn-primary:disabled,
+.btn-primary.disabled,
+.btn-primary[aria-disabled="true"] {
+  background-color: var(--border-light, #e2e7eb);
+  border-color: var(--border-light, #e2e7eb);
+  color: var(--text-subtle-aa, #4f575f);
+  opacity: 1;
+  cursor: not-allowed;
+}
+
+.btn-outline {
+  color: var(--primary-cyan-aa, #0b6b82);
+  border-color: var(--primary-cyan-aa, #0b6b82);
+  background-color: #fff;
+}
+.btn-outline:hover {
+  background-color: var(--primary-cyan-light, #edf9fc);
+  border-color: var(--primary-cyan-aa-dark, #085466);
+  color: var(--primary-cyan-aa-dark, #085466);
+}
+.btn-outline:focus-visible {
+  outline: 3px solid var(--primary-gold, #d9b83f);
+  outline-offset: 2px;
+}
+.btn-outline:disabled,
+.btn-outline.disabled,
+.btn-outline[aria-disabled="true"] {
+  background-color: var(--background-soft, #f9fafb);
+  border-color: var(--border-light, #e2e7eb);
+  color: var(--text-subtle-aa, #4f575f);
+  opacity: 1;
+  cursor: not-allowed;
+}
+
+/* Failing service-sector heading links on /services/identity & /services/passports */
+main article .content h2 a {
+  color: var(--primary-cyan-aa, #0b6b82);
+}
+main article .content h2 a:hover {
+  color: var(--primary-cyan-aa-dark, #085466);
+}
+main article .content h2 a:focus-visible {
+  outline: 3px solid var(--primary-gold, #d9b83f);
+  outline-offset: 2px;
+}
+
+/* ============================================================
+   Unified Site-Wide Micro-Interactions (from Home Page)
+   Applies smooth hover, active, focus-visible & accordion feedback
+   across all public, citizen, employee, and admin pages.
+   ============================================================ */
+html {
+  scroll-behavior: smooth;
+}
+
+.gov-service-card,
+.gov-quick-action,
+.service-item,
+.card-hover,
+.stat-card,
+.ops-shortcut,
+.ops-quick-link,
+a.card,
+.gov-requirements-group {
+  transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease, background-color .16s ease;
+}
+
+.service-item:hover,
+.card-hover:hover,
+.stat-card:hover,
+.ops-shortcut:hover,
+.ops-quick-link:hover,
+.gov-quick-action:hover,
+a.card:hover {
+  background: #EDE0B8;
+  color: #1a2e3a;
+  transform: translateY(-3px);
+  box-shadow: 0 8px 24px rgba(184, 145, 45, 0.22);
+  border-color: #d4b25c;
+}
+
+.gov-service-card:active,
+.gov-quick-action:active,
+.service-item:active,
+.card-hover:active,
+.ops-shortcut:active,
+.ops-quick-link:active,
+a.card:active {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(16, 40, 56, 0.08);
+}
+
+.gov-service-card:focus-visible,
+.gov-quick-action:focus-visible,
+.service-item:focus-within,
+.card-hover:focus-visible,
+.ops-shortcut:focus-visible,
+.ops-quick-link:focus-visible,
+a.card:focus-visible {
+  outline: 3px solid var(--primary-gold, #d9b83f);
+  outline-offset: 2px;
+}
+
+.btn,
+.service-start-button,
+.service-details-link,
+.gov-nav-button {
+  transition: transform .12s ease, background-color .15s ease, border-color .15s ease, color .15s ease, box-shadow .15s ease;
+}
+
+.btn:active:not(:disabled),
+.service-start-button:active {
+  transform: translateY(1px);
+}
+
+details > summary {
+  cursor: pointer;
+  transition: background-color .15s ease, color .15s ease;
+}
+
+details > summary:hover {
+  color: var(--primary-cyan-aa, #0b6b82);
+}
+
+details > summary:focus-visible {
+  outline: 3px solid var(--primary-gold, #d9b83f);
+  outline-offset: 2px;
+}
+
+details > summary > .site-icon:last-child {
+  transition: transform .18s ease;
+}
+
+details[open] > summary > .site-icon:last-child {
+  transform: rotate(180deg);
+}
+
+.form-control,
+input[type="text"],
+input[type="email"],
+input[type="password"],
+input[type="search"],
+input[type="tel"],
+input[type="number"],
+input[type="date"],
+select,
+textarea {
+  transition: border-color .15s ease, box-shadow .15s ease, background-color .15s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .gov-service-card,
+  .gov-quick-action,
+  .service-item,
+  .card-hover,
+  .stat-card,
+  .ops-shortcut,
+  .ops-quick-link,
+  a.card,
+  .gov-requirements-group,
+  .btn,
+  .service-start-button,
+  .service-details-link,
+  .gov-nav-button,
+  details > summary,
+  details > summary > .site-icon:last-child,
+  .form-control,
+  input,
+  select,
+  textarea {
+    transition: none;
+  }
+  .gov-service-card:hover,
+  .gov-quick-action:hover,
+  .service-item:hover,
+  .card-hover:hover,
+  .stat-card:hover,
+  .ops-shortcut:hover,
+  .ops-quick-link:hover,
+  a.card:hover,
+  .gov-service-card:active,
+  .btn:active:not(:disabled) {
+    transform: none;
   }
 }

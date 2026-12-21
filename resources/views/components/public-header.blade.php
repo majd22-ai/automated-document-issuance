@@ -127,13 +127,6 @@
           </div>
         @endforeach
 
-        <a
-          class="gov-nav-link {{ request()->routeIs('public.verify*') ? 'is-active' : '' }}"
-          href="{{ route('public.verify') }}"
-        >
-          <x-icon name="shield" /> التحقق من الوثائق
-        </a>
-
         @auth
           @include('components.account-navigation')
         @endauth

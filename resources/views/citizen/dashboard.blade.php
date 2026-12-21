@@ -59,20 +59,12 @@
   </dl>
 </article>
 <x-workspace-quick-links title="خدمات حسابي والمنصة" :items="array_values(array_filter([
-    ['label' => 'بدء خدمة جديدة', 'description' => 'تقديم طلب في أي من القطاعات الحكومية.', 'route' => 'citizen.applications.create'],
     ['label' => 'الخدمات الإلكترونية الشاملة', 'description' => 'الأحوال المدنية والجوازات والمرور.', 'route' => 'e-services.index'],
-    \App\Services\LostCardWorkflow::enabled() ? ['label' => 'فقدت بطاقتي', 'description' => 'تقديم بلاغ فقدان وطلب بدل فاقد.', 'route' => 'citizen.lost-cards.index'] : null,
-    ['label' => 'طلباتي', 'description' => 'متابعة الحالات واستكمال النواقص.', 'route' => 'citizen.applications.index'],
-    ['label' => 'بياناتي', 'description' => 'مراجعة بيانات الحساب المسجلة.', 'route' => 'citizen.data'],
     ['label' => 'مواعيدي', 'description' => 'عرض المواعيد والحجوزات الخاصة بك.', 'route' => 'citizen.appointments.index'],
-    ['label' => 'وثائقي', 'description' => 'استعراض الوثائق المسجلة لحسابك.', 'route' => 'citizen.documents.index'],
     ['label' => 'الوثائق الرقمية QR', 'description' => 'بطاقات رقمية للوثائق مع رمز تحقق QR.', 'route' => 'citizen.digital-documents'],
     ['label' => 'التقارير الرسمية', 'description' => 'ملخص موثق لحسابك ووثائقك وطلباتك.', 'route' => 'citizen.reports'],
-    ['label' => 'التابعين والأسرة', 'description' => 'إضافة التابعين واستعراض السجل العائلي.', 'route' => 'citizen.family'],
-    ['label' => 'المركبات والمخالفات', 'description' => 'المركبات ورخص القيادة والمخالفات والقيود.', 'route' => 'citizen.vehicles'],
     ['label' => 'الإشعارات', 'description' => 'متابعة التحديثات المرتبطة بطلباتك.', 'route' => 'citizen.notifications.index'],
     ['label' => 'تفعيل الحساب', 'description' => 'عرض حالة التفعيل والإجراء المناسب.', 'route' => 'citizen.account.status'],
-    ['label' => 'التحقق من الوثائق', 'description' => 'التحقق الإلكتروني برقم الوثيقة أو الرمز.', 'route' => 'public.verify'],
 ]))" />
 <div class="ops-grid" aria-label="ملخص حسابي">@foreach($metrics as $label=>$value)<article class="ops-metric"><strong>{{ $value }}</strong><p>{{ $label }}</p></article>@endforeach</div>
 @if(isset($expiringDocuments) && $expiringDocuments->isNotEmpty())

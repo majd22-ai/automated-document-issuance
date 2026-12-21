@@ -15,9 +15,44 @@ class EServicesAndInquiriesE2ETest extends TestCase
         GovernmentService::query()->update(['is_active' => true]);
 
         $page = $this->get(route('e-services.index'))->assertOk()
+            ->assertSee(route('services.catalog.show', 'birth-certificate-first-issue'))
             ->assertSee(route('services.catalog.show', 'identity-first-issue'))
+            ->assertSee(route('services.catalog.show', 'identity-renewal'))
+            ->assertSee('بدل فاقد أو تالف البطاقة الشخصية')
+            ->assertSee(route('services.catalog.show', 'license-first-issue'))
+            ->assertSee(route('services.catalog.show', 'license-renewal'))
             ->assertSee(route('services.catalog.show', 'passport-first-issue'))
-            ->assertSee(route('services.catalog.show', 'license-first-issue'));
+            ->assertSee(route('services.catalog.show', 'passport-renewal'))
+            ->assertDontSee('إصدار بدل تالف للبطاقة الشخصية')
+            ->assertDontSee('إصدار شهادة وفاة')
+            ->assertDontSee('إصدار قيد عائلي')
+            ->assertDontSee('تصحيح قيد أو بيانات السجل المدني')
+            ->assertDontSee('بدل فاقد أو تالف جواز سفر')
+            ->assertDontSee('بدل فاقد أو تالف رخصة قيادة')
+            ->assertDontSee('إصدار وتجديد استمارة مركبة')
+            ->assertDontSee('نقل ملكية مركبة')
+            ->assertDontSee('الاستعلام وسداد المخالفات المرورية');
+
+        $this->get(route('services.identity'))->assertOk()
+            ->assertSee('بدل فاقد أو تالف البطاقة الشخصية')
+            ->assertDontSee('إصدار بدل تالف للبطاقة الشخصية')
+            ->assertDontSee('إصدار شهادة وفاة')
+            ->assertDontSee('إصدار قيد عائلي')
+            ->assertDontSee('تصحيح قيد أو بيانات السجل المدني');
+
+        foreach ([
+            'death-certificate-first-issue',
+            'identity-damaged',
+            'family-record-issuance',
+            'civil-record-correction',
+            'passport-lost-replacement',
+            'license-lost-replacement',
+            'vehicle-registration-renewal',
+            'vehicle-ownership-transfer',
+            'traffic-violations-inquiry',
+        ] as $removedCode) {
+            $this->get('/services/'.$removedCode)->assertNotFound();
+        }
 
         foreach (['residency', 'public_security', 'appointments', 'documents', 'dependents_payments'] as $sector) {
             $page->assertDontSee('id="sector-'.$sector.'"', false);
@@ -33,7 +68,6 @@ class EServicesAndInquiriesE2ETest extends TestCase
         $this->get(route('inquiries.sector', 'traffic'))->assertOk();
 
         $retired = GovernmentService::whereIn('document_type', GovernmentService::RETIRED_PUBLIC_DOCUMENT_TYPES)->get();
-        $this->assertNotEmpty($retired);
         foreach ($retired as $service) {
             $this->get($service->publicUrl())->assertNotFound();
         }

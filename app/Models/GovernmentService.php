@@ -23,14 +23,39 @@ class GovernmentService extends Model
         'traffic_violation' => 'مخالفات وبراءة ذمة مرورية',
     ];
 
-    public const RETIRED_PUBLIC_DOCUMENT_TYPES = ['residency', 'criminal_clearance', 'firearm_license', 'airgun_loss_report', 'security_statement'];
+    public const RETIRED_PUBLIC_DOCUMENT_TYPES = [
+        'residency',
+        'death_certificate',
+        'family_record',
+        'civil_correction',
+        'vehicle_registration',
+        'vehicle_transfer',
+        'traffic_violation',
+        'criminal_clearance',
+        'firearm_license',
+        'airgun_loss_report',
+        'security_statement',
+    ];
+
+    public const RETIRED_PUBLIC_CODES = [
+        'identity-damaged',
+        'death-certificate-first-issue',
+        'family-record-issuance',
+        'civil-record-correction',
+        'passport-lost-replacement',
+        'license-lost-replacement',
+        'vehicle-registration-renewal',
+        'vehicle-ownership-transfer',
+        'traffic-violations-inquiry',
+    ];
 
     public function isPubliclyOffered(): bool
     {
-        return ! in_array($this->document_type, self::RETIRED_PUBLIC_DOCUMENT_TYPES, true);
+        return ! in_array($this->document_type, self::RETIRED_PUBLIC_DOCUMENT_TYPES, true)
+            && ! in_array($this->code, self::RETIRED_PUBLIC_CODES, true);
     }
 
-    public const OPERATIONS = ['issue' => 'إصدار', 'renewal' => 'تجديد', 'replacement' => 'بدل فاقد'];
+    public const OPERATIONS = ['issue' => 'إصدار', 'renewal' => 'تجديد', 'replacement' => 'بدل فاقد أو تالف'];
 
     public const ALIASES = ['passports-first-issue' => 'passport-first-issue', 'passports-renewal' => 'passport-renewal', 'driving-first-issue' => 'license-first-issue', 'driving-renewal' => 'license-renewal'];
 

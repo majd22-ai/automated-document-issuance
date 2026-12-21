@@ -24,15 +24,13 @@
             >
           </div>
         </div>
-        <div class="gov-catalog-quick-links">
-          <a class="btn btn-outline gov-catalog-util-btn" href="{{ route('public.verify') }}">التحقق من الوثائق</a>
-          <a class="btn btn-outline gov-catalog-util-btn" href="{{ route('inquiries.index') }}">الاستعلامات</a>
-          @auth
-            @if(auth()->user()->role === 'citizen')
+        @auth
+          @if(auth()->user()->role === 'citizen')
+            <div class="gov-catalog-quick-links">
               <a class="btn btn-primary" href="{{ route('citizen.dashboard') }}">لوحة تحكم المواطن</a>
-            @endif
-          @endauth
-        </div>
+            </div>
+          @endif
+        @endauth
       </div>
 
       <div class="gov-catalog-pills" role="group" aria-label="تصفية حسب القطاع">

@@ -25,6 +25,7 @@
   @yield('content')
 </main>
 @stack('scripts')
+<script src="{{ asset('js/ux-polish.js') }}?v={{ filemtime(public_path('js/ux-polish.js')) }}" defer></script>
 @if(isset($errors) && $errors->any())
   <script src="{{ asset('js/form-errors.js') }}?v={{ filemtime(public_path('js/form-errors.js')) }}"
           data-form-errors="{{ json_encode($errors->messages(), JSON_INVALID_UTF8_SUBSTITUTE) }}" defer></script>

@@ -73,7 +73,7 @@ class CitizenPortalFeaturesController extends Controller
             : collect();
 
         $familyRequests = $citizen->serviceRequests()
-            ->whereIn('service_code', ['birth-certificate-first-issue', 'family-record-issuance', 'death-certificate-first-issue'])
+            ->whereIn('service_code', ['birth-certificate-first-issue'])
             ->latest('id')
             ->get();
 

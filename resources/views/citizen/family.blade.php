@@ -113,9 +113,7 @@
       </table>
     </div>
     <p class="ops-toolbar" style="margin-top:1rem;">
-      <a class="btn btn-primary" href="{{ route('services.catalog.show', 'family-record-issuance') }}">طلب قيد عائلي</a>
-      <a class="btn btn-outline" href="{{ route('services.catalog.show', 'birth-certificate-first-issue') }}">إصدار شهادة ميلاد</a>
-      <a class="btn btn-outline" href="{{ route('services.catalog.show', 'death-certificate-first-issue') }}">إصدار شهادة وفاة</a>
+      <a class="btn btn-primary" href="{{ route('services.catalog.show', 'birth-certificate-first-issue') }}">إصدار شهادة ميلاد</a>
     </p>
   </article>
 

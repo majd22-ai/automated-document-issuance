@@ -47,6 +47,8 @@
   @endauth
   <link rel="stylesheet" href="{{ asset('css/password-visibility.css') }}?v={{ filemtime(public_path('css/password-visibility.css')) }}">
   <script src="{{ asset('js/password-visibility.js') }}?v={{ filemtime(public_path('js/password-visibility.js')) }}" defer></script>
+  <script src="{{ asset('js/password-strength.js') }}?v={{ filemtime(public_path('js/password-strength.js')) }}" defer></script>
+  <script src="{{ asset('js/ux-polish.js') }}?v={{ filemtime(public_path('js/ux-polish.js')) }}" defer></script>
   @stack('styles')
   @if($operationsWorkspace || request()->routeIs('citizen.dashboard'))
   <link rel="stylesheet" href="{{ asset('css/operations-workspace.css') }}?v={{ filemtime(public_path('css/operations-workspace.css')) }}">
@@ -69,7 +71,7 @@
     $preservePageBanner = request()->routeIs('home', 'services.identity.*', 'services.passports.*', 'services.driving-licenses.*', 'services.civil-registry.*', 'services.catalog.show');
     $serviceBanner = match ($bannerRoute) {
       'services.identity' => [
-        'title' => 'خدمات الأحوال المدنية والسجل المدني', 'subtitle' => 'البطاقة الشخصية، شهادات الميلاد والوفاة، القيد العائلي، وتصحيح القيود',
+        'title' => 'خدمات الأحوال المدنية والسجل المدني', 'subtitle' => 'البطاقة الشخصية (إصدار، تجديد، بدل فاقد أو تالف) وشهادة الميلاد',
         'agency' => 'assets/images/banner/civil-registry-logo.webp', 'agencyAlt' => 'شعار مصلحة الأحوال المدنية والسجل المدني',
         'agencyWidth' => 1080, 'agencyHeight' => 1092,
         'document' => 'assets/images/services/identity-document.webp', 'documentAlt' => 'صورة البطاقة الشخصية اليمنية',
@@ -83,7 +85,7 @@
         'documentWidth' => 1200, 'documentHeight' => 896,
       ],
       'services.driving-licenses' => [
-        'title' => 'خدمات الإدارة العامة للمرور', 'subtitle' => 'رخص القيادة، استمارات المركبات، نقل الملكية، والمخالفات المرورية',
+        'title' => 'خدمات الإدارة العامة للمرور', 'subtitle' => 'إصدار رخصة القيادة لأول مرة وتجديد رخصة القيادة',
         'agency' => 'assets/images/services/traffic-logo.webp', 'agencyAlt' => 'شعار الإدارة العامة للمرور',
         'agencyWidth' => 423, 'agencyHeight' => 405,
         'document' => 'assets/images/services/driving-license.webp', 'documentAlt' => 'صورة رخصة قيادة يمنية',

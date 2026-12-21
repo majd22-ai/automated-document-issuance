@@ -31,10 +31,10 @@ class AdminRequestController extends Controller
         ]);
 
         $sectorCodes = match ($filters['sector'] ?? '') {
-            'identity' => ['identity-first-issue', 'identity-renewal', 'identity-lost', 'identity-damaged', 'birth-certificate-first-issue', 'death-certificate-first-issue', 'family-record-issuance', 'civil-record-correction'],
-            'passports' => ['passport-first-issue', 'passport-renewal', 'passport-lost-replacement'],
+            'identity' => ['birth-certificate-first-issue', 'identity-first-issue', 'identity-renewal', 'identity-lost'],
+            'passports' => ['passport-first-issue', 'passport-renewal'],
             'residency' => ['residency-first-issue', 'residency-renewal'],
-            'traffic' => ['license-first-issue', 'license-renewal', 'license-lost-replacement', 'vehicle-registration-renewal', 'vehicle-ownership-transfer', 'traffic-violations-inquiry'],
+            'traffic' => ['license-first-issue', 'license-renewal'],
             default => null,
         };
 
