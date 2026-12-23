@@ -189,7 +189,7 @@
                 <li>يمنع رفع صور الأشخاص الآخرين أو الصور الجماعية.</li>
                 <li>يجب رفع صورة أصلية ملتقطة بالكاميرا وليست صورة لشاشة هاتف أو صورة مطبوعة.</li>
             </ol>
-            <p class="identity-notice"><strong>تنبيه:</strong> سيتم فحص الصورة إلكترونياً، وقد يُطلب منك إعادة رفعها إذا لم تستوفِ شروط القبول.</p>
+            <p class="identity-notice"><strong>تنبيه:</strong> سيتم مراجعة الصورة وفحصها من قِبل الموظف المختص، وقد يُطلب منك إعادة رفعها إذا لم تستوفِ شروط القبول.</p>
         </div>
         <form method="post" action="{{ route('citizen.lost-cards.save', $case) }}" enctype="multipart/form-data" class="identity-panel">
             @csrf
@@ -200,7 +200,7 @@
                 <p id="lost-photo-help">ارفع صورة شخصية واضحة بصيغة JPG أو JPEG أو PNG، بحد أقصى {{ config('identity_card.photo.max_kb', 2048) }} كيلوبايت، وأبعاد لا تقل عن {{ config('identity_card.photo.min_width', 600) }} × {{ config('identity_card.photo.min_height', 600) }} بكسل.</p>
                 <input id="identity-photo" name="photo" type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png" @required(!$form->photo) data-identity-photo aria-describedby="lost-photo-help lost-photo-error" @error('photo') aria-invalid="true" @enderror>
                 <p id="lost-photo-error" class="identity-field-error">@error('photo'){{ $message }}@enderror</p>
-                <p class="identity-notice" role="status" data-photo-check-status hidden>جارٍ فحص جودة الصورة إلكترونيًا، يرجى الانتظار…</p>
+                <p class="identity-notice" role="status" data-photo-check-status hidden>جارٍ رفع الصورة وحفظها لمراجعة الموظف المختص، يرجى الانتظار…</p>
                 <img class="identity-photo" data-identity-photo-preview @if($form->photo) src="{{ route('citizen.identity-card.photo', $form) }}" @else hidden @endif alt="معاينة الصورة الشخصية">
                 @if($form->photo)<p>توجد صورة محفوظة. يمكنك اختيار صورة بديلة أو المتابعة للمراجعة.</p>@endif
             </div>

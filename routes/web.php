@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AdminLostCardSimulationController;
 use App\Http\Controllers\ApplicationReviewController;
 use App\Http\Controllers\ApplicationTrackingController;
 use App\Http\Controllers\AppointmentController;
@@ -31,6 +32,8 @@ use App\Http\Controllers\LicenseRenewalController;
 use App\Http\Controllers\LinkedRegistrationController;
 use App\Http\Controllers\LocalPasswordRecoveryController;
 use App\Http\Controllers\LostCardController;
+use App\Http\Controllers\LostCardReplacementJourneyController;
+use App\Http\Controllers\LostCardSimulationController;
 use App\Http\Controllers\MockActivationController;
 use App\Http\Controllers\MockWalletPaymentController;
 use App\Http\Controllers\NeighborhoodAttestationController;
@@ -275,6 +278,30 @@ Route::middleware('auth')->prefix('simulation/identity-attestations')->name('sim
     Route::post('/{attestation}/decision', [IdentityAttestationController::class, 'decide'])->middleware('throttle:20,1')->name('decide');
 });
 
+Route::middleware('auth')->prefix('simulation/lost-card')->name('simulation.lost-card.')->group(function () {
+    Route::get('/', [LostCardSimulationController::class, 'index'])->name('index');
+    Route::get('/police/create', [LostCardSimulationController::class, 'policeForm'])->name('police.create');
+    Route::post('/police', [LostCardSimulationController::class, 'storePoliceReport'])->middleware('throttle:15,1')->name('police.store');
+    Route::get('/police/{report}', [LostCardSimulationController::class, 'showPoliceReport'])->name('police.show');
+    Route::get('/police/{report}/pdf', [LostCardSimulationController::class, 'downloadPoliceReportPdf'])->name('police.pdf');
+    Route::get('/publication', [LostCardSimulationController::class, 'publicationStart'])->name('publication.start');
+    Route::post('/publication/verify-report', [LostCardSimulationController::class, 'verifyReportForPublication'])->middleware('throttle:20,1')->name('publication.verify');
+    Route::post('/publication/review', [LostCardSimulationController::class, 'reviewPublication'])->middleware('throttle:20,1')->name('publication.review');
+    Route::post('/publication', [LostCardSimulationController::class, 'storePublication'])->middleware('throttle:15,1')->name('publication.store');
+    Route::get('/publication/{publication}', [LostCardSimulationController::class, 'showPublication'])->name('publication.show');
+    Route::get('/publication/{publication}/newspaper.pdf', [LostCardSimulationController::class, 'downloadNewspaperPdf'])->name('publication.newspaper');
+    Route::get('/publication/{publication}/certificate.pdf', [LostCardSimulationController::class, 'downloadCertificatePdf'])->name('publication.certificate');
+    Route::post('/publication/{publication}/bundle', [LostCardSimulationController::class, 'issueBundle'])->middleware('throttle:15,1')->name('bundle.issue');
+    Route::get('/bundles/{bundle}', [LostCardSimulationController::class, 'showBundle'])->name('bundle.show');
+    Route::get('/bundles/{bundle}/pdf', [LostCardSimulationController::class, 'downloadBundlePdf'])->name('bundle.pdf');
+});
+
+Route::middleware(['auth', 'role:admin'])->prefix('admin/simulations/lost-card')->name('admin.simulations.lost-card.')->group(function () {
+    Route::get('/', [AdminLostCardSimulationController::class, 'index'])->name('index');
+    Route::post('/publications/{publication}/regenerate', [AdminLostCardSimulationController::class, 'regeneratePublication'])->middleware('throttle:15,1')->name('publications.regenerate');
+    Route::post('/bundles/{bundle}/regenerate', [AdminLostCardSimulationController::class, 'regenerateBundle'])->middleware('throttle:15,1')->name('bundles.regenerate');
+});
+
 Route::get('/citizen/lost-cards', [LostCardController::class, 'index'])
     ->middleware('auth')->name('citizen.lost-cards.index');
 
@@ -284,6 +311,10 @@ Route::middleware(['auth', 'role:citizen'])
     ->group(function () {
 
         Route::get('/identity-renewal/start', [IdentityRenewalController::class, 'start'])->name('identity-renewal.start');
+        Route::post('/lost-cards/verify-documents', [LostCardReplacementJourneyController::class, 'verifyDocuments'])->middleware('throttle:15,1')->name('lost-cards.sim.verify-documents');
+        Route::post('/lost-cards/verify-otp', [LostCardReplacementJourneyController::class, 'verifyOtp'])->middleware('throttle:15,1')->name('lost-cards.sim.verify-otp');
+        Route::post('/lost-cards/submit-replacement', [LostCardReplacementJourneyController::class, 'submitReplacement'])->middleware('throttle:10,1')->name('lost-cards.sim.submit');
+        Route::post('/lost-cards/reset-journey', [LostCardReplacementJourneyController::class, 'resetJourney'])->name('lost-cards.sim.reset');
         Route::post('/lost-cards', [LostCardController::class, 'report'])->middleware('throttle:10,1,lost-card-report:')->name('lost-cards.report');
         Route::get('/lost-cards/{case}', [LostCardController::class, 'show'])->name('lost-cards.show');
         Route::post('/lost-cards/{case}/confirm', [LostCardController::class, 'confirm'])->middleware('throttle:20,1,lost-card-confirm:')->name('lost-cards.confirm');
