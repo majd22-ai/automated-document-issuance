@@ -168,11 +168,17 @@ class CitizenServiceRequest extends Model
                 if ($next === ServiceRequestStatus::Approved && DocumentRenewal::applies($locked)) {
                     app(AppointmentBookings::class)->reserveForAcceptance($actor, $citizen, $service, $locked, $context);
                     $charge = app(RequestCharges::class)->ensure($locked);
-                    if (! $charge || $charge->status !== 'due' || ! $charge->invoice_number) {
+                    if (! $charge || ! in_array($charge->status, ['due', 'paid'], true) || ! $charge->invoice_number) {
                         throw ValidationException::withMessages(['charge' => 'تعذر إنشاء فاتورة التجديد.']);
                     }
-                    app(IdentityJourney::class)->notify($citizen, $locked, 'renewal-invoice:'.$charge->id,
-                        'تم قبول طلبك للاستكمال', 'يرجى دفع رسوم الخدمة عبر مكتب البريد التجريبي باستخدام رقم الفاتورة '.$charge->invoice_number.'.', 'renewal_invoice');
+                    if ($charge->status === 'paid') {
+                        $locked->appointments()->where('status', 'booked')->update(['status' => 'confirmed']);
+                        app(IdentityJourney::class)->notify($citizen, $locked, 'renewal-approved-paid:'.$charge->id,
+                            'تم اعتماد طلب التجديد بنجاح', 'تم اعتماد طلب التجديد رقم '.$locked->reference.' والسداد مؤكد مسبقًا، وجارٍ تجهيز الوثيقة المجددة للاستلام.', 'renewal_paid');
+                    } else {
+                        app(IdentityJourney::class)->notify($citizen, $locked, 'renewal-invoice:'.$charge->id,
+                            'تم قبول طلبك للاستكمال', 'يرجى دفع رسوم الخدمة عبر المحفظة الإلكترونية أو مكتب البريد التجريبي باستخدام رقم الفاتورة '.$charge->invoice_number.'.', 'renewal_invoice');
+                    }
                 }
                 if ($next === ServiceRequestStatus::Approved && LostCardWorkflow::applies($locked)) {
                     $old = app(LostCardWorkflow::class)->previousCard($locked, $citizen, true);
@@ -351,8 +357,11 @@ class CitizenServiceRequest extends Model
             if ($service) {
                 $request->government_service_id = $service->id;
                 $request->service_name = $service->name;
-                $request->service_fee = $service->fee;
-                $request->service_currency = $service->currency;
+                $useCustomRenewalFee = $service->code === 'license-renewal'
+                    && (bool) data_get($request->request_data, 'absher_renewal', false)
+                    && $request->service_fee !== null;
+                $request->service_fee = $useCustomRenewalFee ? $request->service_fee : $service->fee;
+                $request->service_currency = $useCustomRenewalFee && filled($request->service_currency) ? $request->service_currency : $service->currency;
                 $request->service_rules_version = $service->rules_version;
                 $request->service_snapshot = $service->only(['code', 'name', 'document_type', 'operation', 'description', 'conditions', 'required_documents', 'required_fields', 'application_fields', 'verification_rules', 'workflow_rules', 'integration_rules', 'require_separate_approver', 'source_reference', 'fee', 'currency', 'estimated_duration', 'rules_version', 'minimum_age', 'renewal_statuses', 'renewal_window_days', 'requires_driving_clearance', 'terminal_request_statuses']);
                 if ($service->code === 'identity-first-issue') {

@@ -164,6 +164,7 @@
   @endif
   @if($operationsWorkspace)<script src="{{ asset('js/operations-workspace.js') }}?v={{ filemtime(public_path('js/operations-workspace.js')) }}" defer></script>@endif
   @auth
+    @if(\Illuminate\Support\Facades\Route::has(auth()->user()->role.'.notifications.index'))
     <div class="notification-toast" data-notification-toast hidden>
       <p data-toast-title></p>
       <a class="btn btn-outline" href="{{ route(auth()->user()->role.'.notifications.index') }}">عرض الإشعارات</a>
@@ -172,6 +173,7 @@
     <script src="{{ asset('js/notification-count.js') }}?v={{ filemtime(public_path('js/notification-count.js')) }}"
             data-count-url="{{ route('notifications.unread-count') }}" data-notification-account="{{ auth()->user()->id }}"
             data-notification-start="{{ now()->timestamp }}" defer></script>
+    @endif
   @endauth
 
   {{-- Birth-certificate path: restrict services popup --}}

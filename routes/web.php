@@ -27,6 +27,7 @@ use App\Http\Controllers\IdentityJourneyController;
 use App\Http\Controllers\IdentityRenewalController;
 use App\Http\Controllers\IdentityWorkflowController;
 use App\Http\Controllers\InquiryHubController;
+use App\Http\Controllers\LicenseRenewalController;
 use App\Http\Controllers\LinkedRegistrationController;
 use App\Http\Controllers\LocalPasswordRecoveryController;
 use App\Http\Controllers\LostCardController;
@@ -82,6 +83,7 @@ Route::get('/inquiries/{sector}', [InquiryHubController::class, 'index'])->where
 Route::get('/verify', [UnifiedVerificationController::class, 'index'])->name('public.verify');
 Route::post('/verify', [UnifiedVerificationController::class, 'verify'])->middleware('throttle:30,1')->name('public.verify.submit');
 Route::get('/verify/birth-certificate/{token}', [BirthCertificateController::class, 'showPublic'])->where('token', '[a-f0-9]{64}')->middleware('throttle:30,1')->name('birth-certificates.verify');
+Route::get('/verify/payment/{token}', [PaymentReceiptController::class, 'verifyPublic'])->where('token', '[a-f0-9]{64}')->middleware('throttle:60,1')->name('payments.verify.token');
 Route::get('/verify/{token}', [UnifiedVerificationController::class, 'showToken'])->where('token', '[a-f0-9]{64}')->middleware('throttle:60,1')->name('documents.verify');
 Route::get('/services/catalog/{service:code}', [GovernmentServiceController::class, 'show'])->name('services.catalog.show');
 Route::get('/services/civil-registry/{guideKey}', function (string $guideKey) {
@@ -362,10 +364,25 @@ Route::middleware(['auth', 'role:citizen'])
 
         Route::get('/payments', [RequestOperationsController::class, 'payments'])->name('payments.index');
 
+        // رحلة تجديد رخصة القيادة الإلكترونية (بأسلوب أبشر)
+        Route::prefix('license-renewal')->name('license-renewal.')->controller(LicenseRenewalController::class)->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('/portrait', 'portrait')->name('portrait');
+            Route::post('/progress', 'saveProgress')->middleware('throttle:60,1')->name('progress');
+            Route::post('/violations/{violation}/otp', 'requestViolationOtp')->middleware('throttle:20,1')->name('violations.otp');
+            Route::post('/violations/{violation}/confirm', 'confirmViolationPayment')->middleware('throttle:20,1')->name('violations.confirm');
+            Route::get('/violations/{violation}/receipt.pdf', 'violationReceipt')->name('violations.receipt');
+            Route::post('/verify-medical', 'verifyMedical')->middleware('throttle:20,1')->name('verify-medical');
+            Route::post('/prepare', 'prepare')->middleware('throttle:20,1')->name('prepare');
+            Route::post('/{application}/confirm', 'confirm')->middleware('throttle:20,1')->name('confirm');
+        });
+
         // مسارات محاكاة الدفع عبر المحافظ الإلكترونية
         Route::get('/applications/{application}/payment-details', [MockWalletPaymentController::class, 'details'])->name('applications.payment-details');
-        Route::post('/applications/{application}/payment-otp', [MockWalletPaymentController::class, 'requestOtp'])->name('applications.payment-otp');
-        Route::post('/applications/{application}/payment-verify', [MockWalletPaymentController::class, 'verifyPayment'])->name('applications.payment-verify');
+        Route::post('/applications/{application}/payment-otp', [MockWalletPaymentController::class, 'requestOtp'])->middleware('throttle:20,1')->name('applications.payment-otp');
+        Route::post('/applications/{application}/payment-verify', [MockWalletPaymentController::class, 'verifyPayment'])->middleware('throttle:20,1')->name('applications.payment-verify');
+        Route::post('/applications/{application}/payment-cancel', [MockWalletPaymentController::class, 'cancelPayment'])->middleware('throttle:20,1')->name('applications.payment-cancel');
+        Route::post('/mock-wallets/{account}/topup', [MockWalletPaymentController::class, 'topUpWallet'])->middleware('throttle:20,1')->name('mock-wallets.topup');
 
     });
 
@@ -405,10 +422,25 @@ Route::middleware(['auth', 'role:employee'])
         Route::post('/applications/{id}/payments', [RequestOperationsController::class, 'payment'])->name('applications.payments.store');
         Route::get('/payments', [RequestOperationsController::class, 'payments'])->name('payments.index');
 
+        // رحلة تجديد رخصة القيادة الإلكترونية (بأسلوب أبشر)
+        Route::prefix('license-renewal')->name('license-renewal.')->controller(LicenseRenewalController::class)->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('/portrait', 'portrait')->name('portrait');
+            Route::post('/progress', 'saveProgress')->middleware('throttle:60,1')->name('progress');
+            Route::post('/violations/{violation}/otp', 'requestViolationOtp')->middleware('throttle:20,1')->name('violations.otp');
+            Route::post('/violations/{violation}/confirm', 'confirmViolationPayment')->middleware('throttle:20,1')->name('violations.confirm');
+            Route::get('/violations/{violation}/receipt.pdf', 'violationReceipt')->name('violations.receipt');
+            Route::post('/verify-medical', 'verifyMedical')->middleware('throttle:20,1')->name('verify-medical');
+            Route::post('/prepare', 'prepare')->middleware('throttle:20,1')->name('prepare');
+            Route::post('/{application}/confirm', 'confirm')->middleware('throttle:20,1')->name('confirm');
+        });
+
         // مسارات محاكاة الدفع عبر المحافظ الإلكترونية
         Route::get('/applications/{application}/payment-details', [MockWalletPaymentController::class, 'details'])->name('applications.payment-details');
-        Route::post('/applications/{application}/payment-otp', [MockWalletPaymentController::class, 'requestOtp'])->name('applications.payment-otp');
-        Route::post('/applications/{application}/payment-verify', [MockWalletPaymentController::class, 'verifyPayment'])->name('applications.payment-verify');
+        Route::post('/applications/{application}/payment-otp', [MockWalletPaymentController::class, 'requestOtp'])->middleware('throttle:20,1')->name('applications.payment-otp');
+        Route::post('/applications/{application}/payment-verify', [MockWalletPaymentController::class, 'verifyPayment'])->middleware('throttle:20,1')->name('applications.payment-verify');
+        Route::post('/applications/{application}/payment-cancel', [MockWalletPaymentController::class, 'cancelPayment'])->middleware('throttle:20,1')->name('applications.payment-cancel');
+        Route::post('/mock-wallets/{account}/topup', [MockWalletPaymentController::class, 'topUpWallet'])->middleware('throttle:20,1')->name('mock-wallets.topup');
         Route::get('/attachments', [CitizenAttachmentController::class, 'employeeIndex'])->name('attachments.index');
         Route::patch('/attachments/{attachment}/review', [CitizenAttachmentController::class, 'review'])->name('attachments.review');
 
@@ -458,3 +490,5 @@ Route::middleware(['auth', 'role:employee'])
 // =====================================================
 
 require __DIR__.'/admin.php';
+
+require __DIR__.'/licensing.php';

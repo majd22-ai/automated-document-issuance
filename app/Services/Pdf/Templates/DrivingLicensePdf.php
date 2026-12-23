@@ -18,8 +18,8 @@ final class DrivingLicensePdf implements PdfTemplateInterface
 
     public function paperSize(): array|string
     {
-        // ISO/IEC 7810 ID-1 (CR80): 85.6mm x 54.0mm
-        return [85.6, 54.0];
+        // ISO/IEC 7810 ID-1 (CR80): 85.60mm x 53.98mm
+        return [85.60, 53.98];
     }
 
     public function orientation(): string
@@ -29,7 +29,7 @@ final class DrivingLicensePdf implements PdfTemplateInterface
 
     public function marginsMm(): array
     {
-        return ['top' => 1.5, 'right' => 2.0, 'bottom' => 1.5, 'left' => 2.0];
+        return ['top' => 1.0, 'right' => 1.0, 'bottom' => 1.0, 'left' => 1.0];
     }
 
     public function requiredFields(): array
@@ -39,6 +39,6 @@ final class DrivingLicensePdf implements PdfTemplateInterface
 
     public function watermark(): string
     {
-        return 'نموذج تجريبي — لا يمنح تصريحًا بالقيادة';
+        return 'نموذج أكاديمي تجريبي – غير صالح للاستخدام الرسمي';
     }
 }

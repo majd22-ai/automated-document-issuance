@@ -98,7 +98,15 @@ class ServiceEligibility
             $schema = new GovernmentService;
             $schema->code = $request->service_snapshot['code'] ?? $service->code;
             $schema->application_fields = $request->service_snapshot['application_fields'] ?? [];
-            $valid = Validator::make(['data' => $request->request_data ?? [], 'notes' => $request->notes], PreviewServiceRequest::payloadRules($schema))->passes();
+            $payloadData = $request->request_data ?? [];
+            if ($schema->code === 'license-renewal' && (bool) data_get($payloadData, 'absher_renewal', false)) {
+                $allowedKeys = array_column($schema->application_fields ?? [], 'key');
+                if (DocumentRenewal::applies($schema)) {
+                    $allowedKeys[] = 'previous_document_id';
+                }
+                $payloadData = \Illuminate\Support\Arr::only($payloadData, $allowedKeys);
+            }
+            $valid = Validator::make(['data' => $payloadData, 'notes' => $request->notes], PreviewServiceRequest::payloadRules($schema))->passes();
             $report->add(new RequirementResult('request_data', 'بيانات نموذج الطلب', $valid ? State::Met : State::Unmet, $valid ? 'حقول الطلب المسجلة تستوفي النموذج.' : 'بيانات نموذج الطلب الإلزامية ناقصة أو غير صالحة.', 'citizen'));
         }
         $assessment = $service->assessments()->where('user_id', $citizen->id)->first();

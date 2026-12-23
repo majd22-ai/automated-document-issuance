@@ -3,15 +3,16 @@
   $employeeAccount = $account->role === 'employee';
   $adminAccount = $account->role === 'admin';
   $citizenAccount = $account->role === 'citizen';
+  $partnerAccount = in_array($account->role, \App\Models\User::PARTNER_ROLES, true);
   $accountNameParts = preg_split('/\s+/u', trim($account->name), -1, PREG_SPLIT_NO_EMPTY);
   $accountLabel = implode(' ', array_slice($accountNameParts, 0, 2));
-  $rolePrefix = $adminAccount ? 'المدير' : ($employeeAccount ? 'الموظف' : 'المواطن');
+  $rolePrefix = $adminAccount ? 'المدير' : ($employeeAccount ? 'الموظف' : ($partnerAccount ? (\App\Services\Licensing\Partners::ROLE_LABELS[$account->role] ?? 'موظف') : 'المواطن'));
   $firstWord = $accountNameParts[0] ?? '';
   $displayAccountTitle = in_array($firstWord, ['مدير', 'المدير', 'موظف', 'الموظف', 'الوكيل', 'مواطن', 'المواطن'], true)
     ? ($accountLabel ?: $rolePrefix)
     : trim($rolePrefix.' '.$accountLabel);
   $unreadCount = $account->unreadNotifications()->count();
-  $inboxRoute = $account->role.'.notifications.index';
+  $inboxRoute = \Illuminate\Support\Facades\Route::has($account->role.'.notifications.index') ? $account->role.'.notifications.index' : null;
 @endphp
 <div class="gov-nav-dropdown gov-account-dropdown" data-menu="account">
   <button type="button" class="gov-nav-link gov-dropdown-trigger" aria-expanded="false" aria-controls="gov-account-menu" title="{{ $account->name }}">
@@ -24,6 +25,10 @@
     </a>
     @if($adminAccount)
       <a href="{{ route('admin.dashboard') }}" @if(request()->routeIs('admin.dashboard')) aria-current="page" @endif>الإدارة والرقابة</a>
+      <a href="{{ route('admin.partners') }}" @if(request()->routeIs('admin.partners')) aria-current="page" @endif>الأنظمة والجهات المرتبطة</a>
+    @elseif($partnerAccount)
+      <a href="{{ route($account->role.'.dashboard') }}">لوحة التحكم</a>
+      <a href="{{ route('partners.hub') }}">الأنظمة والجهات المرتبطة</a>
     @elseif($employeeAccount)
       @unless(request()->routeIs('employee.*','profile.*','identity-workflow.*'))
         @php
@@ -40,6 +45,7 @@
         @endforeach
       @endunless
     @elseif($citizenAccount)
+      <a href="{{ route('citizen.license.index') }}" @if(request()->routeIs('citizen.license.*')) aria-current="page" @endif>إصدار رخصة قيادة جديدة</a>
       <a href="{{ route('citizen.account.status') }}" @if(request()->routeIs('citizen.account.status')) aria-current="page" @endif>تفعيل حسابي</a>
     @endif
     <form method="POST" action="{{ route('logout') }}" class="gov-account-logout">@csrf<button type="submit"><x-icon name="log-out" /> تسجيل الخروج</button></form>

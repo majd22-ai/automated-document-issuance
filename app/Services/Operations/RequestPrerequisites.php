@@ -99,9 +99,9 @@ class RequestPrerequisites
             $walletPaid = $walletReceipt && $walletReceipt->amount === $charge?->amount && $walletReceipt->currency === $charge?->currency
                 && $walletReceipt->user_id === $request->user_id && $walletReceipt->citizen_service_request_id === $request->id
                 && ($walletReceipt->gateway_response['verified'] ?? false) === true && $walletReceipt->paid_at?->lte(now());
-            $postal = $replacement || $renewal ? $charge?->postalCollection : null;
+            $postal = $charge?->postalCollection;
             $postalPaid = $postal && $postal->amount === $charge->amount && $postal->currency === $charge->currency;
-            $paid = $charge && $charge->status === 'paid' && ($renewal ? $postalPaid : ($replacement ? ($postalPaid || $walletPaid) : ($manualPaid || $walletPaid)));
+            $paid = $charge && $charge->status === 'paid' && ($manualPaid || $walletPaid || $postalPaid);
             $met = ($zero || $paid) && $charge->user_id === $request->user_id && $charge->government_service_id === $service->id && $charge->amount === $request->service_fee && $charge->currency === $request->service_currency;
             $checks[] = new RequirementResult('payment', 'سداد رسوم الطلب', $met ? State::Met : ($amount === null ? State::Unverifiable : State::Unmet), $met ? 'تم استيفاء السداد أو الرسوم الصفرية المسجلة.' : 'السداد غير مكتمل أو بيانات الرسوم غير متوفرة؛ راجع تفاصيل رسوم الطلب.', 'staff', $due);
         }

@@ -114,7 +114,8 @@ class RequestCharges
                     }
                     throw ValidationException::withMessages(['receipt_reference' => 'مرجع الإيصال مستخدم مسبقًا ولا يمكن إعادة استخدامه.']);
                 }
-                if ($charge->status !== 'due' || $charge->payment()->exists()) {
+                $hasWalletPaid = $charge->mockWalletPayments()->where('status', \App\Services\Payment\MockPaymentGateway::STATUS_SUCCESS)->exists();
+                if (! in_array($charge->status, ['due', 'refunded'], true) || $charge->payment()->exists() || $charge->postalCollection()->exists() || $hasWalletPaid) {
                     throw ValidationException::withMessages(['charge' => 'هذا الرسم مسدد بالفعل أو غير قابل للسداد.']);
                 }
                 $payment = (new ManualPayment)->forceFill(['request_charge_id' => $charge->id, 'amount' => $charge->amount, 'currency' => $charge->currency, 'receipt_reference' => $reference, 'method' => $data['method'], 'paid_at' => $data['paid_at'], 'recorded_by' => $actor->id, 'recorded_at' => now()]);

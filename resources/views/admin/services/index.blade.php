@@ -4,7 +4,7 @@
 <section class="ops-page-head"><div class="container"><h1>إدارة الخدمات الحكومية</h1><p>ضبط البيانات المعتمدة وتفعيل الخدمات</p></div></section>
 <section class="ops-section"><div class="container">
   @if(session('status'))<div class="alert alert-success" role="status">{{ session('status') }}</div>@endif
-  <p><a class="btn btn-primary" href="{{ route('admin.services.create') }}">إضافة خدمة</a> <a class="btn btn-outline" href="{{ route('admin.dashboard') }}">لوحة المدير</a></p>
+  <p><a class="btn btn-primary" href="{{ route('admin.services.create') }}">إضافة خدمة</a> <a class="btn btn-outline" href="{{ route('admin.license-renewal-settings.index') }}">إعدادات مدد ورسوم تجديد الرخصة</a> <a class="btn btn-outline" href="{{ route('admin.dashboard') }}">لوحة المدير</a></p>
   <div class="card ops-card" style="padding:1.5rem;overflow-x:auto;"><div class="ops-table-wrap"><table class="table" style="width:100%;text-align:start;">
     <thead><tr><th scope="col">الخدمة</th><th scope="col">نوع الوثيقة والعملية</th><th scope="col">الحالة</th><th scope="col">الرسوم</th><th scope="col">الإدارة</th></tr></thead>
     <tbody>@forelse($services as $service)<tr>

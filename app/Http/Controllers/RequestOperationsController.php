@@ -6,11 +6,14 @@ use App\Http\Requests\RecordManualPaymentRequest;
 use App\Http\Requests\RecordMedicalExaminationRequest;
 use App\Models\AppointmentSlot;
 use App\Models\CitizenServiceRequest;
+use App\Models\MockWalletAccount;
+use App\Models\MockWalletPayment;
 use App\Models\RequestCharge;
 use App\Models\User;
 use App\Services\Identity\IdentityJourney;
 use App\Services\Operations\RecordExamination;
 use App\Services\Operations\RequestCharges;
+use App\Services\Payment\MockWalletAccountService;
 use App\Services\ServiceEligibility;
 use App\Services\Workspace\EmployeeWorkspace;
 use Illuminate\Http\Request;
@@ -51,9 +54,31 @@ class RequestOperationsController extends Controller
             Gate::authorize('searchCitizens', User::class);
         }
         $request->validate(['page' => ['sometimes', 'integer', 'min:1']]);
-        $charges = RequestCharge::with(['application', 'payment'])->when($employee, fn ($q) => $q->whereHas('application', fn ($q) => $q->whereIn('government_service_id', app(EmployeeWorkspace::class)->serviceIds($request->user(), ['can_review', 'can_manage_finance']))))->when(! $employee, fn ($q) => $q->where('user_id', $request->user()->id))->latest('id')->paginate(15);
+        $charges = RequestCharge::with(['application.service', 'payment', 'postalCollection', 'mockWalletPayments'])
+            ->when($employee, fn ($q) => $q->whereHas('application', fn ($q) => $q->whereIn('government_service_id', app(EmployeeWorkspace::class)->serviceIds($request->user(), ['can_review', 'can_manage_finance']))))
+            ->when(! $employee, fn ($q) => $q->where('user_id', $request->user()->id))
+            ->latest('id')
+            ->paginate(15);
 
-        return response()->view('operations.payments', compact('charges', 'employee'))->header('Cache-Control', 'no-store, private');
+        $walletAccounts = collect();
+        $walletPayments = collect();
+
+        if (! $employee && $request->user()->role === 'citizen') {
+            $accountService = app(MockWalletAccountService::class);
+            $walletAccounts = collect([
+                $accountService->ensureForCitizen($request->user(), MockWalletAccount::TYPE_JAIB),
+                $accountService->ensureForCitizen($request->user(), MockWalletAccount::TYPE_JAWALI),
+            ]);
+            $walletPayments = MockWalletPayment::with(['application.service', 'account'])
+                ->where('user_id', $request->user()->id)
+                ->latest('id')
+                ->limit(30)
+                ->get();
+        }
+
+        return response()
+            ->view('operations.payments', compact('charges', 'employee', 'walletAccounts', 'walletPayments'))
+            ->header('Cache-Control', 'no-store, private');
     }
 
     public function charge(Request $request, string $id, RequestCharges $charges)

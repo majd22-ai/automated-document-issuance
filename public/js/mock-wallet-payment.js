@@ -546,6 +546,13 @@
         const formContainer = contentArea.querySelector('#wallet-form-container');
         const walletName = selectedWallet === 'jaib' ? 'محفظة جيب (Jaib)' : 'محفظة جوالي (Jawali)';
         const logoSrc = selectedWallet === 'jaib' ? '/images/wallets/jaib-logo.png' : '/images/wallets/jawali-logo.png';
+        const walletAcc = paymentData.wallet_accounts ? paymentData.wallet_accounts[selectedWallet] : null;
+        const walletBalanceHtml = walletAcc
+            ? `<div style="display:flex;justify-content:space-between;align-items:center;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:0.6rem 0.85rem;margin-bottom:0.85rem;font-size:0.85rem;">
+                    <span>رصيد محفظتك التجريبية (<bdi style="font-family:monospace;">${escapeHtml(walletAcc.account_number)}</bdi>):</span>
+                    <strong style="color:${walletAcc.status === 'active' ? '#0f766e' : '#dc2626'};">${escapeHtml(walletAcc.balance)} ${escapeHtml(walletAcc.currency)} (${escapeHtml(walletAcc.status_label)})</strong>
+               </div>`
+            : '';
 
         formContainer.innerHTML = `
             <div class="wallet-simulator-panel">
@@ -554,13 +561,15 @@
                         <img src="${logoSrc}" alt="${walletName}" style="width:28px;height:28px;object-fit:contain;border-radius:4px;">
                         <span style="font-weight:700;color:#1e293b;">${walletName}</span>
                     </div>
-                    <span class="wallet-sim-badge">بيئة محاكاة تجريبية</span>
+                    <span class="wallet-sim-badge">بيئة محاكاة تجريبية مستقلة</span>
                 </div>
 
                 <div class="wallet-amount-callout">
-                    <span>المبلغ المطلوب:</span>
+                    <span>الرسوم الرسمية (محتسبة تلقائيًا من قاعدة البيانات):</span>
                     <span style="color:#0284c7;font-size:1.1rem;">${escapeHtml(paymentData.amount)} ${escapeHtml(paymentData.currency)}</span>
                 </div>
+
+                ${walletBalanceHtml}
 
                 <div id="sim-status-msg"></div>
 
@@ -569,42 +578,34 @@
                         <label>رقم هاتف المحفظة (الخاص بصاحب الطلب)</label>
                         <input type="tel" id="sim-phone" class="form-control" value="${escapeHtml(paymentData.applicant_phone || '')}" placeholder="أدخل رقم هاتف صاحب الطلب المسجل" required>
                         <small style="color:#64748b;display:block;margin-top:0.25rem;">
-                            الرقم المسجل في المنصة: <strong>${escapeHtml(paymentData.applicant_phone || 'غير محدد')}</strong> (تتحقق البوابة من مطابقة الرقم).
+                            الرقم المسجل في المنصة: <strong>${escapeHtml(paymentData.applicant_phone || 'غير محدد')}</strong> (لا تطلب هذه المحاكاة أي كلمة مرور أو رمز حقيقي).
                         </small>
                     </div>
 
                     <div class="wallet-form-group">
-                        <label>مبلغ كود الشراء في المحفظة (${escapeHtml(paymentData.currency)})</label>
-                        <div style="position:relative;">
-                            <input type="number" id="sim-amount" class="form-control" value="${escapeHtml(paymentData.amount)}" step="0.01" min="0.01" required>
-                            <span style="position:absolute;left:10px;top:50%;transform:translateY(-50%);color:#64748b;font-size:0.85rem;pointer-events:none;">${escapeHtml(paymentData.currency)}</span>
-                        </div>
-                        <small style="color:#64748b;display:block;margin-top:0.25rem;">
-                            الرسوم المستحقة: <strong>${escapeHtml(paymentData.amount)} ${escapeHtml(paymentData.currency)}</strong> (إذا كان مبلغ الكود أقل من الرسوم سترفض البوابة العملية).
-                        </small>
-                    </div>
-
-                    <div class="wallet-form-group">
-                        <label>كود الشراء التجريبي (رمز التحقق)</label>
+                        <label>رمز التحقق التجريبي (OTP / كود الشراء)</label>
                         <div class="wallet-input-row">
-                            <input type="text" id="sim-code" class="form-control" placeholder="أدخل كود الشراء أو الصقه هنا" maxlength="10" required>
+                            <input type="text" id="sim-code" class="form-control" placeholder="أدخل رمز OTP التجريبي هنا" maxlength="10" required>
                             <button type="button" class="wallet-otp-btn" id="btn-request-otp">
-                                الكود التجريبي المولد من داخل المحفظة
+                                توليد رمز OTP تجريبي
                             </button>
                         </div>
                         <div style="display:flex;justify-content:space-between;align-items:center;margin-top:0.4rem;flex-wrap:wrap;gap:.4rem;">
                             <button type="button" id="btn-how-to-generate" style="background:transparent;border:none;color:#0284c7;font-size:0.82rem;font-weight:600;cursor:pointer;padding:0;text-decoration:underline;">
-                                كيف أولد كود الشراء من المحفظة؟
+                                كيف يعمل الدفع التجريبي؟
                             </button>
                             <small style="color:#64748b;">
-                                تجربة الأكواد (999999 للفشل، 888888 للمنتهي)
+                                تجربة الأكواد (999999 للفشل، 888888 للمنتهي، 777777 للمستخدم)
                             </small>
                         </div>
                     </div>
 
-                    <div style="margin-top:1.25rem;">
-                        <button type="submit" class="btn btn-primary" id="btn-confirm-pay" style="width:100%;padding:0.65rem;">
-                            تأكيد الدفع
+                    <div style="margin-top:1.25rem;display:flex;gap:0.6rem;">
+                        <button type="submit" class="btn btn-primary" id="btn-confirm-pay" style="flex:2;padding:0.65rem;">
+                            تأكيد الدفع وخصم الرسوم
+                        </button>
+                        <button type="button" class="btn btn-outline" id="btn-cancel-pending" style="flex:1;padding:0.65rem;display:none;">
+                            إلغاء العملية
                         </button>
                     </div>
                 </form>
@@ -614,10 +615,12 @@
         const phoneInput = formContainer.querySelector('#sim-phone');
         const codeInput = formContainer.querySelector('#sim-code');
         const otpBtn = formContainer.querySelector('#btn-request-otp');
+        const cancelBtn = formContainer.querySelector('#btn-cancel-pending');
         const statusMsg = formContainer.querySelector('#sim-status-msg');
         const payForm = formContainer.querySelector('#wallet-pay-form');
         const confirmBtn = formContainer.querySelector('#btn-confirm-pay');
         const howToBtn = formContainer.querySelector('#btn-how-to-generate');
+        let lastPendingPaymentId = null;
 
         if (howToBtn) {
             howToBtn.addEventListener('click', () => {
@@ -625,7 +628,37 @@
             });
         }
 
-        // طلب كود جديد وعرضه في نافذة منبثقة للنسخ
+        if (cancelBtn) {
+            cancelBtn.addEventListener('click', async () => {
+                cancelBtn.disabled = true;
+                try {
+                    const res = await fetch(`/citizen/applications/${currentAppId}/payment-cancel`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': getCsrfToken(),
+                        },
+                        body: JSON.stringify({ payment_id: lastPendingPaymentId })
+                    });
+                    const data = await res.json();
+                    if (res.ok) {
+                        lastPendingPaymentId = null;
+                        codeInput.value = '';
+                        cancelBtn.style.display = 'none';
+                        statusMsg.innerHTML = `<div class="payment-alert payment-alert-info">${escapeHtml(data.message || 'تم إلغاء العملية.')}</div>`;
+                    } else {
+                        statusMsg.innerHTML = `<div class="payment-alert payment-alert-error">${escapeHtml(data.message || 'تعذر إلغاء العملية')}</div>`;
+                    }
+                } catch {
+                    statusMsg.innerHTML = '<div class="payment-alert payment-alert-error">خطأ في الاتصال بالسيرفر.</div>';
+                } finally {
+                    cancelBtn.disabled = false;
+                }
+            });
+        }
+
+        // طلب كود OTP جديد (بالمبلغ المحسوب تلقائياً في الخادم دون إرسال مبلغ من المتصفح)
         otpBtn.addEventListener('click', async () => {
             otpBtn.disabled = true;
             otpBtn.textContent = 'جارٍ التوليد...';
@@ -642,16 +675,17 @@
                     body: JSON.stringify({
                         wallet_type: selectedWallet,
                         phone: phoneInput.value,
-                        amount: formContainer.querySelector('#sim-amount')?.value
+                        wallet_account_id: walletAcc ? walletAcc.id : null
                     })
                 });
                 const data = await res.json();
                 if (res.ok) {
-                    // فتح النافذة المنبثقة من وسط الشاشة لعرض الكود وإمكانية نسخه
+                    lastPendingPaymentId = data.payment_id || null;
+                    if (cancelBtn) cancelBtn.style.display = 'inline-block';
                     openCodeModal(data.payment_code, selectedWallet, data.amount, data.currency);
                     statusMsg.innerHTML = `
                         <div class="payment-alert payment-alert-info">
-                            تم توليد كود الشراء التجريبي بنجاح بمبلغ <strong>${escapeHtml(data.amount)} ${escapeHtml(data.currency)}</strong>. يرجى نسخه من النافذة المنبثقة ولصقه في حقل «كود الشراء» أدناه لإتمام الدفع.
+                            تم توليد رمز OTP التجريبي بنجاح بمبلغ <strong>${escapeHtml(data.amount)} ${escapeHtml(data.currency)}</strong> (مرجع: <bdi style="font-family:monospace;">${escapeHtml(data.transaction_reference || '')}</bdi>). انسخه والصقه لإتمام الدفع.
                         </div>
                     `;
                 } else {
@@ -661,7 +695,7 @@
                 statusMsg.innerHTML = '<div class="payment-alert payment-alert-error">خطأ في الاتصال بالسيرفر.</div>';
             } finally {
                 otpBtn.disabled = false;
-                otpBtn.textContent = 'الكود التجريبي المولد من داخل المحفظة';
+                otpBtn.textContent = 'توليد رمز OTP تجريبي';
             }
         });
 
@@ -720,7 +754,9 @@
                             wallet: selectedWallet === 'jaib' ? 'محفظة جيب (Jaib)' : 'محفظة جوالي (Jawali)',
                             transaction_reference: data.payment.transaction_reference,
                             paid_at: data.payment.paid_at,
-                            amount: data.payment.amount + ' ' + data.payment.currency
+                            amount: data.payment.amount + ' ' + data.payment.currency,
+                            verification_token: data.payment.verification_token || null,
+                            balance_after: data.balance_after || null
                         };
                         renderSuccessView(paymentData.successful_payment);
                     } else {
@@ -782,7 +818,14 @@
                 </div>
             </div>
 
-            <div style="margin-top:1.5rem;text-align:center;">
+            <div style="margin-top:1.25rem;display:flex;gap:0.6rem;flex-wrap:wrap;justify-content:center;">
+                <a href="/citizen/applications/${currentAppId}/payment-receipt.pdf" class="btn btn-primary" style="flex:1;padding:0.65rem;text-align:center;">
+                    تحميل الإيصال الإلكتروني (PDF)
+                </a>
+                ${payment?.verification_token ? `<a href="/verify/payment/${encodeURIComponent(payment.verification_token)}" target="_blank" rel="noopener" class="btn btn-outline" style="flex:1;padding:0.65rem;text-align:center;">التحقق من الإيصال (QR)</a>` : ''}
+            </div>
+
+            <div style="margin-top:0.75rem;text-align:center;">
                 <button type="button" class="btn btn-outline" id="btn-close-final" style="width:100%;padding:0.65rem;">
                     إغلاق وتحديث
                 </button>

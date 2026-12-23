@@ -84,6 +84,9 @@ class GovernmentServiceController extends Controller
         if ($service->code === 'identity-lost' && LostCardWorkflow::enabled()) {
             return redirect()->route('citizen.lost-cards.index');
         }
+        if ($service->code === 'license-renewal' && $service->is_active && $service->rules_approved) {
+            return redirect()->route('citizen.license-renewal.index');
+        }
         $report = $eligibility->evaluate($request->user(), $service);
         $reasons = $report->reasons();
         if ($service->code === 'identity-renewal' && ! $reasons) {

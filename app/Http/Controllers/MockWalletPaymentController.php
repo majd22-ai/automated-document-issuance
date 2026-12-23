@@ -3,19 +3,25 @@
 namespace App\Http\Controllers;
 
 use App\Models\CitizenServiceRequest;
+use App\Models\MockWalletAccount;
 use App\Models\MockWalletPayment;
 use App\Services\DocumentRenewal;
 use App\Services\Identity\IdentityJourney;
 use App\Services\Operations\AppointmentBookings;
 use App\Services\Payment\MockPaymentGateway;
+use App\Services\Payment\MockWalletAccountService;
 use App\Services\Tracking\ApplicationTimeline;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 
 class MockWalletPaymentController extends Controller
 {
-    public function __construct(private MockPaymentGateway $gateway) {}
+    public function __construct(
+        private MockPaymentGateway $gateway,
+        private MockWalletAccountService $accounts
+    ) {}
 
     /**
      * إرجاع تفاصيل رسوم الطلب وحالة الدفع والخط الزمني (للمودال المدمج الشامل)
@@ -56,8 +62,32 @@ class MockWalletPaymentController extends Controller
             ? $postalInvoice
             : ($charge?->invoice_number ?? ('PAY-'.str_pad((string) $application->id, 8, '0', STR_PAD_LEFT)));
 
-        $canPayWallet = ! $isDocumentRenewal
-            && ! ($application->service_code === 'identity-first-issue' && $isIdentityJourney);
+        $canPayWallet = true;
+        try {
+            $this->gateway->assertWalletAvailable($application);
+            if ($application->service_code === 'license-first-issue' && ! app(\App\Services\Operations\RequestPrerequisites::class)->paymentAvailable($application)) {
+                $canPayWallet = false;
+            }
+        } catch (ValidationException) {
+            $canPayWallet = false;
+        }
+
+        $walletAccounts = [];
+        if ($request->user()->role === 'citizen' && $request->user()->id === $application->user_id) {
+            foreach ([MockWalletAccount::TYPE_JAIB, MockWalletAccount::TYPE_JAWALI] as $type) {
+                $acc = $this->accounts->ensureForCitizen($request->user(), $type);
+                $walletAccounts[$type] = [
+                    'id' => $acc->id,
+                    'wallet_type' => $acc->wallet_type,
+                    'account_number' => $acc->account_number,
+                    'phone_number' => $acc->phone_number,
+                    'balance' => $acc->balance,
+                    'currency' => $acc->currency,
+                    'status' => $acc->status,
+                    'status_label' => $acc->statusLabel(),
+                ];
+            }
+        }
 
         // رقم الهاتف المسجل لصاحب الطلب
         $registeredPhone = collect([
@@ -156,20 +186,27 @@ class MockWalletPaymentController extends Controller
             'payment_number' => $paymentNumber,
             'postal_invoice_number' => $postalInvoice,
             'can_pay_wallet' => $canPayWallet,
-            'has_fee' => ($charge && $charge->amount > 0) || ($application->service_fee && $application->service_fee > 0),
+            'wallet_accounts' => $walletAccounts,
+            'has_fee' => ($charge && (float) $charge->amount > 0) || ($application->service_fee && (float) $application->service_fee > 0),
             'is_paid' => $charge?->status === 'paid',
-            'status_label' => $charge?->status === 'paid' ? 'مدفوع' : 'بانتظار السداد',
+            'status_label' => $charge?->status === 'paid' ? 'مدفوع' : ($charge?->status === 'refunded' ? 'مسترد — بانتظار إعادة السداد' : 'بانتظار السداد'),
+            'receipt_url' => ($charge?->status === 'paid' && $request->user()->role === 'citizen')
+                ? route('citizen.applications.payment-receipt.pdf', $application->id)
+                : null,
             'successful_payment' => $successfulPayment ? [
                 'wallet' => $successfulPayment->walletLabel(),
                 'transaction_reference' => $successfulPayment->transaction_reference,
                 'paid_at' => $successfulPayment->paid_at?->format('Y-m-d H:i:s'),
                 'amount' => $successfulPayment->amount.' '.$successfulPayment->currency,
+                'verify_url' => $successfulPayment->verification_token
+                    ? route('payments.verify.token', ['token' => $successfulPayment->verification_token])
+                    : null,
             ] : null,
         ]);
     }
 
     /**
-     * طلب إرسال وتوليد كود دفع تجريبي للمحفظة
+     * طلب إرسال وتوليد كود OTP دفع تجريبي للمحفظة (المبلغ يُحتسب تلقائياً من قاعدة البيانات)
      */
     public function requestOtp(Request $request, CitizenServiceRequest $application): JsonResponse
     {
@@ -178,7 +215,11 @@ class MockWalletPaymentController extends Controller
         $validated = $request->validate([
             'wallet_type' => ['required', 'string', 'in:jaib,jawali'],
             'phone' => ['nullable', 'string', 'max:20'],
-            'amount' => ['nullable', 'numeric', 'min:0.01'],
+            'wallet_account_id' => ['nullable', 'integer'],
+            'amount' => ['prohibited'],
+            'status' => ['prohibited'],
+        ], [
+            'amount.prohibited' => 'لا يُسمح بتعديل أو إرسال مبلغ الرسوم من المتصفح؛ يُحتسب المبلغ تلقائيًا من قاعدة البيانات.',
         ]);
 
         $payment = $this->gateway->generatePaymentCode(
@@ -186,7 +227,7 @@ class MockWalletPaymentController extends Controller
             $request->user(),
             $validated['wallet_type'],
             $validated['phone'] ?? null,
-            isset($validated['amount']) ? (string) $validated['amount'] : null
+            isset($validated['wallet_account_id']) ? (int) $validated['wallet_account_id'] : null
         );
 
         // حفظ الكود في session لربطه مع محاكاة رسائل الجوال
@@ -201,18 +242,23 @@ class MockWalletPaymentController extends Controller
         ];
         $request->session()->put('mock_wallet_codes', array_slice($recentCodes, -5));
 
+        $account = $payment->account;
+
         return response()->json([
             'ok' => true,
-            'message' => 'تم إنشاء كود الدفع بنجاح وإرساله لمحاكاة رسائل الجوال.',
-            'payment_code' => $payment->payment_code, // يرسل أيضاً في الاستجابة للمعاينة السريعة
+            'message' => 'تم إنشاء رمز التحقق التجريبي (OTP) بنجاح وإرساله لمحاكاة رسائل الجوال.',
+            'payment_id' => $payment->id,
+            'transaction_reference' => $payment->transaction_reference,
+            'payment_code' => $payment->payment_code,
             'amount' => $payment->amount,
             'currency' => $payment->currency,
+            'wallet_balance' => $account?->balance,
             'expires_at' => $payment->code_expires_at?->toIso8601String(),
         ]);
     }
 
     /**
-     * تأكيد عملية الدفع والتحقق منها
+     * تأكيد عملية الدفع والتحقق من OTP والرصيد وخصم الرسوم عبر الخادم
      */
     public function verifyPayment(Request $request, CitizenServiceRequest $application): JsonResponse
     {
@@ -223,6 +269,11 @@ class MockWalletPaymentController extends Controller
             'payment_code' => ['required', 'string', 'max:20'],
             'phone' => ['required', 'string', 'max:20'],
             'idempotency_key' => ['nullable', 'string', 'max:64'],
+            'amount' => ['prohibited'],
+            'status' => ['prohibited'],
+            'user_id' => ['prohibited'],
+        ], [
+            'amount.prohibited' => 'لا يُسمح بإرسال أو تعديل المبلغ من المتصفح.',
         ]);
 
         $result = $this->gateway->verifyAndProcess(
@@ -230,7 +281,8 @@ class MockWalletPaymentController extends Controller
             $validated['wallet_type'],
             $validated['payment_code'],
             $validated['phone'],
-            $validated['idempotency_key'] ?? null
+            $validated['idempotency_key'] ?? null,
+            $request->user()
         );
 
         $statusCode = match ($result['status']) {
@@ -241,5 +293,55 @@ class MockWalletPaymentController extends Controller
         };
 
         return response()->json($result, $statusCode);
+    }
+
+    /**
+     * إلغاء عملية دفع معلقة قبل تأكيدها
+     */
+    public function cancelPayment(Request $request, CitizenServiceRequest $application): JsonResponse
+    {
+        abort_unless($request->user()->is_active && $request->user()->id === $application->user_id, 403);
+
+        $validated = $request->validate([
+            'payment_id' => ['nullable', 'integer'],
+        ]);
+
+        $payment = $this->gateway->cancelPendingPayment(
+            $application,
+            $request->user(),
+            isset($validated['payment_id']) ? (int) $validated['payment_id'] : null
+        );
+
+        return response()->json([
+            'ok' => true,
+            'status' => MockPaymentGateway::STATUS_CANCELLED,
+            'message' => 'تم إلغاء عملية الدفع المعلقة بنجاح دون خصم أي مبلغ.',
+            'payment' => $payment,
+        ]);
+    }
+
+    /**
+     * شحن رصيد تجريبي لمحفظة المواطن الخاصة فقط
+     */
+    public function topUpWallet(Request $request, MockWalletAccount $account)
+    {
+        abort_unless($request->user()->is_active && $request->user()->role === 'citizen' && $account->user_id === $request->user()->id, 403);
+
+        $validated = $request->validate([
+            'amount' => ['required', 'numeric', 'min:1', 'max:500000'],
+        ]);
+
+        $tx = $this->accounts->topUp($account, (string) $validated['amount'], $request->user(), 'شحن تجريبي من صفحة مدفوعاتي');
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'ok' => true,
+                'message' => 'تم شحن الرصيد التجريبي بنجاح.',
+                'balance' => $tx->balance_after,
+                'transaction' => $tx,
+            ]);
+        }
+
+        return back()->with('status', "تم شحن الرصيد التجريبي بمبلغ {$tx->amount} {$tx->currency}. الرصيد الحالي: {$tx->balance_after} {$tx->currency}.");
     }
 }

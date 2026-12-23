@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AdminGovernmentServiceController;
+use App\Http\Controllers\AdminLicenseRenewalSettingController;
 use App\Http\Controllers\AdminMockPaymentController;
 use App\Http\Controllers\AdminRequestController;
 use App\Http\Controllers\AdminUserController;
@@ -78,6 +79,14 @@ Route::middleware(['auth', 'role:admin'])
         Route::get('/audit-logs/export', [OperationalReportController::class, 'exportAudit'])->middleware('throttle:6,1')->name('audit-logs.export');
 
         Route::get('/mock-payments', [AdminMockPaymentController::class, 'index'])->name('mock-payments.index');
+        Route::get('/mock-payments/export', [AdminMockPaymentController::class, 'export'])->middleware('throttle:10,1')->name('mock-payments.export');
+        Route::post('/mock-payments/{payment}/refund', [AdminMockPaymentController::class, 'refund'])->middleware('throttle:20,1')->name('mock-payments.refund');
+        Route::post('/mock-wallets/{account}/topup', [AdminMockPaymentController::class, 'topUp'])->middleware('throttle:20,1')->name('mock-wallets.topup');
+        Route::patch('/mock-wallets/{account}/status', [AdminMockPaymentController::class, 'updateWalletStatus'])->middleware('throttle:20,1')->name('mock-wallets.status');
+
+        Route::get('/license-renewal-settings', [AdminLicenseRenewalSettingController::class, 'index'])->name('license-renewal-settings.index');
+        Route::post('/license-renewal-settings', [AdminLicenseRenewalSettingController::class, 'store'])->middleware('throttle:20,1')->name('license-renewal-settings.store');
+        Route::patch('/license-renewal-settings/{setting}', [AdminLicenseRenewalSettingController::class, 'update'])->middleware('throttle:20,1')->name('license-renewal-settings.update');
     });
 
 foreach (['admin', 'employee'] as $staffRole) {

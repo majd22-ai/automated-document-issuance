@@ -4,7 +4,7 @@
 <section class="section"><div class="container">
   <h1>طلباتي</h1>
   @include('components.request-filters')
-  <a href="{{ route('citizen.data') }}">العودة إلى بياناتي</a>
+  <a href="{{ route('citizen.dashboard') }}">العودة إلى بياناتي</a>
   @if($applications->isEmpty())
     <div class="card ops-card" style="padding:2rem;">
         <div class="empty-state empty-state--first-use">

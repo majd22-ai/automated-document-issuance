@@ -190,6 +190,9 @@ class User extends Authenticatable
 
     public const ROLES = ['citizen', 'employee', 'admin'];
 
+    /** Simulated partner-system and traffic-licensing roles (separate dashboards). */
+    public const PARTNER_ROLES = ['doctor', 'medical_manager', 'theory_examiner', 'practical_examiner', 'exam_center_manager', 'traffic_officer', 'license_head'];
+
     protected $attributes = ['role' => 'citizen', 'is_active' => true];
 
     /** @use HasFactory<UserFactory> */

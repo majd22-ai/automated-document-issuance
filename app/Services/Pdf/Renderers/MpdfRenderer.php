@@ -50,7 +50,7 @@ final class MpdfRenderer implements PdfRenderer
         // Extract inline base64 images into mPDF imageVars so large citizen photos do not trip pcre.backtrack_limit.
         $imageIndex = 0;
         $html = preg_replace_callback(
-            '/data:image\/(?:png|jpeg|jpg|gif|webp);base64,([A-Za-z0-9+\/=]+)/',
+            '/data:image\/(?:png|jpeg|jpg|gif|webp|svg\+xml);base64,([A-Za-z0-9+\/=]+)/',
             function (array $matches) use ($mpdf, &$imageIndex): string {
                 $decoded = base64_decode($matches[1], true);
                 if ($decoded === false) {

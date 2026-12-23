@@ -176,7 +176,10 @@ class IssueDocuments
                         throw ValidationException::withMessages(['previous_document_id' => $check->message]);
                     }
                     if ($renewal && $service->code === 'license-renewal') {
+                        app(\App\Services\Licensing\LicenseRenewalService::class)->assertReadyForIssuance($request);
                         $holder['license_class'] = DocumentRenewal::licenseClass($previous);
+                        $holder['renewal_years'] = (int) data_get($request->request_data, 'renewal_years', 5);
+                        $holder['medical_exam_id'] = data_get($request->request_data, 'medical_exam_id');
                         $holder = array_replace($holder, array_filter([
                             'national_id' => $owner->nationalIdentity() ?? data_get($previous->holder_snapshot, 'national_id'),
                             'nationality' => $owner->nationality ?? data_get($previous->holder_snapshot, 'nationality'),
@@ -232,7 +235,9 @@ class IssueDocuments
                         && $wallet->amount === $charge->amount
                         && $wallet->currency === $charge->currency
                         && ($wallet->gateway_response['verified'] ?? false) === true;
-                    if (! $charge || $charge->user_id !== $owner->id || $charge->status !== 'paid' || (! $manualPaid && ! $walletPaid)) {
+                    $postal = $charge?->postalCollection;
+                    $postalPaid = $postal && $postal->amount === $charge->amount && $postal->currency === $charge->currency;
+                    if (! $charge || $charge->user_id !== $owner->id || $charge->status !== 'paid' || (! $manualPaid && ! $walletPaid && ! $postalPaid)) {
                         throw ValidationException::withMessages(['payment' => 'الدفع غير مكتمل أو معلق أو فاشل أو غير مرتبط بنفس طلب بدل الفاقد.']);
                     }
                     $previous = $owner->documents()
@@ -267,11 +272,14 @@ class IssueDocuments
                     throw ValidationException::withMessages(['issuance' => 'هذه العملية تدعم الإصدار الأول والتجديد والاستبدال المعتمد فقط.']);
                 }
                 $issuedToken = app(VerificationService::class)->issueToken();
+                $renewalYears = $service->code === 'passport-renewal'
+                    ? 6
+                    : max(1, (int) data_get($request->request_data, 'renewal_years', 5));
                 $document = (new CitizenDocument)->forceFill([
                     'user_id' => $owner->id, 'citizen_service_request_id' => $request->id, 'government_service_id' => $service->id, 'previous_document_id' => $previous?->id,
                     'document_type' => GovernmentService::DOCUMENT_TYPES[$service->document_type], 'document_type_code' => $service->document_type,
                     'document_number' => app(DocumentNumbers::class)->next($rules), 'status' => 'active', 'issued_at' => today(),
-                    'expires_at' => $renewal ? today()->addYearsNoOverflow($service->code === 'passport-renewal' ? 6 : 5)
+                    'expires_at' => $renewal ? today()->addYearsNoOverflow($renewalYears)
                         : ($rules['expiry']['required'] ? today()->addDays($rules['expiry']['validity_days']) : null),
                     'issued_by' => $actor->id, 'issued_recorded_at' => now(), 'issuance_rules' => $rules, 'holder_snapshot' => $holder,
                     'verification_token' => $issuedToken['token'], 'verification_token_hash' => $issuedToken['hash'], 'workflow_version' => 0,
@@ -281,6 +289,9 @@ class IssueDocuments
                     $center = $replacement ? LostCardWorkflow::CENTER : null;
                     if ($renewal) {
                         $center = $request->appointments()->whereIn('status', ['booked', 'confirmed'])->with('slot')->first()?->slot?->center;
+                        if (! $center && data_get($request->request_data, 'absher_renewal')) {
+                            $center = $rules['delivery']['centers'][0] ?? 'الإدارة العامة للمرور — مركز الاستلام التجريبي';
+                        }
                         if (! $center) {
                             throw ValidationException::withMessages(['delivery' => 'يلزم موعد استلام مؤكد لإصدار الوثيقة.']);
                         }
@@ -325,6 +336,30 @@ class IssueDocuments
                         $from = $previous->status;
                         $previous->forceFill(['status' => 'superseded', 'workflow_version' => $previous->workflow_version + 1])->save();
                         $this->audit->record($previous, $actor, 'renewed', from: $from, to: 'superseded', details: ['successor_id' => $document->id]);
+                    }
+                }
+                if ($service->code === 'license-renewal') {
+                    $licenseClass = (string) ($holder['license_class'] ?? 'خصوصي');
+                    // منع وجود رخصتين ساريتين لنفس المواطن من نفس الفئة في citizen_documents
+                    $otherActive = $owner->documents()
+                        ->where('document_type_code', 'driving_license')
+                        ->where('status', 'active')
+                        ->where('id', '!=', $document->id)
+                        ->lockForUpdate()
+                        ->get();
+                    foreach ($otherActive as $otherDoc) {
+                        if (DocumentRenewal::licenseClass($otherDoc) === $licenseClass) {
+                            $otherFrom = $otherDoc->status;
+                            $otherDoc->forceFill(['status' => 'superseded', 'workflow_version' => $otherDoc->workflow_version + 1])->save();
+                            $this->audit->record($otherDoc, $actor, 'renewed', from: $otherFrom, to: 'superseded', details: ['successor_id' => $document->id]);
+                        }
+                    }
+                    // مزامنة جدول driving_licenses بإبطال أي رخصة سارية سابقة من نفس الفئة مع حفظ سجلها التاريخي
+                    if (\Illuminate\Support\Facades\Schema::hasTable('driving_licenses')) {
+                        \App\Models\DrivingLicense::where('user_id', $owner->id)
+                            ->where('license_class', $licenseClass)
+                            ->where('status', 'active')
+                            ->update(['status' => 'superseded', 'updated_at' => now()]);
                     }
                 }
                 app(IssuanceLifecycle::class)->completeIfReady($request, $actor);

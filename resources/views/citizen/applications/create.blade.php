@@ -83,6 +83,6 @@
       </div>
     </form>
   @endif
-  <p><a href="{{ $service->publicUrl() }}">شروط الخدمة</a> / <a href="{{ route('citizen.data') }}">بياناتي</a> / <a href="{{ route('citizen.applications.index') }}">طلباتي</a></p>
+  <p><a href="{{ $service->publicUrl() }}">شروط الخدمة</a> / <a href="{{ route('citizen.dashboard') }}">بياناتي</a> / <a href="{{ route('citizen.applications.index') }}">طلباتي</a></p>
 </div></div></section>
 @endsection

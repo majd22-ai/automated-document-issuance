@@ -322,13 +322,27 @@ final class DocumentDataPreparer
         $reqData = is_array($app?->request_data) ? $app->request_data : [];
         $citizen = $document->citizen;
         $civil = $this->verifiedCivilPerson($citizen);
+        if (! $civil && $citizen?->mock_person_id) {
+            $civil = DB::table('mock_civil_persons')->where('id', $citizen->mock_person_id)->first();
+        }
+        $licenseApp = isset($holder['license_application_id'])
+            ? \App\Models\LicenseApplication::find($holder['license_application_id'])
+            : null;
+        $extra = is_array($licenseApp?->extra_data) ? $licenseApp->extra_data : [];
 
-        $holderName = $holder['name'] ?? $citizen?->name ?? '';
+        $holderName = $holder['name'] ?? $civil?->name ?? $citizen?->name ?? '';
+        $holderNameEn = $holder['name_en'] ?? $extra['name_en'] ?? $reqData['name_en'] ?? null;
         $nationalId = $holder['national_id'] ?? $citizen?->nationalIdentity() ?? $civil?->national_id;
-        $licenseClass = $holder['license_class'] ?? $reqData['license_class'] ?? null;
+        $licenseClass = $holder['license_class'] ?? $licenseApp?->license_class ?? $reqData['license_class'] ?? null;
         $birthDate = $this->formatDateDisplay($holder['birth_date'] ?? $reqData['birth_date'] ?? $civil?->birth_date ?? null);
-        $nationality = $holder['nationality'] ?? $reqData['nationality'] ?? $citizen?->nationality ?? $civil?->nationality ?? null;
-        $bloodGroup = $holder['blood_group'] ?? $reqData['blood_group'] ?? $reqData['blood_type'] ?? null;
+        $nationality = $holder['nationality'] ?? $reqData['nationality'] ?? $citizen?->nationality ?? $civil?->nationality ?? 'يمني';
+        $nationalityEn = match (trim((string) $nationality)) {
+            'يمني', 'يمنية' => 'Yemeni',
+            'سعودي', 'سعودية' => 'Saudi',
+            'مصري', 'مصرية' => 'Egyptian',
+            default => '',
+        };
+        $bloodGroup = $holder['blood_group'] ?? $extra['blood_type'] ?? $reqData['blood_group'] ?? $reqData['blood_type'] ?? null;
 
         $fallbackPhoto = $app?->attachments()
             ->where('review_status', 'approved')
@@ -339,7 +353,8 @@ final class DocumentDataPreparer
             })
             ->latest('id')
             ->first();
-        $photoDataUri = $this->resolvePhotoDataUri($document, $holder, $fallbackPhoto);
+        $photoDataUri = $this->resolvePhotoDataUri($document, $holder, $fallbackPhoto)
+            ?? $this->resolveCivilRegistryPhotoDataUri($civil);
 
         if ($app?->service_code === 'license-first-issue' && $reqData !== [] && ! filled($licenseClass)) {
             throw ValidationException::withMessages([
@@ -353,19 +368,79 @@ final class DocumentDataPreparer
             ? 'MED-'.$holder['medical_exam_id']
             : ('SIM-'.$document->id);
 
+        $firstIssuedRaw = CitizenDocument::where('user_id', $document->user_id)
+            ->where('document_type_code', 'driving_license')
+            ->whereNotNull('issued_at')
+            ->min('issued_at');
+        $firstIssuedAt = $firstIssuedRaw
+            ? $this->formatDateDisplay((string) $firstIssuedRaw)
+            : ($document->issued_at?->format('Y/m/d') ?? now()->format('Y/m/d'));
+
+        $classDescriptions = [
+            'خصوصي' => 'قيادة السيارات الخصوصية التي لا يزيد عدد ركابها عن عشرة ركاب.',
+            'دراجة نارية' => 'قيادة الدراجات النارية بجميع أنواعها المصرّح بها.',
+            'أجرة' => 'قيادة سيارات الأجرة العمومية لنقل الركاب ضمن المسارات المصرح بها.',
+            'نقل خفيف' => 'قيادة مركبات النقل الخفيف التي لا تتجاوز حمولتها الحد المقرر.',
+            'نقل ثقيل' => 'قيادة الشاحنات ومركبات النقل الثقيل وفق الأوزان المصرح بها.',
+            'حافلة' => 'قيادة الحافلات ومركبات النقل الجماعي للركاب.',
+        ];
+        $classDescription = $classDescriptions[(string) $licenseClass]
+            ?? 'قيادة المركبات المصرّح بها ضمن الفئة المحددة في هذه الرخصة التجريبية.';
+
         return [
             'holder_name' => $holderName,
+            'holder_name_en' => $holderNameEn ? strtoupper(trim((string) $holderNameEn)) : null,
             'national_id' => $nationalId,
             'license_class' => $licenseClass,
+            'license_class_description' => $classDescription,
             'birth_date' => $birthDate,
             'nationality' => $nationality,
+            'nationality_en' => $nationalityEn,
             'blood_group' => $bloodGroup,
+            'first_issued_at' => $firstIssuedAt,
             'barcode_code' => $barcodeCode,
             'technical_ref' => $technicalRef,
             'issuing_authority' => 'منصة الإصدار الآلي الموحد — قطاع المرور (تجريبي)',
-            'issuing_center' => $holder['issuing_center'] ?? $document->delivery?->center ?? 'قطاع المرور التجريبي',
+            'issuing_center' => $holder['issuing_center'] ?? $document->delivery?->center ?? 'مركز الإصدار الآلي التجريبي',
             'photo_data_uri' => $photoDataUri,
+            'notice' => 'نموذج أكاديمي تجريبي – غير صالح للاستخدام الرسمي',
         ];
+    }
+
+    private function resolveCivilRegistryPhotoDataUri(?object $civil): ?string
+    {
+        if (! $civil) {
+            return null;
+        }
+        $disk = Storage::disk('attachments');
+        $candidates = [];
+        $key = $civil->fixture_key ?? '';
+        if (is_string($key) && preg_match('/\A[a-z0-9-]+\z/', $key)) {
+            $candidates[] = 'mock-registry/portraits/'.$key.'.jpg';
+            $candidates[] = 'mock-registry/portraits/'.$key.'.png';
+        }
+        if (is_string($civil->reference_photo ?? null) && trim($civil->reference_photo) !== '') {
+            $candidates[] = trim($civil->reference_photo);
+        }
+
+        foreach (array_unique($candidates) as $path) {
+            if (! str_starts_with($path, 'mock-registry/') || str_contains($path, '..') || ! $disk->exists($path)) {
+                continue;
+            }
+            $bytes = $disk->get($path);
+            if (! is_string($bytes) || $bytes === '') {
+                continue;
+            }
+            $info = @getimagesizefromstring($bytes);
+            $mime = $info['mime'] ?? null;
+            if (! in_array($mime, ['image/jpeg', 'image/png', 'image/gif'], true)) {
+                continue;
+            }
+
+            return 'data:'.$mime.';base64,'.base64_encode($bytes);
+        }
+
+        return null;
     }
 
     private function resolveIdentityBloodGroup($form, array $formData, array $holder): ?string

@@ -209,8 +209,9 @@ class IdentityJourneyTest extends TestCase
         $this->actingAs($owner)->get($page)->assertRedirect($inbox);
         $this->get($inbox)->assertOk()->assertDontSee($slot->center)->assertSee($charge->invoice_number)
             ->assertDontSee('data-open-payment-modal="'.$request->id.'"', false);
+        // الدفع الإلكتروني التجريبي متاح بالتوازي مع البريد التجريبي، ونستكمل هنا السداد البريدي للتأكد من بقائه يعمل بالكامل
         $this->postJson(route('citizen.applications.payment-otp', $request), ['wallet_type' => 'jaib'])
-            ->assertUnprocessable()->assertJsonValidationErrors('charge');
+            ->assertOk();
         $invoiceNotice = $owner->notifications()->where('data->kind', 'identity_first_issue_invoice')->sole();
         $this->post(route('citizen.notifications.open', $invoiceNotice->id))
             ->assertRedirect(route('citizen.demo-postal.show', ['invoice' => $charge->invoice_number]));

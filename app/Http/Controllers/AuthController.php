@@ -49,7 +49,7 @@ class AuthController extends Controller
             return redirect()->route('citizen.account.status')->with('status', 'تم إنشاء حسابك بنجاح. يرجى استكمال إجراءات تفعيل الحساب للتحقق من هويتك والاستفادة من الخدمات الإلكترونية.');
         }
         $role = $request->user()->role;
-        if (! in_array($role, User::ROLES, true)) {
+        if (! in_array($role, [...User::ROLES, ...User::PARTNER_ROLES], true)) {
             Auth::logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();
