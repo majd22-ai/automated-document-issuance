@@ -67,9 +67,15 @@
                 @endif
                 @if($postal)
                     <a href="{{ route('admin.postal-network.index') }}" target="_blank" rel="noopener noreferrer">شبكة البريد التجريبية</a>
+                    @if(\App\Services\Simulation\LostCardSimulationService::enabled())
+                        <a href="{{ route('admin.simulations.lost-card.index') }}">إدارة محاكاة بلاغات الفقدان وصحيفة الثورة</a>
+                    @endif
                 @endif
                 @if($citizenPostal)
                     <button type="button" data-ops-view-button="citizen-postal">مكتب البريد التجريبي</button>
+                    @if(\App\Services\Simulation\LostCardSimulationService::enabled())
+                        <a href="{{ route('simulation.lost-card.index') }}">محاكاة تقديم بلاغ فقدان ونشر في صحيفة الثورة</a>
+                    @endif
                 @endif
                 @if($fingerprint)
                     <button type="button" data-ops-view-button="fingerprint">محاكاة البصمة وإجراءات البطاقة</button>

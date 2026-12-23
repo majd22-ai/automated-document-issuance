@@ -2,7 +2,7 @@
     position: fixed;
     z-index: 10000;
     right: 1rem;
-    bottom: 1rem;
+    top: 6.5rem;
     width: min(24rem, calc(100vw - 2rem));
     box-sizing: border-box;
     direction: rtl;

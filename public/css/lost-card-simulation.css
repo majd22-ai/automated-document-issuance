@@ -1,0 +1,28 @@
+/* Lost Card Simulation System — Yemeni Identity + WCAG 2.2 AA + RTL */
+.sim-lost-page { direction: rtl; }
+.sim-lost-banner { background: #fffdf4; border: 1px solid #eadca6; border-inline-start: 4px solid var(--primary-gold, #d9b83f); border-radius: 10px; padding: 12px 16px; margin-bottom: 18px; color: #5c460c; font-size: 13.5px; line-height: 1.75; }
+.sim-steps { list-style: none; margin: 0 0 22px; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+.sim-steps li { background: #fff; border: 1px solid var(--border-light, #e2e7eb); border-radius: 10px; padding: 10px 10px; font-size: 12px; color: var(--text-muted-aa, #555d66); display: flex; flex-direction: column; gap: 4px; }
+.sim-steps li .sim-step-num { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--background-table-header, #f3f8fa); color: var(--text-subtle-aa, #4f575f); font-weight: 700; font-size: 12px; }
+.sim-steps li.is-done { border-color: #146c3a; background: #f2fbf5; color: #146c3a; }
+.sim-steps li.is-done .sim-step-num { background: #146c3a; color: #fff; }
+.sim-steps li.is-current { border-color: var(--primary-cyan-aa, #0b6b82); border-top: 3px solid var(--primary-gold, #d9b83f); background: var(--primary-cyan-light, #edf9fc); color: var(--primary-cyan-aa, #0b6b82); font-weight: 700; }
+.sim-steps li.is-current .sim-step-num { background: var(--primary-cyan-aa, #0b6b82); color: #fff; }
+.sim-card { background: #fff; border: 1px solid var(--border-light, #e2e7eb); border-top: 3px solid var(--primary-gold, #d9b83f); border-radius: 12px; padding: 22px; margin-bottom: 20px; box-shadow: 0 6px 18px rgba(28, 39, 49, 0.04); }
+.sim-card h2 { margin: 0 0 8px; font-size: 19px; color: var(--primary-cyan-aa, #0b6b82); }
+.sim-ref-box { text-align: center; padding: 18px; border: 2px dashed var(--primary-cyan-aa, #0b6b82); border-radius: 10px; background: var(--primary-cyan-light, #edf9fc); margin: 16px 0; }
+.sim-ref-box__label { font-size: 13px; color: var(--text-subtle-aa, #4f575f); font-weight: 700; }
+.sim-ref-box__value { font-size: clamp(20px, 3vw, 28px); font-weight: 800; color: var(--primary-cyan-aa, #0b6b82); direction: ltr; letter-spacing: 0.5px; margin: 6px 0; }
+.sim-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.sim-copy-status { font-size: 13px; font-weight: 700; color: #146c3a; min-height: 20px; margin-top: 6px; }
+.sim-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.sim-doc-sheet { position: relative; border: 2px solid var(--primary-cyan-aa, #0b6b82); border-top: 5px solid var(--primary-gold, #d9b83f); border-radius: 10px; padding: 20px; background: #fff; overflow: hidden; margin-bottom: 18px; }
+.sim-doc-watermark { position: absolute; inset: 42% 0 auto; text-align: center; font-size: clamp(26px, 4vw, 44px); font-weight: 800; color: rgba(11, 107, 130, 0.08); transform: rotate(-20deg); pointer-events: none; user-select: none; }
+.sim-dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px 18px; margin: 12px 0; }
+.sim-dl dt { font-size: 12px; color: var(--text-muted-aa, #555d66); }
+.sim-dl dd { margin: 2px 0 0; font-size: 14px; font-weight: 600; color: var(--text-main, #30343b); }
+.sim-otp-dialog { width: min(32rem, calc(100vw - 2rem)); margin: auto; padding: 22px; border: 1px solid var(--border-light, #e2e7eb); border-top: 4px solid var(--primary-gold, #d9b83f); border-radius: 14px; direction: rtl; }
+.sim-otp-dialog::backdrop { background: rgba(8, 8, 8, 0.55); }
+@media (max-width: 960px) { .sim-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); } .sim-grid-2 { grid-template-columns: 1fr; } }
+@media (max-width: 560px) { .sim-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sim-card { padding: 16px; } }
+@media print { .gov-site-header, .site-footer, .sim-steps, .sim-actions, .sim-no-print { display: none !important; } .sim-doc-sheet { break-after: page; } }

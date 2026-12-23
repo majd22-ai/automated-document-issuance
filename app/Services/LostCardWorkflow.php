@@ -587,7 +587,8 @@ class LostCardWorkflow
             ['photo' => ['image', 'dimensions:min_width='.config('identity_card.photo.min_width', 600).',min_height='.config('identity_card.photo.min_height', 600)]],
             ['photo.dimensions' => 'أبعاد الصورة الشخصية يجب ألا تقل عن 600 × 600 بكسل.']
         )->validate();
-        app(PhotoQuality::class)->inspect($file->getRealPath());
+
+        // Photo quality is reviewed manually by the employee (no automated PhotoQuality check for lost card replacement).
 
         $extension = $metadata['extension'];
         unset($metadata['extension']);
