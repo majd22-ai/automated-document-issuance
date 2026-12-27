@@ -1,0 +1,26 @@
+/* Licensing ecosystem (simulation) — uses the existing platform palette */
+.lic-wrap { padding-block: 28px; }
+.lic-wrap h1 { margin-bottom: 6px; }
+.lic-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); margin-block: 16px; }
+.lic-card { background: #fff; border: 1px solid var(--border-card); border-radius: var(--radius-card-lg); padding: 18px; box-shadow: var(--shadow-card-airy); }
+.lic-card h2, .lic-card h3 { margin-top: 0; font-size: 1.05rem; color: var(--primary-cyan-aa-dark); }
+.lic-stat { font-size: 2rem; font-weight: 700; color: var(--primary-cyan-aa); }
+.lic-kv { display: grid; grid-template-columns: 11rem 1fr; gap: 6px 12px; margin: 0; }
+.lic-kv dt { color: var(--text-muted-aa); font-weight: 600; }
+.lic-kv dd { margin: 0; }
+.lic-ro { background: #f4f6f8; border: 1px solid var(--border-light); border-radius: 8px; padding: 8px 10px; min-height: 38px; }
+.lic-progress { background: #e8eef1; border-radius: 999px; height: 14px; overflow: hidden; }
+.lic-progress > span { display: block; height: 100%; background: linear-gradient(90deg, var(--primary-cyan), var(--primary-gold)); transition: width .3s; }
+.lic-steps { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 12px 0; }
+.lic-steps li { flex: 1 1 140px; padding: 8px 10px; border-radius: 10px; background: #f4f6f8; border: 1px solid var(--border-light); font-size: .9rem; }
+.lic-steps li.done { background: var(--primary-cyan-light); border-color: var(--primary-cyan); }
+.lic-state { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: .85rem; font-weight: 600; }
+.lic-state.incomplete { background: #eceff1; color: #4f575f; }
+.lic-state.complete { background: #dff5e6; color: #14692f; }
+.lic-state.pending_approval { background: #fff3cd; color: #7a5b00; }
+.lic-state.expired { background: #fde2e2; color: #9b1c1c; }
+.lic-code { font-family: ui-monospace, Consolas, monospace; font-size: 1.25rem; letter-spacing: .12em; direction: ltr; unicode-bidi: embed; display: inline-block; background: #fffbe6; border: 1px dashed var(--primary-gold); padding: 6px 12px; border-radius: 8px; }
+.lic-sim { background: #fff8e1; border: 1px solid var(--primary-gold); border-radius: 10px; padding: 8px 12px; font-size: .9rem; margin-block: 10px; }
+.lic-form-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.lic-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+@media (max-width: 640px) { .lic-kv { grid-template-columns: 1fr; } .lic-kv dt { margin-top: 6px; } }

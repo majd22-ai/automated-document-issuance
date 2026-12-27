@@ -91,8 +91,9 @@ class DocumentRenewalTest extends TestCase
 
         $charge = $request->charge()->sole();
         $this->assertSame('9500.00', $charge->amount);
+        // الدفع الإلكتروني التجريبي متاح بالتوازي مع البريد التجريبي، ثم نُكمل السداد عبر البريد للتحقق من بقاء المسار البريدي
         $this->actingAs($citizen)->postJson(route('citizen.applications.payment-otp', $request),
-            ['wallet_type' => 'jaib', 'phone' => '771234567'])->assertUnprocessable();
+            ['wallet_type' => 'jaib', 'phone' => '771234567'])->assertOk();
         $invoice = ['invoice' => $charge->invoice_number, 'operation_token' => (string) Str::uuid()];
         $this->actingAs($citizen)->postJson(route('citizen.demo-postal.pay'), $invoice)->assertOk();
         $this->postJson(route('citizen.demo-postal.pay'), $invoice)->assertOk();

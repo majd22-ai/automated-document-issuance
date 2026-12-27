@@ -10,6 +10,8 @@
         ...(\App\Services\LostCardWorkflow::enabled() ? [['بلاغ فقدان البطاقة الشخصية', route('citizen.lost-cards.index'), '']] : []),
         ['خدمات جوازات السفر', route('services.passports'), ''],
         ['خدمات المرور والمركبات', route('services.driving-licenses'), ''],
+        ['إصدار رخصة قيادة جديدة (إلكترونية)', route('citizen.license.index'), 'استرجاع السجل المدني وأكواد الاختبارات'],
+        ['الأنظمة والجهات المرتبطة', route('partners.hub'), 'بوابة المستشفيات ومراكز الاختبارات والمرور'],
       ],
     ],
     [

@@ -69,11 +69,12 @@ class PostalCollections
                 if (($renewal || $request->service_code === 'identity-renewal' || $replacementJourney) && ! app(AppointmentBookings::class)->existingForAcceptance($request)) {
                     $this->fail('يلزم موعد استلام قائم قبل سداد الفاتورة.');
                 }
+                $hasWalletPaid = $charge->mockWalletPayments()->where('status', \App\Services\Payment\MockPaymentGateway::STATUS_SUCCESS)->exists();
                 if (! $payable || ! $charge->invoice_number
-                    || $charge->status !== 'due' || $charge->amount === '0.00' || $charge->amount !== $request->service_fee
+                    || ! in_array($charge->status, ['due', 'refunded'], true) || $charge->amount === '0.00' || $charge->amount !== $request->service_fee
                     || $charge->currency !== $request->service_currency || $charge->user_id !== $request->user_id
                     || $charge->government_service_id !== $request->government_service_id
-                    || $charge->payment()->exists() || $charge->postalCollection()->exists()) {
+                    || $charge->payment()->exists() || $charge->postalCollection()->exists() || $hasWalletPaid) {
                     $this->fail('الفاتورة غير قابلة للتحصيل أو سبق سدادها؛ تحقق من السند قبل استلام النقد مرة أخرى.');
                 }
                 $receipt = (new PostalCollection)->forceFill(['request_charge_id' => $charge->id, 'postal_collector_id' => $collector->id,

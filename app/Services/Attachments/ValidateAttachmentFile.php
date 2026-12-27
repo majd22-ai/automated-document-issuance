@@ -34,7 +34,7 @@ class ValidateAttachmentFile
                     $fail('تعذر فك الصورة؛ ارفع صورة سليمة.');
                 }
                 imagedestroy($image);
-            } elseif (app()->environment('local', 'testing')) {
+            } elseif (app()->environment('local')) {
                 $header = @file_get_contents($file->getPathname(), false, null, 0, 8) ?: '';
                 $validMagic = $mime === 'image/png'
                     ? str_starts_with($header, "\x89PNG\r\n\x1a\n")

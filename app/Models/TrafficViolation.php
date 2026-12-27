@@ -19,6 +19,14 @@ class TrafficViolation extends Model
         'status',
         'paid_at',
         'receipt_reference',
+        'wallet_type',
+        'mock_wallet_account_id',
+        'payment_otp_hash',
+        'payment_otp_code',
+        'payment_otp_expires_at',
+        'payment_otp_attempts',
+        'verification_token',
+        'verification_token_hash',
     ];
 
     protected function casts(): array
@@ -27,6 +35,8 @@ class TrafficViolation extends Model
             'amount' => 'decimal:2',
             'violation_date' => 'date',
             'paid_at' => 'datetime',
+            'payment_otp_expires_at' => 'datetime',
+            'payment_otp_attempts' => 'integer',
         ];
     }
 

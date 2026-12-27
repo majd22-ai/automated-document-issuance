@@ -76,6 +76,19 @@ class EvidenceRequirements
     {
         $code = 'attachment.'.$rule['code'];
         $label = $rule['name'];
+        if ($service->code === 'license-renewal' && $rule['code'] === 'renewal_medical' && (! $request || data_get($request->request_data, 'absher_renewal'))) {
+            $medical = app(\App\Services\Licensing\LicenseRenewalService::class)->medicalStatus($citizen);
+            if ($medical['verified'] || ($request && data_get($request->request_data, 'absher_renewal'))) {
+                return new RequirementResult(
+                    $code,
+                    $label,
+                    $medical['verified'] ? State::Met : State::Unmet,
+                    $medical['message'],
+                    'external',
+                    details: ['electronic_medical_verified' => $medical['verified'], 'medical_exam_id' => $medical['exam']?->id]
+                );
+            }
+        }
         $details = ['uploaded' => null, 'type_matches' => null, 'verified' => null, 'review_required' => $rule['requires_review']];
         $lookup = $this->lookup($citizen, $service, 'attachment', $rule['code'], $request);
         if (! $lookup->available) {

@@ -74,7 +74,7 @@ class OperationalReports
         $total = (clone $requests)->count();
         $completed = (clone $requests)->where('r.status', 'completed')->count();
         $closures = $this->requests($f, 'completed_at')->where('r.status', 'completed');
-        $seconds = DB::getDriverName() === 'mysql' ? 'TIMESTAMPDIFF(SECOND,r.created_at,r.completed_at)' : '(julianday(r.completed_at)-julianday(r.created_at))*86400';
+        $seconds = in_array(DB::getDriverName(), ['mysql', 'mariadb'], true) ? 'TIMESTAMPDIFF(SECOND,r.created_at,r.completed_at)' : '(julianday(r.completed_at)-julianday(r.created_at))*86400';
         $average = (clone $closures)->whereColumn('r.completed_at', '>=', 'r.created_at')->selectRaw('AVG('.$seconds.') AS duration')->value('duration');
         $docs = $this->records('citizen_documents', 'issued_recorded_at', 'issued_by', 'citizen_service_request_id', $f)->whereNotNull('citizen_service_request_id');
         $reviews = $this->records('review_decisions', 'decided_at', 'actor_id', 'citizen_service_request_id', $f);
@@ -87,8 +87,20 @@ class OperationalReports
             $q->selectRaw('1')->from('citizen_service_requests as rf')->whereColumn('rf.id', 'c.citizen_service_request_id')->when($f['service_id'] ?? null, fn ($q, $id) => $q->where('rf.government_service_id', $id))->when($f['status'] ?? null, fn ($q, $s) => $q->where('rf.status', $s));
         });
         $valid = (clone $payments)->where('c.status', 'paid')->whereColumn('p.amount', 'c.amount')->whereColumn('p.currency', 'c.currency');
-        $sum = DB::getDriverName() === 'mysql' ? 'CAST(SUM(p.amount) AS DECIMAL(30,2))' : "printf('%.2f',SUM(p.amount))";
+        $sum = in_array(DB::getDriverName(), ['mysql', 'mariadb'], true) ? 'CAST(SUM(p.amount) AS DECIMAL(30,2))' : "printf('%.2f',SUM(p.amount))";
         $money = (clone $valid)->select('p.currency')->selectRaw('COUNT(*) AS total, '.$sum.' AS amount')->groupBy('p.currency')->orderBy('p.currency')->get()->map(fn ($r) => ['currency' => $r->currency, 'total' => (int) $r->total, 'amount' => (string) $r->amount])->all();
+        $electronic = DB::table('mock_wallet_payments as wp')
+            ->join('request_charges as wc', 'wc.id', '=', 'wp.request_charge_id')
+            ->where('wp.status', 'SUCCESS')
+            ->where('wc.status', 'paid')
+            ->whereBetween('wp.paid_at', [$f['from_at'], $f['to_at']])
+            ->whereExists(function ($q) use ($f) {
+                $q->selectRaw('1')->from('citizen_service_requests as rf')->whereColumn('rf.id', 'wc.citizen_service_request_id')
+                    ->when($f['service_id'] ?? null, fn ($q, $id) => $q->where('rf.government_service_id', $id))
+                    ->when($f['status'] ?? null, fn ($q, $s) => $q->where('rf.status', $s));
+            });
+        $eSum = in_array(DB::getDriverName(), ['mysql', 'mariadb'], true) ? 'CAST(SUM(wp.amount) AS DECIMAL(30,2))' : "printf('%.2f',SUM(wp.amount))";
+        $electronicMoney = (clone $electronic)->select('wp.currency')->selectRaw('COUNT(*) AS total, '.$eSum.' AS amount')->groupBy('wp.currency')->orderBy('wp.currency')->get()->map(fn ($r) => ['currency' => $r->currency, 'total' => (int) $r->total, 'amount' => (string) $r->amount])->all();
         $charges = $this->records('request_charges', 'created_at', 'user_id', 'citizen_service_request_id', $f);
         // Charges have no recorder: departmental scope follows the request's current assignee.
         if ($f['scope_department'] || ! empty($f['employee_id'])) {
@@ -109,7 +121,7 @@ class OperationalReports
             'closed_in_period' => (clone $closures)->count(), 'average_processing_seconds' => $average === null ? null : round((float) $average, 2), 'overdue' => null,
             'open_requests' => (clone $requests)->whereNotIn('r.status', ['completed', 'rejected', 'cancelled'])->count(),
             'documents' => (clone $docs)->count(), 'document_statuses' => $this->buckets($docs, 'status'), 'document_services' => $this->buckets($docs, 'government_service_id'),
-            'employees' => $staff, 'staff_pagination' => $staffPage, 'department_activity' => $departmentRows, 'department_pagination' => $departmentActivity, 'payments' => $money, 'payment_count' => (clone $valid)->count(), 'payment_reconciliation' => (clone $payments)->count() - (clone $valid)->count(), 'charge_statuses' => $this->buckets($charges, 'status'),
+            'employees' => $staff, 'staff_pagination' => $staffPage, 'department_activity' => $departmentRows, 'department_pagination' => $departmentActivity, 'payments' => $money, 'electronic_payments' => $electronicMoney, 'electronic_payment_count' => (clone $electronic)->count(), 'payment_count' => (clone $valid)->count(), 'payment_reconciliation' => (clone $payments)->count() - (clone $valid)->count(), 'charge_statuses' => $this->buckets($charges, 'status'),
             'verification_total' => $attemptTotal, 'verification_statuses' => $this->buckets($attempts, 'status'), 'verification_kinds' => $this->buckets($attempts, 'kind'), 'verification_providers' => $this->buckets($attempts, 'provider'), 'verification_origins' => $this->buckets($attempts, 'origin'), 'verification_rate' => $attemptTotal ? round(100 * $success / $attemptTotal, 2) : null,
             'active_employees' => User::where('role', 'employee')->where('is_active', true)->when($f['scope_department'], fn ($q, $id) => $q->where('department_id', $id))->count(),
             'departments' => DB::table('departments')->where('is_active', true)->when($f['scope_department'], fn ($q, $id) => $q->where('id', $id))->count()];
@@ -136,7 +148,7 @@ class OperationalReports
         $reviews ??= $this->records('review_decisions', 'decided_at', 'actor_id', 'citizen_service_request_id', $f);
         $activity = (clone $reviews)->select('actor_id')->selectRaw("COUNT(*) AS actions, COUNT(DISTINCT citizen_service_request_id) AS requests, SUM(CASE WHEN action='approve' THEN 1 ELSE 0 END) AS approvals")->groupBy('actor_id');
         $work = $this->requests($f)->whereNotIn('r.status', ['completed', 'cancelled', 'rejected'])->select('r.assigned_to')->selectRaw('COUNT(*) AS assigned_open')->groupBy('r.assigned_to');
-        $seconds = DB::getDriverName() === 'mysql' ? 'TIMESTAMPDIFF(SECOND,created_at,completed_at)' : '(julianday(completed_at)-julianday(created_at))*86400';
+        $seconds = in_array(DB::getDriverName(), ['mysql', 'mariadb'], true) ? 'TIMESTAMPDIFF(SECOND,created_at,completed_at)' : '(julianday(completed_at)-julianday(created_at))*86400';
         $closed = $this->records('citizen_service_requests', 'completed_at', 'completed_by', 'citizen_service_requests.id', $f)->where('status', 'completed')->whereColumn('completed_at', '>=', 'created_at')->select('completed_by')->selectRaw('COUNT(*) AS completed, AVG('.$seconds.') AS average_seconds')->groupBy('completed_by');
 
         return DB::table('users as staff')->whereIn('staff.id', $this->members($f))->leftJoinSub($activity, 'act', 'act.actor_id', '=', 'staff.id')->leftJoinSub($work, 'work', 'work.assigned_to', '=', 'staff.id')->leftJoinSub($closed, 'closed', 'closed.completed_by', '=', 'staff.id')

@@ -6,9 +6,11 @@ use App\Enums\DocumentVerificationState;
 use App\Models\BirthCertificate;
 use App\Models\CitizenDocument;
 use App\Models\GovernmentService;
+use App\Models\MockWalletPayment;
 use App\Models\PassportDocumentRecord;
 use App\Models\User;
 use App\Services\Issuance\DocumentAudit;
+use App\Services\Payment\MockPaymentGateway;
 use Illuminate\Support\Facades\DB;
 
 final class VerificationService
@@ -56,6 +58,16 @@ final class VerificationService
                     ->with('citizenDocument.service')
                     ->first();
                 $document = $record?->citizenDocument;
+            }
+
+            if (! $document) {
+                $walletPayment = MockWalletPayment::query()
+                    ->where('verification_token_hash', $hash)
+                    ->with(['application.service', 'charge'])
+                    ->first();
+                if ($walletPayment) {
+                    return $this->resultForWalletPayment($walletPayment);
+                }
             }
 
             if (! $document || in_array($document->document_type_code, GovernmentService::RETIRED_PUBLIC_DOCUMENT_TYPES, true)) {
@@ -172,11 +184,48 @@ final class VerificationService
             $document = $record?->citizenDocument;
         }
 
+        if (! $document) {
+            $walletPayment = MockWalletPayment::query()
+                ->where('transaction_reference', $number)
+                ->with(['application.service', 'charge'])
+                ->first();
+            if ($walletPayment) {
+                return $this->resultForWalletPayment($walletPayment);
+            }
+        }
+
         if (! $document || in_array($document->document_type_code, GovernmentService::RETIRED_PUBLIC_DOCUMENT_TYPES, true)) {
             return VerificationResult::notFound();
         }
 
         return $this->resultFor($document, $certificate);
+    }
+
+    private function resultForWalletPayment(MockWalletPayment $payment): VerificationResult
+    {
+        $isValid = $payment->status === MockPaymentGateway::STATUS_SUCCESS
+            && $payment->charge?->status === 'paid'
+            && ($payment->gateway_response['verified'] ?? false) === true;
+
+        $state = $isValid ? DocumentVerificationState::Valid : DocumentVerificationState::Revoked;
+        $statusLabel = match ($payment->status) {
+            MockPaymentGateway::STATUS_SUCCESS => $isValid ? 'إيصال دفع إلكتروني تجريبي صالح' : 'إيصال غير مؤكد',
+            MockPaymentGateway::STATUS_REFUNDED => 'إيصال مسترد (ملغى ماليًا)',
+            default => 'غير صالح ('.$payment->statusLabel().')',
+        };
+
+        return new VerificationResult(
+            state: $state,
+            found: true,
+            isValid: $isValid,
+            documentType: 'إيصال دفع إلكتروني تجريبي — '.($payment->application?->service?->name ?? $payment->walletLabel()),
+            documentNumber: $payment->transaction_reference,
+            statusLabel: $statusLabel,
+            issuedBy: $payment->walletLabel().' — منظومة الدفع التجريبي',
+            issuedAt: $payment->paid_at?->format('Y-m-d') ?? $payment->created_at->format('Y-m-d'),
+            expiresAt: 'لا ينطبق (إيصال سداد)',
+            checkedAt: now()->format('Y-m-d H:i'),
+        );
     }
 
     private function resultFor(CitizenDocument $document, ?BirthCertificate $certificate = null): VerificationResult

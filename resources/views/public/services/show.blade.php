@@ -17,6 +17,11 @@
         $documents = $service->{$field} ?? [];
         if ($field === 'required_documents' && $service->code === 'identity-first-issue') {
           $documents = ['تُرفع الصورة الشخصية ضمن الخطوة الرابعة من الاستمارة الإلكترونية.'];
+        } elseif ($field === 'required_documents' && $service->code === 'license-renewal') {
+          $documents = [
+            'التحقق الإلكتروني التلقائي من الفحص الطبي المعتمد (لا يُطلب رفع تقرير طبي يدويًا عند توفر فحص إلكتروني سارٍ).',
+            'خلو السجل المروري من المخالفات غير المسددة (مع إمكانية السداد الفوري داخل رحلة التجديد عبر جيب وجوالي).',
+          ];
         } elseif ($field === 'required_documents' && $service->document_type === 'identity') {
           $identitySections = array_values(config('civil_registry_guides.identity.sections'));
           $documents = $identitySections[$service->operation === 'issue' ? 0 : 1];
@@ -54,6 +59,9 @@
         @elseif($service->code === 'identity-renewal' && $service->is_active && $service->rules_approved)
           <p>اختر بطاقتك السابقة وحدّث العنوان وارفع الصورة الحديثة وصورة البطاقة. لا يُطلب شاهدان أو مصادقة عاقل للتجديد العادي.</p>
           <a class="btn btn-primary" href="{{ route('citizen.identity-renewal.start') }}">بدء التجديد أو استكمال مسودتي</a>
+        @elseif($service->code === 'license-renewal' && $service->is_active && $service->rules_approved)
+          <p>رحلة تجديد إلكترونية متكاملة: استرجاع تلقائي لبيانات الرخصة، التحقق من المخالفات المرورية والفحص الطبي الإلكتروني، اختيار مدة التجديد، والسداد عبر جيب أو جوالي.</p>
+          <a class="btn btn-primary" href="{{ route('citizen.license-renewal.index') }}">بدء رحلة تجديد رخصة القيادة</a>
         @else
         @if($service->is_active && $service->rules_approved)<p><a class="btn btn-outline" href="{{ route('citizen.services.attachments.index', $service) }}">استكمال الصور والمرفقات</a></p>@endif
         @if($reasons)
@@ -70,7 +78,14 @@
       @endif
     @else
       @if($service->is_active)
-        <a class="btn btn-primary" href="{{ route('login', ['redirect' => $service->code === 'identity-first-issue' ? route('citizen.identity-card.start') : '/citizen/applications/new?service='.$service->code]) }}">تسجيل الدخول لبدء الطلب</a>
+        @php
+          $guestRedirect = match ($service->code) {
+              'identity-first-issue' => route('citizen.identity-card.start'),
+              'license-renewal' => route('citizen.license-renewal.index'),
+              default => '/citizen/applications/new?service='.$service->code,
+          };
+        @endphp
+        <a class="btn btn-primary" href="{{ route('login', ['redirect' => $guestRedirect]) }}">تسجيل الدخول لبدء الطلب</a>
       @endif
     @endauth
   </div></aside>

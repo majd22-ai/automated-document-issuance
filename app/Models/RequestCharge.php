@@ -54,7 +54,12 @@ class RequestCharge extends Model
             return 'مدفوعة — تحصيل بريدي تجريبي';
         }
 
-        return ['due' => 'مستحقة', 'paid' => 'مدفوعة — تسجيل يدوي موثق', 'not_required' => 'رسوم صفرية مسجلة'][$this->status] ?? 'غير معروف';
+        return [
+            'due' => 'مستحقة',
+            'paid' => 'مدفوعة — تسجيل يدوي موثق',
+            'not_required' => 'رسوم صفرية مسجلة',
+            'refunded' => 'مستردة — متاحة لإعادة السداد',
+        ][$this->status] ?? 'غير معروف';
     }
 
     protected static function booted(): void

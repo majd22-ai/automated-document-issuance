@@ -41,14 +41,20 @@ class IdentityJourney
         if ($charge->status === 'paid') {
             // التحقق من السداد الإلكتروني المعتمد عبر محفظة جيب أو جوالي
             $walletPayment = MockWalletPayment::where('citizen_service_request_id', $request->id)
+                ->where('request_charge_id', $charge->id)
                 ->where('status', MockPaymentGateway::STATUS_SUCCESS)
                 ->latest('id')
                 ->first();
-            if ($walletPayment && $walletPayment->amount === $charge->amount && $walletPayment->currency === $charge->currency
-                && ($request->service_code !== 'identity-renewal' || (
-                    $walletPayment->request_charge_id === $charge->id && $walletPayment->user_id === $request->user_id
-                    && filled($walletPayment->transaction_reference) && ($walletPayment->gateway_response['verified'] ?? false) === true
-                ))) {
+            if ($walletPayment
+                && $walletPayment->user_id === $request->user_id
+                && $walletPayment->amount === $charge->amount
+                && $walletPayment->currency === $charge->currency
+                && filled($walletPayment->transaction_reference)
+                && ($walletPayment->gateway_response['verified'] ?? false) === true) {
+                return true;
+            }
+            $manual = $charge->payment;
+            if ($manual && $manual->amount === $charge->amount && $manual->currency === $charge->currency && $manual->recorded_by) {
                 return true;
             }
         }
