@@ -88,6 +88,7 @@ final class AdminDisplay
                 'completed' => 'مكتمل',
                 'draft' => 'مسودة',
                 'issued' => 'صادرة',
+                'superseded' => 'مستبدلة',
                 default => $status,
             };
     }
@@ -157,23 +158,24 @@ final class AdminDisplay
             return 'النظام';
         }
 
-        $short = class_basename($subjectType);
+        $short = strtolower(class_basename($subjectType));
 
         return match ($short) {
-            'User' => 'حساب مستخدم',
-            'PassportApplication' => 'طلب جواز سفر',
-            'PassportOffice' => 'مكتب جوازات',
-            'PassportOfficeEmployee' => 'موظف جوازات',
-            'PassportOfficeSchedule' => 'جدول مواعيد جوازات',
-            'PassportFeeSetting' => 'رسوم الجواز',
-            'PassportAppointment' => 'موعد جواز',
-            'CitizenServiceRequest' => 'طلب خدمة',
-            'CitizenDocument' => 'وثيقة مواطن',
-            'CitizenAppointment' => 'موعد حضور',
-            'MockWalletPayment' => 'عملية سداد محفظة',
-            'GovernmentService' => 'خدمة حكومية',
-            'IdentityCardForm' => 'نموذج بطاقة شخصية',
-            'IdentityDocumentReview' => 'مراجعة وثيقة هوية',
+            'user' => 'حساب مستخدم',
+            'passportapplication' => 'طلب جواز سفر',
+            'passportoffice' => 'مكتب جوازات',
+            'passportofficeemployee' => 'موظف جوازات',
+            'passportofficeschedule' => 'جدول مواعيد جوازات',
+            'passportfeesetting' => 'رسوم الجواز',
+            'passportappointment' => 'موعد جواز',
+            'citizenservicerequest' => 'طلب خدمة',
+            'citizendocument' => 'وثيقة مواطن',
+            'citizenappointment' => 'موعد حضور',
+            'mockwalletpayment' => 'عملية سداد محفظة',
+            'governmentservice' => 'خدمة حكومية',
+            'identitycardform' => 'نموذج بطاقة شخصية',
+            'identitydocumentreview' => 'مراجعة وثيقة هوية',
+            'lostcardcase' => 'بلاغ فقدان بطاقة',
             default => $short,
         };
     }

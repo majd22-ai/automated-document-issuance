@@ -258,6 +258,50 @@ class UserAuthenticationTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_citizen_with_national_id_can_only_login_with_national_id(): void
+    {
+        $user = $this->user();
+        $user->forceFill([
+            'national_id' => '99010000123',
+            'username' => 'card_holder_user',
+            'email' => 'cardholder@example.test',
+            'phone' => '+967777999888',
+            'registration_status' => 'active',
+        ])->save();
+
+        foreach (['card_holder_user', 'cardholder@example.test', '+967777999888', '777999888'] as $disallowed) {
+            $this->post(route('login.post'), ['identifier' => $disallowed, 'password' => 'password'])
+                ->assertSessionHasErrors('identifier');
+            $this->assertGuest();
+        }
+
+        $this->post(route('login.post'), ['identifier' => '99010000123', 'password' => 'password'])
+            ->assertRedirect(route('citizen.account.status'));
+        $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_citizen_without_national_id_must_login_with_username(): void
+    {
+        $user = $this->user();
+        $user->forceFill([
+            'national_id' => null,
+            'username' => 'first_issue_user',
+            'email' => 'nocard@example.test',
+            'phone' => '+967777888777',
+            'registration_status' => 'initial_account',
+        ])->save();
+
+        foreach (['nocard@example.test', '+967777888777', '777888777'] as $disallowed) {
+            $this->post(route('login.post'), ['identifier' => $disallowed, 'password' => 'password'])
+                ->assertSessionHasErrors('identifier');
+            $this->assertGuest();
+        }
+
+        $this->post(route('login.post'), ['identifier' => 'first_issue_user', 'password' => 'password'])
+            ->assertRedirect(route('citizen.dashboard'));
+        $this->assertAuthenticatedAs($user);
+    }
+
     public function test_login_rejects_wrong_password_and_does_not_flash_it(): void
     {
         $user = $this->user();

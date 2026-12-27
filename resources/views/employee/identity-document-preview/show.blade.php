@@ -457,29 +457,29 @@
     @include('operations.messages')
 
     <div class="doc-preview-wrapper">
-        <!-- Main Left Section: Card Preview & Toolbar -->
+        <!-- Main Left Section: Same Official Card PDF Template Seen by Citizen -->
         <div class="doc-preview-main">
-            <!-- Toolbar -->
             <div class="preview-toolbar">
                 <div class="toolbar-group">
-                    <span style="font-size:0.85rem;font-weight:700;color:#475569">عرض الوجهين:</span>
-                    <button type="button" class="btn-tool active" data-view="both" onclick="switchView('both', this)">الوجهين معاً</button>
-                    <button type="button" class="btn-tool" data-view="front" onclick="switchView('front', this)">الوجه الأمامي</button>
-                    <button type="button" class="btn-tool" data-view="back" onclick="switchView('back', this)">الوجه الخلفي</button>
+                    <strong style="font-size:0.95rem;color:#0f3f38">{{ $app->service_code === 'birth-certificate-first-issue' ? 'نموذج شهادة الميلاد الموحّد (مطابق لنموذج المواطن)' : 'نموذج البطاقة الشخصية الموحّد (مطابق لنموذج المواطن)' }}</strong>
                 </div>
                 <div class="toolbar-group">
-                    <span style="font-size:0.85rem;font-weight:700;color:#475569">تكبير/تصغير:</span>
-                    <button type="button" class="btn-tool" onclick="adjustZoom(-0.1)" title="تصغير">
-                        <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 12H4"/></svg>
-                    </button>
-                    <span id="zoom-label" style="font-size:0.85rem;font-weight:700;min-width:45px;text-align:center">100%</span>
-                    <button type="button" class="btn-tool" onclick="adjustZoom(0.1)" title="تكبير">
-                        <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-                    </button>
-                    <button type="button" class="btn-tool" onclick="resetZoom()" title="إعادة التعيين">100%</button>
+                    <a href="{{ route('employee.applications.document-preview.pdf', ['application' => $app->id, 'card' => 1]) }}" target="_blank" rel="noopener" class="btn-tool" style="text-decoration:none">
+                        فتح النموذج في نافذة كاملة (PDF)
+                    </a>
                 </div>
             </div>
+            <div style="background:#525659;border-radius:10px;overflow:hidden;border:1px solid #cbd5e1;min-height:720px">
+                <iframe
+                    src="{{ route('employee.applications.document-preview.pdf', ['application' => $app->id, 'card' => 1]) }}"
+                    title="معاينة نموذج البطاقة الشخصية الموحّد"
+                    style="width:100%;height:740px;border:0;display:block"
+                ></iframe>
+            </div>
+        </div>
 
+        <!-- Hidden legacy HTML deck retained for reference only -->
+        <div hidden>
             <!-- Card Interactive Stage -->
             <div class="card-stage-container">
                 <div class="card-deck view-both" id="card-deck">
@@ -727,6 +727,7 @@
                         @endif
                     </span>
                 </div>
+                @if(!in_array($app->service_code, ['identity-lost', 'birth-certificate-first-issue'], true))
                 <div class="info-card-row">
                     <span class="info-label">فحص فصيلة الدم:</span>
                     <span class="info-value">
@@ -739,6 +740,7 @@
                         @endif
                     </span>
                 </div>
+                @endif
                 <div class="info-card-row">
                     <span class="info-label">تاريخ التقديم:</span>
                     <span class="info-value">{{ $app->submitted_at?->setTimezone(config('operations.timezone', 'Asia/Aden'))->format('Y-m-d H:i') ?? '-' }}</span>

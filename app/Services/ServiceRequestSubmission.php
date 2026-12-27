@@ -3,12 +3,16 @@
 namespace App\Services;
 
 use App\Http\Requests\PreviewServiceRequest;
+use App\Models\BirthCertificateDraft;
+use App\Models\BirthCertificateWitness;
 use App\Models\CitizenServiceRequest;
 use App\Models\GovernmentService;
 use App\Models\IdentityCardForm;
 use App\Models\LostCardCase;
 use App\Models\User;
 use App\Services\Attachments\AttachmentSubmission;
+use App\Services\BirthCertificate\BirthCertificateWitnessService;
+use App\Services\BirthCertificate\ParentCivilLookup;
 use App\Services\Notifications\CitizenUpdates;
 use App\Services\Notifications\OperationalNotifications;
 use App\Services\Operations\RequestCharges;
@@ -40,6 +44,14 @@ class ServiceRequestSubmission
         Gate::forUser($citizen)->authorize('create', CitizenServiceRequest::class);
         $this->assertEligible($citizen, $service, $firstIssueIntake, $identityRenewalIntake, $identityLostIntake);
         $payload = Validator::make($payload, PreviewServiceRequest::payloadRules($service))->validate();
+        if ($service->code === 'birth-certificate-first-issue') {
+            $parentLookup = app(ParentCivilLookup::class);
+            if ($parentLookup->shouldEnforce()) {
+                $verified = $parentLookup->enforceAuthoritativeParents($payload['data'] ?? []);
+                $payload['data'] = $verified['data'];
+                $payload['parent_snapshots'] = $verified['parent_snapshots'];
+            }
+        }
         if (DocumentRenewal::applies($service)) {
             app(DocumentRenewal::class)->selected($citizen, $service, data_get($payload, 'data.previous_document_id'));
         }
@@ -106,16 +118,72 @@ class ServiceRequestSubmission
                 $firstIssueIntake = $identityForm && $service->code === 'identity-first-issue';
                 $report = $this->assertEligible($citizen, $service, $firstIssueIntake, $identityForm?->isRenewal() ?? false, $identityForm?->isLostReplacement() ?? false);
                 $payload = Validator::make($preview['payload'], PreviewServiceRequest::payloadRules($service))->validate();
+                $requestData = $payload['data'] ?? [];
+                $draftWitnesses = collect();
+                if ($service->code === 'birth-certificate-first-issue') {
+                    $parentLookup = app(ParentCivilLookup::class);
+                    if ($parentLookup->shouldEnforce()) {
+                        $verified = $parentLookup->enforceAuthoritativeParents($requestData);
+                        $requestData = $verified['data'];
+                        $requestData['parent_snapshots'] = $verified['parent_snapshots'];
+
+                        $draft = BirthCertificateDraft::where('user_id', $citizen->id)
+                            ->where('government_service_id', $service->id)
+                            ->lockForUpdate()
+                            ->first();
+                        $draftWitnesses = $draft
+                            ? BirthCertificateWitness::where('birth_certificate_draft_id', $draft->id)
+                                ->where('user_id', $citizen->id)
+                                ->orderBy('position')
+                                ->lockForUpdate()
+                                ->get()
+                            : collect();
+
+                        $witnessService = app(BirthCertificateWitnessService::class);
+                        $seenPersons = [];
+                        $witnessSnapshots = [];
+                        foreach ($draftWitnesses as $witness) {
+                            if (! $witness->selfieIntact()) {
+                                throw ValidationException::withMessages([
+                                    'witness' => 'صورة الشاهد غير سليمة أو مفقودة؛ أعد رفع صورة الشاهد قبل التقديم.',
+                                ]);
+                            }
+                            $wRecord = $witnessService->lookupByNationalId($citizen, $witness->national_id, $seenPersons);
+                            $seenPersons[] = $wRecord['person_id'];
+                            $witnessSnapshots[] = [
+                                'position' => $witness->position,
+                                'person_id' => $wRecord['person_id'],
+                                'national_id' => $wRecord['national_id'],
+                                'name' => $wRecord['name'],
+                                'document_type' => $wRecord['document_type'],
+                                'document_number' => $wRecord['document_number'],
+                                'issued_place' => $wRecord['issued_place'],
+                                'issued_at' => $wRecord['issued_at'],
+                            ];
+                        }
+                        if ($witnessSnapshots !== []) {
+                            $requestData['witness_snapshots'] = $witnessSnapshots;
+                        }
+                    }
+                }
                 if (DocumentRenewal::applies($service)) {
                     app(DocumentRenewal::class)->selected($citizen, $service, data_get($payload, 'data.previous_document_id'));
                 }
                 $request = $citizen->serviceRequests()->make(['reference' => 'REQ-'.Str::ulid(), 'service_code' => $service->code, 'status' => 'submitted']);
                 $request->forceFill([
-                    'request_type' => $service->operation, 'request_data' => $payload['data'] ?? [],
+                    'request_type' => $service->operation, 'request_data' => $requestData,
                     'notes' => $payload['notes'] ?? null, 'declared_at' => now(), 'submitted_at' => now(),
                     'submission_token' => $token, 'active_request_key' => CitizenServiceRequest::activeKey($citizen->id, $service->id, $service->operation),
                     'requirements_result' => $report->toArray(), 'requirements_checked_at' => now(),
                 ])->save();
+
+                // Atomically transfer draft witnesses to the submitted request & clear draft link
+                foreach ($draftWitnesses as $witness) {
+                    $witness->forceFill([
+                        'citizen_service_request_id' => $request->id,
+                        'birth_certificate_draft_id' => null,
+                    ])->save();
+                }
 
                 if ($identityForm) {
                     abort_unless($identityForm->user_id === $citizen->id && $identityForm->government_service_id === $service->id && ! $identityForm->citizen_service_request_id, 409);

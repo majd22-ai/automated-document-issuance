@@ -115,6 +115,19 @@ class ApplicationTrackingController extends Controller
         $lastDecision = $application->reviewDecisions()->whereIn('action', ['start', 'return', 'resubmit', 'accept', 'reject', 'approve', 'completed'])->latest('id')->first(['action', 'public_reason', 'decided_at']);
 
         [$returnRoute, $returnFilters] = $this->trackingReturnContext($request);
+        if ($request->user()->role === 'citizen'
+            && $application->service_code === 'identity-lost'
+            && ! IdentityJourney::applies($application)) {
+            $application->loadMissing(['charge', 'issuedDocument', 'service', 'appointments.slot']);
+            $appointment = $application->appointments
+                ->whereIn('status', ['booked', 'confirmed', 'completed'])
+                ->sortByDesc('id')
+                ->first();
+
+            return response()
+                ->view('citizen.lost-cards.confirmation', compact('application', 'appointment', 'returnRoute', 'returnFilters'))
+                ->header('Cache-Control', 'no-store, private');
+        }
 
         return response()->view('tracking.show', compact('application', 'timeline', 'nextAction', 'lastDecision', 'returnRoute', 'returnFilters'))->header('Cache-Control', 'no-store, private');
     }

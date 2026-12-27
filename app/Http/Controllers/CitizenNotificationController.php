@@ -43,6 +43,7 @@ class CitizenNotificationController extends Controller
         $visit = null;
         $visitApplication = null;
         $issuedCard = null;
+        $issuedCardVisit = null;
         $passportVisit = null;
         if (isset($filters['passport_visit'])) {
             $notice = $request->user()->notifications()->findOrFail($filters['passport_visit']);
@@ -53,9 +54,14 @@ class CitizenNotificationController extends Controller
         }
         if (isset($filters['card'])) {
             $notice = $request->user()->notifications()->findOrFail($filters['card']);
-            abort_unless(($notice->data['kind'] ?? null) === 'identity_first_issue_issued' && $notice->document_id, 404);
+            abort_unless(in_array($notice->data['kind'] ?? null, ['identity_first_issue_issued', 'lost_card_issued'], true) && $notice->document_id, 404);
             $issuedCard = $request->user()->documents()->findOrFail($notice->document_id);
             Gate::authorize('view', $issuedCard);
+            if ($issuedCard->citizen_service_request_id) {
+                $issuedCardVisit = CitizenServiceRequest::find($issuedCard->citizen_service_request_id)
+                    ?->appointments()->whereIn('status', ['booked', 'confirmed', 'completed'])
+                    ->with('slot')->latest('id')->first()?->slot;
+            }
         }
         if (isset($filters['visit'])) {
             $notice = $request->user()->notifications()->findOrFail($filters['visit']);
@@ -81,6 +87,7 @@ class CitizenNotificationController extends Controller
             'firstIssueRequestIds',
             'passportRequestIds',
             'issuedCard',
+            'issuedCardVisit',
             'passportVisit',
             'citizen',
             'activationRequest',

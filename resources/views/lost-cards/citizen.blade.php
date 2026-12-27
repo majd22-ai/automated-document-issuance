@@ -94,9 +94,31 @@
         @endphp
 
         @if(\App\Services\Simulation\LostCardSimulationService::enabled())
-            <article class="sim-card" aria-labelledby="sim-verify-heading">
-                <h2 id="sim-verify-heading">التحقق من مستندات فقدان البطاقة – بيئة المحاكاة</h2>
-                <p class="ops-help">أدخل اسمك الرباعي كما هو مسجل في البطاقة ورقم جوالك ورقم بلاغ الفقدان ورقم قيد النشر في صحيفة الثورة. إذا لم تستخرج السند والإفادة بعد، افتح <a href="{{ route('simulation.lost-card.index') }}">نظام محاكاة بلاغ الفقدان وصحيفة الثورة</a>.</p>
+            @php
+                $journeyStep = $simOtpDone ? 3 : ($simVerified ? 2 : 1);
+            @endphp
+            <article class="sim-card sim-lost-journey-card" aria-labelledby="sim-verify-heading">
+                <div class="sim-card-head">
+                    <div>
+                        <h2 id="sim-verify-heading">التحقق من مستندات فقدان البطاقة – بيئة المحاكاة</h2>
+                        <p class="ops-help">أدخل اسمك الرباعي كما هو مسجل في البطاقة ورقم جوالك ورقم بلاغ الفقدان ورقم قيد النشر في صحيفة الثورة. إذا لم تستخرج السند والإفادة بعد، افتح <a href="{{ route('simulation.lost-card.index') }}">نظام محاكاة بلاغ الفقدان وصحيفة الثورة</a>.</p>
+                    </div>
+                </div>
+
+                <ol class="sim-journey-steps" aria-label="خطوات تقديم طلب بدل فاقد">
+                    <li class="{{ $journeyStep > 1 ? 'is-done' : ($journeyStep === 1 ? 'is-current' : '') }}">
+                        <span class="sim-step-num">{{ $journeyStep > 1 ? '✓' : '1' }}</span>
+                        <span>التحقق من المستندات</span>
+                    </li>
+                    <li class="{{ $journeyStep > 2 ? 'is-done' : ($journeyStep === 2 ? 'is-current' : '') }}">
+                        <span class="sim-step-num">{{ $journeyStep > 2 ? '✓' : '2' }}</span>
+                        <span>تأكيد رمز الجوال</span>
+                    </li>
+                    <li class="{{ $journeyStep === 3 ? 'is-current' : '' }}">
+                        <span class="sim-step-num">3</span>
+                        <span>البيانات والصورة الشخصية</span>
+                    </li>
+                </ol>
 
                 @if(! $simVerified)
                     <form method="POST" action="{{ route('citizen.lost-cards.sim.verify-documents') }}">
@@ -139,11 +161,11 @@
                             @if($simOtpPreview)
                                 <button type="button" class="btn btn-outline" data-sim-open-modal="sim-otp-popup">عرض نافذة محاكاة الجوال</button>
                             @endif
+                            <button type="submit" form="sim-reset-form" class="btn btn-outline">إعادة إدخال الأرقام</button>
                         </div>
                     </form>
-                    <form method="POST" action="{{ route('citizen.lost-cards.sim.reset') }}" style="margin-top:10px;">
+                    <form id="sim-reset-form" method="POST" action="{{ route('citizen.lost-cards.sim.reset') }}" hidden>
                         @csrf
-                        <button type="submit" class="btn btn-outline">إعادة إدخال الأرقام</button>
                     </form>
 
                     @if($simOtpPreview)
@@ -163,93 +185,63 @@
                         </dialog>
                     @endif
                 @else
-                    <div class="alert alert-success" role="status">
-                        تم التحقق من مستندات المحاكاة بنجاح. يمكنك الآن استكمال سيناريو استخراج بطاقة بدل فاقد أو تالف.
+                    <div class="sim-section-divider">
+                        <h3 class="sim-section-title">بياناتك الشخصية من السجل المدني <span class="sim-readonly-badge">للعرض فقط — غير قابلة للتعديل</span></h3>
+                        <dl class="sim-dl sim-dl--tiles">
+                            <div><dt>الاسم الرباعي</dt><dd>{{ $simJourney['civil_data']['name'] ?? '' }}</dd></div>
+                            <div><dt>الرقم الوطني</dt><dd dir="ltr">{{ $simJourney['civil_data']['national_id'] ?? '' }}</dd></div>
+                            <div><dt>تاريخ الميلاد</dt><dd dir="ltr">{{ $simJourney['civil_data']['birth_date'] ?? '' }}</dd></div>
+                            <div><dt>مكان الميلاد</dt><dd>{{ $simJourney['civil_data']['birth_place'] ?? '' }}</dd></div>
+                            <div><dt>الجنسية</dt><dd>{{ $simJourney['civil_data']['nationality'] ?? 'يمني' }}</dd></div>
+                            <div><dt>رقم الجوال المؤكّد</dt><dd dir="ltr">{{ $simJourney['phone_number'] ?? '' }}</dd></div>
+                            <div><dt>رقم بلاغ الشرطة</dt><dd dir="ltr" class="sim-code-val">{{ $simJourney['police_report_number'] ?? '' }}</dd></div>
+                            <div><dt>رقم قيد النشر</dt><dd dir="ltr" class="sim-code-val">{{ $simJourney['publication_register_number'] ?? '' }}</dd></div>
+                        </dl>
                     </div>
-                    <h3>بياناتك الشخصية من السجل المدني (للعرض فقط — غير قابلة للتعديل)</h3>
-                    <dl class="sim-dl">
-                        <div><dt>الاسم الرباعي</dt><dd>{{ $simJourney['civil_data']['name'] ?? '' }}</dd></div>
-                        <div><dt>الرقم الوطني</dt><dd dir="ltr">{{ $simJourney['civil_data']['national_id'] ?? '' }}</dd></div>
-                        <div><dt>تاريخ الميلاد</dt><dd dir="ltr">{{ $simJourney['civil_data']['birth_date'] ?? '' }}</dd></div>
-                        <div><dt>مكان الميلاد</dt><dd>{{ $simJourney['civil_data']['birth_place'] ?? '' }}</dd></div>
-                        <div><dt>الجنسية</dt><dd>{{ $simJourney['civil_data']['nationality'] ?? 'يمني' }}</dd></div>
-                        <div><dt>رقم الجوال المؤكّد</dt><dd dir="ltr">{{ $simJourney['phone_number'] ?? '' }}</dd></div>
-                        <div><dt>رقم بلاغ الشرطة</dt><dd dir="ltr">{{ $simJourney['police_report_number'] ?? '' }}</dd></div>
-                        <div><dt>رقم قيد النشر</dt><dd dir="ltr">{{ $simJourney['publication_register_number'] ?? '' }}</dd></div>
-                    </dl>
 
-                    <form method="POST" action="{{ route('citizen.lost-cards.sim.submit') }}" enctype="multipart/form-data" style="margin-top:16px;">
+                    <form method="POST" action="{{ route('citizen.lost-cards.sim.submit') }}" enctype="multipart/form-data" class="sim-submit-form">
                         @csrf
                         <div class="form-group">
-                            <label class="form-label" for="sim_replacement_photo">رفع الصورة الشخصية المطابقة لشروط المنصة (JPG/PNG بخلفية واضحة) *</label>
-                            <input class="form-control" id="sim_replacement_photo" name="photo" type="file" accept="image/jpeg,image/png" required>
+                            <label class="form-label sim-section-title" for="sim_replacement_photo">رفع الصورة الشخصية المطابقة لشروط المنصة *</label>
+                            <div class="sim-photo-upload" data-sim-photo-upload>
+                                <input class="sim-photo-upload__input" id="sim_replacement_photo" name="photo" type="file" accept="image/jpeg,image/png" required>
+                                <div class="sim-photo-upload__preview" data-sim-photo-preview aria-hidden="true">
+                                    <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+                                        <circle cx="12" cy="13" r="4"/>
+                                    </svg>
+                                </div>
+                                <div class="sim-photo-upload__body">
+                                    <div class="sim-photo-upload__title">الصورة الشخصية للبطاقة الجديدة</div>
+                                    <p class="sim-photo-upload__status" data-sim-photo-status>لم يتم اختيار صورة بعد — اضغط لاختيار صورة أو اسحبها إلى هنا</p>
+                                    <div class="sim-photo-upload__pills">
+                                        <span>صيغة JPG أو PNG</span>
+                                        <span>خلفية بيضاء واضحة</span>
+                                        <span>الوجه واضح وفي المنتصف</span>
+                                    </div>
+                                </div>
+                                <div class="sim-photo-upload__cta">
+                                    <label class="btn btn-primary sim-photo-upload__btn" for="sim_replacement_photo" data-sim-photo-btn>اختيار الصورة الشخصية</label>
+                                </div>
+                            </div>
                         </div>
-                        <div class="form-group">
-                            <label style="display:flex;align-items:flex-start;gap:10px;cursor:pointer;">
-                                <input type="checkbox" name="confirm_submission" value="1" required style="width:20px;height:20px;margin-top:3px;">
-                                <span>أوافق على إرسال طلب إصدار بطاقة شخصية بدل فاقد أو تالف لإحالته إلى الموظف المختص للتحقق من البيانات والصورة وإصدار النسخة الإلكترونية وتحديد موعد التسليم.</span>
-                            </label>
-                        </div>
-                        <div class="sim-actions">
+
+                        <label class="sim-consent-box">
+                            <input type="checkbox" name="confirm_submission" value="1" required>
+                            <span>أوافق على إرسال طلب إصدار بطاقة شخصية بدل فاقد أو تالف لإحالته إلى الموظف المختص للتحقق من البيانات والصورة وإصدار النسخة الإلكترونية وتحديد موعد التسليم.</span>
+                        </label>
+
+                        <div class="sim-actions sim-actions--bar">
                             <button type="submit" class="btn btn-primary">الموافقة وإرسال الطلب للموظف</button>
+                            <button type="submit" form="sim-reset-form" class="btn btn-outline">إلغاء وبدء تحقق جديد</button>
                         </div>
                     </form>
-                    <form method="POST" action="{{ route('citizen.lost-cards.sim.reset') }}" style="margin-top:10px;">
+                    <form id="sim-reset-form" method="POST" action="{{ route('citizen.lost-cards.sim.reset') }}" hidden>
                         @csrf
-                        <button type="submit" class="btn btn-outline">إلغاء وبدء تحقق جديد</button>
                     </form>
                 @endif
             </article>
         @endif
-
-        <details class="identity-panel" style="margin-top:1rem;">
-            <summary style="cursor:pointer;font-weight:700;color:var(--primary-cyan-aa,#0b6b82);">النموذج الداخلي المباشر لتسجيل بلاغ فقدان (المسار التقليدي)</summary>
-        <form method="post" action="{{ route('citizen.lost-cards.report') }}" class="lost-card-form" data-lost-report-form style="margin-top:1rem;">
-            @csrf
-            <input type="hidden" name="report_token" value="{{ old('report_token', $reportToken ?? '') }}">
-            <h2>تسجيل بلاغ فقدان البطاقة الشخصية</h2>
-            <p>الحقول المشار إليها بعلامة (*) إلزامية، وبقية الحقول اختيارية.</p>
-            <div class="identity-field-grid">
-                <div class="identity-field">
-                    <label for="loss-holder-name">الاسم الرباعي <span aria-label="إلزامي">*</span></label>
-                    <input id="loss-holder-name" name="holder_name" type="text" maxlength="255"
-                           value="{{ old('holder_name', auth()->user()->name) }}" required
-                           @error('holder_name') aria-invalid="true" aria-describedby="error-holder-name" @enderror>
-                    @error('holder_name')<p id="error-holder-name" class="identity-field-error">{{ $message }}</p>@enderror
-                </div>
-                <div class="identity-field">
-                    <label for="loss-national-id">الرقم الوطني (اختياري)</label>
-                    <input id="loss-national-id" name="national_id" type="text" inputmode="numeric" maxlength="20" dir="ltr"
-                           value="{{ old('national_id') }}"
-                           @error('national_id') aria-invalid="true" aria-describedby="error-national-id" @enderror>
-                    @error('national_id')<p id="error-national-id" class="identity-field-error">{{ $message }}</p>@enderror
-                </div>
-                <div class="identity-field">
-                    <label for="loss-place">مكان فقدان البطاقة <span aria-label="إلزامي">*</span></label>
-                    <input id="loss-place" name="loss_place" type="text" maxlength="150"
-                           value="{{ old('loss_place') }}" required
-                           @error('loss_place') aria-invalid="true" aria-describedby="error-loss-place" @enderror>
-                    @error('loss_place')<p id="error-loss-place" class="identity-field-error">{{ $message }}</p>@enderror
-                </div>
-                <div class="identity-field">
-                    <label for="loss-on">تاريخ فقدان البطاقة <span aria-label="إلزامي">*</span></label>
-                    <input id="loss-on" name="lost_on" type="date" max="{{ today()->format('Y-m-d') }}"
-                           value="{{ old('lost_on') }}" required
-                           @error('lost_on') aria-invalid="true" aria-describedby="error-lost-on" @enderror>
-                    @error('lost_on')<p id="error-lost-on" class="identity-field-error">{{ $message }}</p>@enderror
-                </div>
-                <div class="identity-field" style="grid-column:1/-1;">
-                    <label for="loss-circumstances">وصف ظروف فقدان البطاقة (اختياري)</label>
-                    <textarea id="loss-circumstances" name="loss_circumstances" rows="3" maxlength="1000" class="form-control"
-                              @error('loss_circumstances') aria-invalid="true" aria-describedby="error-loss-circumstances" @enderror>{{ old('loss_circumstances') }}</textarea>
-                    @error('loss_circumstances')<p id="error-loss-circumstances" class="identity-field-error">{{ $message }}</p>@enderror
-                </div>
-            </div>
-            <div class="identity-actions">
-                <button class="btn btn-primary" type="submit" data-lost-submit-btn>تقديم بلاغ الفقدان</button>
-            </div>
-        </form>
-        </details>
 
         <article class="identity-panel">
             <h2>بلاغاتي المسجلة</h2>

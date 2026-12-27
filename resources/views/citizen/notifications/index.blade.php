@@ -34,9 +34,11 @@
 </div>
 @forelse($notifications as $notification)<article class="card" style="padding:1.5rem;margin-block:1rem"><h2>{{ is_string($notification->data['title']??null)?$notification->data['title']:'إشعار في حسابك' }}</h2><p>{{ $notification->read_at?'مقروء':'جديد' }} — {{ $notification->created_at->format('Y-m-d H:i') }}</p><p>{{ is_string($notification->data['body']??null)?$notification->data['body']:'' }}</p>
 <div style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;">
-@if($notification->request_id && !$firstIssueRequestIds->has($notification->request_id) && !$notification->document_id && !isset($notification->data['passport_application_id']) && ($notification->data['kind'] ?? null) !== 'renewal_paid')
+@if($notification->request_id && !$firstIssueRequestIds->has($notification->request_id) && !$notification->document_id && !isset($notification->data['passport_application_id']) && !in_array($notification->data['kind'] ?? null, ['renewal_paid', 'submitted'], true))
     {{-- فتح التفاصيل أو استكمال الدفع يفتح مباشرة النافذة المنبثقة المدمجة الشاملة --}}
-    <button type="button" class="btn btn-primary" data-open-payment-modal="{{ $notification->request_id }}">{{ ($notification->data['kind'] ?? null) === 'renewal_invoice' ? 'استكمال الدفع' : 'فتح التفاصيل' }}</button>
+    <button type="button" class="btn btn-primary" data-open-payment-modal="{{ $notification->request_id }}">{{ ($notification->data['kind'] ?? null) === 'renewal_invoice' ? 'استكمال الدفع' : (($notification->data['kind'] ?? null) === 'lost_card_invoice' ? 'تفاصيل' : 'فتح التفاصيل') }}</button>
+@elseif(($notification->data['kind'] ?? null) === 'lost_card_issued' && $notification->document_id)
+    <a class="btn btn-primary" href="{{ route('citizen.notifications.index', ['card' => $notification->id]) }}">تفاصيل</a>
 @elseif(($notification->data['kind'] ?? null) === 'account_status' && !$notification->request_id && !$notification->document_id && !isset($notification->data['identity_form_id']) && !isset($notification->data['passport_application_id']) && $citizen?->role === 'citizen')
     <button type="button" class="btn btn-primary" data-open-dialog="account-activation-modal">فتح التفاصيل</button>
 @elseif($notification->request_id || $notification->document_id || isset($notification->data['identity_form_id']) || in_array($notification->data['kind']??'', ['account_status','employee_account','employee_permission','attachment_update'], true))
@@ -49,22 +51,26 @@
 </div>
 </article>@empty<p>لا توجد إشعارات مطابقة في حسابك.</p>@endforelse{{ $notifications->links() }}</div></section>
 @if($issuedCard)
-    <dialog id="issued-identity-card" aria-labelledby="issued-identity-title"
-            style="width:min(32rem,calc(100vw - 2rem));padding:1.5rem;border:1px solid #b5cbd2;border-radius:.65rem">
-        <h2 id="issued-identity-title">تم إصدار بطاقتك بنجاح</h2>
-        <p>رقم البطاقة <bdi>{{ $issuedCard->document_number }}</bdi></p>
-        <a class="btn btn-primary" href="{{ route('citizen.documents.identity-card.pdf', $issuedCard) }}">تنزيل البطاقة PDF</a>
-        <a class="btn btn-outline" href="{{ route('citizen.notifications.index') }}" autofocus>إغلاق</a>
+    @php($isLostCardDoc = (bool) ($issuedCard->holder_snapshot['replacement'] ?? false))
+    <dialog id="issued-identity-card" aria-labelledby="issued-identity-title" data-open-on-load data-dialog-query="card"
+            style="width:min(36rem,calc(100vw - 2rem));max-height:calc(100dvh - 2rem);padding:1.5rem;border:1px solid #b5cbd2;border-radius:.75rem;margin:auto;">
+        <h2 id="issued-identity-title" style="margin-top:0;">{{ $isLostCardDoc ? 'تم إصدار بطاقة بدل فاقد بنجاح' : 'تم إصدار بطاقتك بنجاح' }}</h2>
+        <dl style="display:grid;grid-template-columns:minmax(120px,auto) 1fr;gap:.45rem .85rem;margin-block:1rem;">
+            <dt><strong>رقم البطاقة</strong></dt><dd style="margin:0;"><bdi dir="ltr">{{ $issuedCard->document_number }}</bdi></dd>
+            <dt><strong>الاسم</strong></dt><dd style="margin:0;">{{ $issuedCard->holder_snapshot['full_name'] ?? auth()->user()->name }}</dd>
+            <dt><strong>تاريخ الإصدار</strong></dt><dd style="margin:0;"><bdi dir="ltr">{{ $issuedCard->issued_at }}</bdi></dd>
+            <dt><strong>تاريخ الانتهاء</strong></dt><dd style="margin:0;"><bdi dir="ltr">{{ $issuedCard->expires_at }}</bdi></dd>
+            @if(!empty($issuedCardVisit))
+                <dt><strong>موعد التسليم</strong></dt><dd style="margin:0;"><bdi dir="ltr">{{ $issuedCardVisit->starts_at->setTimezone(config('operations.timezone'))->format('Y-m-d H:i') }}</bdi> — {{ $issuedCardVisit->center }}</dd>
+            @elseif($isLostCardDoc)
+                <dt><strong>مركز التسليم</strong></dt><dd style="margin:0;">{{ \App\Services\LostCardWorkflow::CENTER }}</dd>
+            @endif
+        </dl>
+        <div class="ops-toolbar" style="display:flex;gap:.5rem;flex-wrap:wrap;">
+            <a class="btn btn-primary" href="{{ route('citizen.documents.identity-card.pdf', $issuedCard) }}" target="_blank" rel="noopener">عرض الوثيقة الإلكترونية</a>
+            <a class="btn btn-outline" href="{{ route('citizen.notifications.index') }}" autofocus>إغلاق</a>
+        </div>
     </dialog>
-    <script>
-        const issuedIdentityCard = document.getElementById('issued-identity-card');
-        issuedIdentityCard.showModal();
-        issuedIdentityCard.addEventListener('close', () => {
-            const url = new URL(location.href);
-            url.searchParams.delete('card');
-            history.replaceState(history.state, '', url);
-        });
-    </script>
 @endif
 @if($visitApplication)
     @php($identityRenewal = in_array($visitApplication->service_code, ['identity-renewal', 'identity-lost'], true))

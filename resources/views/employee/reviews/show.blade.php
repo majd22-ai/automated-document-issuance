@@ -25,7 +25,126 @@
 </div>
 @endif
 <p>الموظف المسؤول: {{ $application->assignee?->name ?? 'غير مسند' }} — آخر تحديث {{ $application->updated_at?->format('Y-m-d H:i') }} — نسخة المراجعة {{ $application->review_version }}</p>
-@php($initialIdentity = \App\Services\Identity\IdentityJourney::applies($application) && in_array($application->status, ['submitted', 'under_review', 'requires_correction'], true))
+@php
+    $initialIdentity = \App\Services\Identity\IdentityJourney::applies($application) && in_array($application->status, ['submitted', 'under_review', 'requires_correction'], true);
+    $isLostCardReview = $application->service_code === 'identity-lost';
+    $lostCase = $isLostCardReview
+        ? \App\Models\LostCardCase::with(['simulatedPoliceReport', 'simulatedPublicationRequest'])
+            ->where('application_id', $application->id)
+            ->first()
+        : null;
+    $simReport = $lostCase?->simulatedPoliceReport;
+    $simPub = $lostCase?->simulatedPublicationRequest;
+    $reqData = $application->request_data ?? [];
+@endphp
+@if($isLostCardReview)
+<section class="card ops-card" style="padding:1.5rem;margin-block:1rem;">
+    <h2 style="margin-top:0;">بيانات طلب بدل الفاقد المقدَّمة من المواطن</h2>
+    <dl style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:.75rem 1.25rem;margin-block:1rem;">
+        <div><dt><strong>الرقم المرجعي</strong></dt><dd style="margin:.2rem 0 0;"><bdi dir="ltr">{{ $application->reference }}</bdi></dd></div>
+        <div><dt><strong>الاسم الكامل</strong></dt><dd style="margin:.2rem 0 0;">{{ $reqData['applicant_name'] ?? $application->citizen?->name ?? '—' }}</dd></div>
+        <div><dt><strong>الرقم الوطني</strong></dt><dd style="margin:.2rem 0 0;"><bdi dir="ltr">{{ $reqData['national_id'] ?? $application->citizen?->national_id ?? '—' }}</bdi></dd></div>
+        <div><dt><strong>رقم الجوال</strong></dt><dd style="margin:.2rem 0 0;"><bdi dir="ltr">{{ $reqData['phone'] ?? $reqData['phone_number'] ?? $application->citizen?->phone ?? '—' }}</bdi></dd></div>
+        <div><dt><strong>رقم البطاقة المفقودة</strong></dt><dd style="margin:.2rem 0 0;"><bdi dir="ltr">{{ $reqData['lost_card_number'] ?? $lostCase?->card_number ?? $simPub?->card_number ?? '—' }}</bdi></dd></div>
+        <div><dt><strong>رقم بلاغ الشرطة</strong></dt><dd style="margin:.2rem 0 0;"><bdi dir="ltr">{{ $reqData['police_reference'] ?? $reqData['police_report_number'] ?? $reqData['loss_reference'] ?? $simReport?->report_number ?? '—' }}</bdi></dd></div>
+        <div><dt><strong>تاريخ ومكان الفقدان</strong></dt><dd style="margin:.2rem 0 0;">{{ $reqData['lost_on'] ?? $lostCase?->lost_on ?? '—' }} — {{ $reqData['loss_place'] ?? $reqData['loss_location'] ?? $lostCase?->loss_place ?? '—' }}</dd></div>
+        <div><dt><strong>رقم إعلان صحيفة الثورة</strong></dt><dd style="margin:.2rem 0 0;"><bdi dir="ltr">{{ $reqData['notice_reference'] ?? $reqData['publication_register_number'] ?? $simPub?->publication_register_number ?? '—' }}</bdi></dd></div>
+        <div><dt><strong>تاريخ النشر / المحافظة</strong></dt><dd style="margin:.2rem 0 0;">{{ $reqData['notice_published_on'] ?? $simPub?->simulated_publication_date?->format('Y-m-d') ?? '—' }} — {{ $reqData['issuing_governorate'] ?? $reqData['card_issue_governorate'] ?? $simPub?->card_issue_governorate ?? '—' }}</dd></div>
+    </dl>
+</section>
+@endif
+@if($application->service_code === 'birth-certificate-first-issue')
+@php
+    $bcParents = is_array($reqData['parent_snapshots'] ?? null) ? $reqData['parent_snapshots'] : [];
+    $bcWitnesses = \App\Models\BirthCertificateWitness::where('citizen_service_request_id', $application->id)->orderBy('position')->get();
+@endphp
+<section class="card ops-card" style="padding:1.5rem;margin-block:1rem;">
+    <h2 style="margin-top:0;">بيانات طلب شهادة الميلاد والوالدين والشاهد</h2>
+    <dl style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:.75rem 1.25rem;margin-block:1rem;">
+        <div><dt><strong>اسم المولود</strong></dt><dd style="margin:.2rem 0 0;">{{ $reqData['child_name'] ?? '—' }}</dd></div>
+        <div><dt><strong>الجنس</strong></dt><dd style="margin:.2rem 0 0;">{{ $reqData['child_gender'] ?? '—' }}</dd></div>
+        <div><dt><strong>تاريخ ومكان الميلاد</strong></dt><dd style="margin:.2rem 0 0;">{{ $reqData['birth_date'] ?? '—' }} — {{ $reqData['birth_place'] ?? '—' }}</dd></div>
+        <div><dt><strong>رقم واقعة الميلاد</strong></dt><dd style="margin:.2rem 0 0;"><bdi dir="ltr">{{ $reqData['birth_record_number'] ?? '—' }}</bdi></dd></div>
+        <div><dt><strong>الأب (من السجل المدني)</strong></dt><dd style="margin:.2rem 0 0;">{{ $bcParents['father']['name'] ?? $reqData['father_name'] ?? '—' }} (<bdi dir="ltr">{{ $bcParents['father']['national_id'] ?? $reqData['father_national_id'] ?? '—' }}</bdi>)</dd></div>
+        <div><dt><strong>الأم (من السجل المدني)</strong></dt><dd style="margin:.2rem 0 0;">{{ $bcParents['mother']['name'] ?? $reqData['mother_name'] ?? '—' }} (<bdi dir="ltr">{{ $bcParents['mother']['national_id'] ?? $reqData['mother_national_id'] ?? '—' }}</bdi>)</dd></div>
+    </dl>
+    @if($bcWitnesses->isNotEmpty())
+        <h3>الشهود المرفقون بالطلب</h3>
+        @foreach($bcWitnesses as $bcWitness)
+            <div style="border:1px solid #cbd5e1;border-radius:6px;padding:.75rem 1rem;margin-block:.5rem;background:#f8fafc;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.75rem;">
+                <div>
+                    <strong>شاهد {{ $bcWitness->position }}:</strong> {{ $bcWitness->name }} — <bdi dir="ltr">{{ $bcWitness->national_id }}</bdi>
+                    <br><small>الوثيقة: {{ $bcWitness->document_type }} (<bdi dir="ltr">{{ $bcWitness->document_number }}</bdi>) · سلامة الصورة: {{ $bcWitness->selfieIntact() ? 'سليمة ومطابقة' : 'غير سليمة / مفقودة' }}</small>
+                </div>
+                @if($bcWitness->selfieIntact())
+                    <a class="btn btn-outline" href="{{ route('employee.birth-certificates.witnesses.selfie', $bcWitness) }}" target="_blank" rel="noopener">عرض صورة الشاهد</a>
+                @endif
+            </div>
+        @endforeach
+    @endif
+</section>
+@php
+    $bcIssued = \App\Models\BirthCertificate::where('citizen_service_request_id', $application->id)->exists() || $application->issuedDocument()->exists();
+    $bcPaid = $application->charge?->status === 'paid';
+    $bcHasAppointment = $application->appointments()->whereIn('status', ['booked', 'confirmed'])->exists();
+    $bcCanCompleteAdmin = in_array($application->status, ['accepted', 'approved'], true)
+        && $bcPaid && $bcHasAppointment && ! $bcIssued
+        && auth()->user()->role === 'employee'
+        && auth()->user()->canReviewService($application->government_service_id, 'can_review');
+@endphp
+<section class="card ops-card" style="padding:1.5rem;margin-block:1rem;" id="birth-certificate-administrative-data">
+    <h2 style="margin-top:0;">استكمال البيانات الإدارية لواقعة الميلاد</h2>
+    <p class="text-muted" style="margin-top:0;">
+        تُعرض بيانات المولود والأب والأم والشاهد أعلاه للقراءة فقط ولا يمكن تعديلها من هذه المرحلة. الحقول أدناه هي الحقول الإدارية الموجودة فعليًا في نموذج شهادة الميلاد المعتمد بالمنصة.
+    </p>
+    @if($bcCanCompleteAdmin)
+        <form method="post" action="{{ route('employee.birth-certificates.administrative.update', $application) }}" style="display:grid;gap:1rem;max-width:680px;">
+            @csrf
+            <input type="hidden" name="expected_version" value="{{ $application->review_version }}">
+            <div>
+                <label for="bc_birth_record_number"><strong>رقم واقعة الميلاد / القيد</strong> <span style="color:#b91c1c;">*</span></label>
+                <input id="bc_birth_record_number" name="birth_record_number" type="text" maxlength="100" required
+                       value="{{ old('birth_record_number', $reqData['birth_record_number'] ?? '') }}"
+                       class="form-control" style="width:100%;margin-top:.35rem;">
+            </div>
+            <div>
+                <label for="bc_hospital_name"><strong>المستشفى أو المركز الصحي</strong> <small>(اختياري)</small></label>
+                <input id="bc_hospital_name" name="hospital_name" type="text" maxlength="200"
+                       value="{{ old('hospital_name', $reqData['hospital_name'] ?? '') }}"
+                       class="form-control" style="width:100%;margin-top:.35rem;">
+            </div>
+            <div>
+                <label for="bc_birth_record_date"><strong>تاريخ تسجيل واقعة الميلاد</strong> <small>(اختياري)</small></label>
+                <input id="bc_birth_record_date" name="birth_record_date" type="date" max="{{ now()->toDateString() }}"
+                       value="{{ old('birth_record_date', $reqData['birth_record_date'] ?? '') }}"
+                       class="form-control" style="width:100%;margin-top:.35rem;">
+            </div>
+            <div>
+                <button type="submit" class="btn btn-primary">حفظ البيانات الإدارية</button>
+            </div>
+        </form>
+    @else
+        <dl style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:.75rem 1.25rem;margin-block:.5rem 1rem;">
+            <div><dt><strong>رقم واقعة الميلاد / القيد</strong></dt><dd style="margin:.2rem 0 0;"><bdi dir="ltr">{{ $reqData['birth_record_number'] ?? '—' }}</bdi></dd></div>
+            <div><dt><strong>المستشفى أو المركز الصحي</strong></dt><dd style="margin:.2rem 0 0;">{{ $reqData['hospital_name'] ?? '—' }}</dd></div>
+            <div><dt><strong>تاريخ تسجيل واقعة الميلاد</strong></dt><dd style="margin:.2rem 0 0;"><bdi dir="ltr">{{ $reqData['birth_record_date'] ?? '—' }}</bdi></dd></div>
+        </dl>
+        <p class="text-muted" style="margin:0;">
+            @if($bcIssued)
+                تم إقفال البيانات الإدارية بعد إصدار الوثيقة ولا يمكن تعديلها.
+            @elseif(! in_array($application->status, ['accepted', 'approved'], true))
+                يتاح استكمال البيانات الإدارية بعد قبول الطلب وسداد الرسوم وحجز الموعد.
+            @elseif(! $bcPaid)
+                بانتظار سداد رسوم الخدمة قبل إتاحة استكمال البيانات الإدارية.
+            @elseif(! $bcHasAppointment)
+                بانتظار حجز موعد نشط للطلب قبل إتاحة استكمال البيانات الإدارية.
+            @else
+                هذه البيانات للقراءة فقط حسب صلاحيات حسابك.
+            @endif
+        </p>
+    @endif
+</section>
+@endif
 @php($initialTasks = $initialIdentity ? app(\App\Services\Identity\InitialIdentityReview::class)->tasks($application->identityCardForm) : [])
 @if($initialIdentity)
 @if($application->status === 'under_review' && ($application->identityCardForm->isRenewal() || $application->identityCardForm->isLostReplacement())
@@ -36,6 +155,7 @@
 @include('components.initial-identity-review')
 <details><summary>نتائج النظام وبيانات الطلب — افتحها عند وجود اختلاف</summary>
 @endif
+@if(!$initialIdentity && $isLostCardReview)<details><summary>نتائج النظام وبيانات الطلب المتقدمة — افتحها عند الحاجة</summary>@endif
 <div class="card ops-card" style="padding:1.5rem">@include('components.request-details')</div>
 @unless($initialIdentity)
 @include('components.identity-journey')
@@ -47,7 +167,7 @@
 @include('components.citizen-details',['citizen'=>$application->citizen,'missing'=>$application->citizen->missingCitizenFields()])
 <p><a href="{{ route('employee.citizens.show',$application->user_id) }}">الوثائق المسجلة للمواطن وبياناته المرتبطة</a></p>
 <section class="card ops-card" style="padding:1.5rem;margin-block:1rem"><h2>نتيجة التحقق الحالية للقبول</h2>@include('components.requirements-result',['requirementsResult'=>$report->toArray()])<details><summary>متطلبات الاعتماد النهائي وتشمل الشروط المؤجلة لما قبل الإصدار</summary>@include('components.requirements-result',['requirementsResult'=>$approvalReport->toArray()])</details></section>
-@if($initialIdentity)</details>@endif
+@if($initialIdentity || $isLostCardReview)</details>@endif
 @can('assignReview',$application)
 @if(in_array($application->status,['submitted','under_review','requires_correction']))
 <form class="card ops-card" style="padding:1.5rem" method="POST" action="{{ route('employee.applications.assignment', $reviewRouteParameters) }}" data-ops-assignment>@csrf<input type="hidden" name="decision_token" value="{{ \Illuminate\Support\Str::uuid() }}"><input type="hidden" name="expected_version" value="{{ $application->review_version }}"><h2>إسناد الطلب</h2><label for="review-assignee" style="display:block;margin-block:1rem .4rem">الموظف المختص</label><select class="form-control" name="assigned_to" id="review-assignee" required>@foreach($reviewers as $reviewer)<option value="{{ $reviewer->id }}" @selected($application->assigned_to===$reviewer->id)>{{ $reviewer->name }}</option>@endforeach</select><label for="assignment-reason" style="display:block;margin-block:1rem .4rem">سبب الإسناد أو تغييره (داخلي)</label><input class="form-control" name="reason" id="assignment-reason" maxlength="1000" required><div style="margin-block-start:1rem"><button class="btn btn-outline">حفظ الإسناد</button></div>
@@ -55,10 +175,11 @@
 <a href="{{ route('employee.applications.review', $reviewRouteParameters) }}" data-assignment-check hidden>تحقّق من حالة الإسناد</a>
 </form>
 @endif @endcan
-@foreach(['start'=>['submitted',\App\Enums\ServiceRequestStatus::UnderReview,'استلام الطلب وبدء المراجعة'],'accept'=>['under_review',\App\Enums\ServiceRequestStatus::Accepted,'قبول الطلب بعد المراجعة'],'return'=>['under_review',\App\Enums\ServiceRequestStatus::RequiresCorrection,'إعادة الطلب للاستكمال'],'reject'=>['under_review',\App\Enums\ServiceRequestStatus::Rejected,'رفض الطلب نهائيًا'],'approve'=>['accepted',\App\Enums\ServiceRequestStatus::Approved,'اعتماد تمهيدًا للإصدار']] as $action=>$definition)
+@foreach(['start'=>['submitted',\App\Enums\ServiceRequestStatus::UnderReview,'استلام الطلب وبدء المراجعة'],'accept'=>['under_review',\App\Enums\ServiceRequestStatus::Accepted,'قبول الطلب بعد المراجعة'],'return'=>['under_review',\App\Enums\ServiceRequestStatus::RequiresCorrection,'إعادة الطلب للاستكمال'],'approve'=>['accepted',\App\Enums\ServiceRequestStatus::Approved,'اعتماد تمهيدًا للإصدار'],'reject'=>['under_review',\App\Enums\ServiceRequestStatus::Rejected,'رفض الطلب نهائيًا']] as $action=>$definition)
 @continue($initialIdentity && $action === 'start')
+@continue($isLostCardReview && $action === 'return')
 @if($application->status===$definition[0] && auth()->user()->can('transition',[$application,$definition[1]]) && !($action==='approve' && $application->service_code === 'identity-first-issue' && \App\Services\Identity\IdentityJourney::applies($application)))
-@php($decisionTitle = $action==='accept' && \App\Services\Identity\IdentityJourney::applies($application) ? 'قبول مبدئي وإنشاء الفاتورة' : $definition[2])
+@php($decisionTitle = $action==='accept' && $isLostCardReview ? 'تمت المراجعة وإشعار المواطن بالسداد' : ($action==='accept' && \App\Services\Identity\IdentityJourney::applies($application) ? 'قبول مبدئي وإنشاء الفاتورة' : $definition[2]))
 @php($renewalIntake = $action === 'accept' && $initialIdentity && ($application->identityCardForm?->isRenewal() || $application->identityCardForm?->isLostReplacement()))
 @php($renewalPhotosReviewed = !$renewalIntake || collect($initialTasks)->every('approved'))
 @if(!$renewalPhotosReviewed)
@@ -142,11 +263,11 @@
     </fieldset>
 @endfor
 <p>حقول النموذج: {{ implode('، ',array_column($application->service_snapshot['application_fields']??[],'key')) ?: 'لا توجد' }}. المرفقات: {{ implode('، ',array_column($application->service_snapshot['verification_rules']['documents']??[],'code')) ?: 'لا توجد' }}.</p>@endif
-@if($action!=='start')<label for="internal-{{ $action }}" style="display:block;margin-block:1rem .4rem">ملاحظات داخلية للمخولين فقط</label><textarea class="form-control" name="internal_notes" id="internal-{{ $action }}" maxlength="2000" @if($isFailedReturn && $returnErrors->has('internal_notes')) aria-invalid="true" aria-describedby="return-internal-error" @endif>{{ $isFailedReturn ? $returnText(old('internal_notes')) : '' }}</textarea>
+@if($action!=='start' && !($isLostCardReview && $action === 'reject'))<label for="internal-{{ $action }}" style="display:block;margin-block:1rem .4rem">ملاحظات داخلية للمخولين فقط</label><textarea class="form-control" name="internal_notes" id="internal-{{ $action }}" maxlength="2000" @if($isFailedReturn && $returnErrors->has('internal_notes')) aria-invalid="true" aria-describedby="return-internal-error" @endif>{{ $isFailedReturn ? $returnText(old('internal_notes')) : '' }}</textarea>
 @if($isFailedReturn && $returnErrors->has('internal_notes'))<p id="return-internal-error" class="text-danger">{{ $returnErrors->first('internal_notes') }}</p>@endif
 @endif
 @if($action==='approve')<p>يعاد فحص جميع الشروط الإلزامية. لا ينشئ القرار وثيقة أو رقمًا رسميًا.</p>@endif
-<div style="margin-block-start:1rem"><button class="btn btn-primary" type="submit">{{ $renewalIntake ? 'تم التحقق' : $decisionTitle }}</button></div></form></section>
+<div style="margin-block-start:1rem"><button class="btn {{ $action === 'reject' ? 'btn-danger' : 'btn-primary' }}" type="submit">{{ $renewalIntake ? 'تم التحقق' : ($isLostCardReview && $action === 'reject' ? 'رفض الطلب' : $decisionTitle) }}</button></div></form></section>
 @if($initialIdentity && in_array($action, ['return', 'reject']))</details>@endif
 @endif @endforeach
 @can('resolveReview',$application)
@@ -154,8 +275,8 @@
 <form class="card ops-card" style="padding:1.5rem;margin-block:1rem" method="POST" action="{{ route('employee.applications.deficiencies.resolve',[$application->id,$deficiency->id]) }}">@csrf<input type="hidden" name="expected_version" value="{{ $application->review_version }}"><input type="hidden" name="expected_rules_version" value="{{ $application->service->rules_version }}"><input type="hidden" name="expected_fingerprint" value="{{ $fingerprint }}"><h3>التحقق من استكمال: {{ $deficiency->description }}</h3><p>رد المواطن: {{ $deficiency->citizen_response }}</p><label for="resolve-{{ $deficiency->id }}" style="display:block;margin-block:1rem .4rem">ملاحظة التحقق الداخلية</label><input class="form-control" name="resolution_note" id="resolve-{{ $deficiency->id }}" minlength="3" maxlength="500" required><div style="margin-block-start:1rem"><button class="btn btn-outline">توثيق استكمال النقص</button></div></form>
 @endforeach @endcan
 
-@if(in_array($application->service_code, ['identity-first-issue', 'identity-renewal', 'identity-lost'], true)
-        && $application->identityCardForm
+@if(((in_array($application->service_code, ['identity-first-issue', 'identity-renewal', 'identity-lost'], true) && $application->identityCardForm)
+        || $application->service_code === 'birth-certificate-first-issue')
         && in_array($application->status, ['accepted', 'approved'], true)
         && $application->appointments()->whereIn('status', ['booked', 'confirmed', 'completed'])->exists())
 <div class="card ops-card" style="padding:1.5rem;margin-block:1.25rem;border-inline-start:4px solid var(--accent, #00897b);background:rgba(0,137,123,0.03);">

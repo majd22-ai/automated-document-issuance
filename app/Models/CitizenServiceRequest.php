@@ -5,6 +5,8 @@ namespace App\Models;
 use App\Casts\EncryptedJsonArray;
 use App\Enums\ServiceRequestStatus;
 use App\Http\Requests\PreviewServiceRequest;
+use App\Services\BirthCertificate\BirthCertificateWitnessService;
+use App\Services\BirthCertificate\ParentCivilLookup;
 use App\Services\DocumentRenewal;
 use App\Services\Identity\IdentityJourney;
 use App\Services\Identity\IdentityRenewals;
@@ -90,6 +92,48 @@ class CitizenServiceRequest extends Model
             }
             if (in_array($next, [ServiceRequestStatus::Accepted, ServiceRequestStatus::Approved], true)) {
                 app(ReviewDeficiencies::class)->assertResolved($locked);
+            }
+            if ($next === ServiceRequestStatus::Accepted && $locked->service_code === 'birth-certificate-first-issue') {
+                $parentLookup = app(ParentCivilLookup::class);
+                if ($parentLookup->shouldEnforce()) {
+                    $reqData = is_array($locked->request_data) ? $locked->request_data : [];
+                    $verified = $parentLookup->enforceAuthoritativeParents($reqData);
+                    $storedParents = is_array($reqData['parent_snapshots'] ?? null) ? $reqData['parent_snapshots'] : [];
+                    foreach (['father', 'mother'] as $pRole) {
+                        $authParent = $verified['parent_snapshots'][$pRole] ?? null;
+                        $snap = $storedParents[$pRole] ?? null;
+                        if (! $authParent || ! is_array($snap)
+                            || (string) ($snap['national_id'] ?? '') !== (string) $authParent['national_id']
+                            || (string) ($snap['name'] ?? '') !== (string) $authParent['name']) {
+                            throw ValidationException::withMessages([
+                                $pRole.'_national_id' => 'بيانات '.($pRole === 'father' ? 'الأب' : 'الأم').' المحفوظة في الطلب لا تطابق السجل المدني الرسمي أو تم التلاعب بها.',
+                            ]);
+                        }
+                    }
+
+                    $witnesses = BirthCertificateWitness::where('citizen_service_request_id', $locked->id)
+                        ->where('user_id', $locked->user_id)
+                        ->orderBy('position')
+                        ->lockForUpdate()
+                        ->get();
+                    $witnessService = app(BirthCertificateWitnessService::class);
+                    $seenPersons = [];
+                    foreach ($witnesses as $witness) {
+                        if (! $witness->selfieIntact()) {
+                            throw ValidationException::withMessages([
+                                'witness' => 'صورة الشاهد غير سليمة أو مفقودة أو تم التلاعب بها.',
+                            ]);
+                        }
+                        $wRecord = $witnessService->lookupByNationalId($citizen, $witness->national_id, $seenPersons);
+                        $seenPersons[] = $wRecord['person_id'];
+                        if ((string) $witness->name !== (string) $wRecord['name']
+                            || (string) $witness->document_number !== (string) $wRecord['document_number']) {
+                            throw ValidationException::withMessages([
+                                'witness' => 'بيانات الشاهد المحفوظة لا تطابق الوثيقة الرسمية في السجل المدني.',
+                            ]);
+                        }
+                    }
+                }
             }
             if ($next === ServiceRequestStatus::Accepted && ($locked->identityCardForm?->isRenewal()
                 && app(IdentityRenewals::class)->requiresCardBack($locked->identityCardForm)
@@ -207,8 +251,38 @@ class CitizenServiceRequest extends Model
                         },
                         $postalInvoice ? 'identity_first_issue_invoice' : ($firstIssue ? 'identity_first_issue_paid' : ($charge->status === 'due' ? 'renewal_invoice' : 'request_activity')));
                 }
+                if ($next === ServiceRequestStatus::Accepted && $locked->service_code === 'identity-lost' && ! IdentityJourney::applies($locked)) {
+                    $charge = app(RequestCharges::class)->ensure($locked);
+                    if (! empty($context['appointment_slot_id']) || ! empty($context['visit_starts_at'])) {
+                        app(AppointmentBookings::class)->reserveForAcceptance($actor, $citizen, $service, $locked, $context);
+                    }
+                    app(IdentityJourney::class)->notify(
+                        $citizen,
+                        $locked,
+                        'lost-card-invoice:'.($charge?->id ?? $locked->id),
+                        'تم مراجعة طلبك',
+                        'تم مراجعة طلبك، ادفع رسوم الخدمة لاستكمال إصدار بطاقة بدل فاقد.'
+                            .($charge?->invoice_number ? ' رقم القيد للسداد عبر مكتب البريد: '.$charge->invoice_number : ''),
+                        'lost_card_invoice'
+                    );
+                }
                 if ($next === ServiceRequestStatus::Accepted && $locked->service_code === 'license-first-issue' && $locked->service_fee !== null) {
                     app(RequestCharges::class)->ensure($locked);
+                }
+                if ($next === ServiceRequestStatus::Accepted && $locked->service_code === 'birth-certificate-first-issue') {
+                    $charge = app(RequestCharges::class)->ensure($locked);
+                    $body = $charge && $charge->status === 'due'
+                        ? 'تم قبول طلب إصدار شهادة الميلاد. يرجى سداد رسوم الخدمة لاستكمال حجز الموعد والإصدار.'
+                            .($charge->invoice_number ? ' رقم الفاتورة: '.$charge->invoice_number : '')
+                        : 'تم قبول طلب إصدار شهادة الميلاد. تابع تفاصيل الطلب من الإشعارات.';
+                    app(IdentityJourney::class)->notify(
+                        $citizen,
+                        $locked,
+                        'birth-cert-invoice:'.($charge?->id ?? $locked->id),
+                        'تم قبول طلب إصدار شهادة الميلاد',
+                        $body,
+                        $charge && $charge->status === 'due' ? 'birth_certificate_invoice' : 'request_activity'
+                    );
                 }
                 $reviewDetails = [];
                 if ($next === ServiceRequestStatus::Accepted && IdentityJourney::applies($locked)) {
@@ -342,6 +416,37 @@ class CitizenServiceRequest extends Model
     public function issuedDocument()
     {
         return $this->hasOne(CitizenDocument::class, 'citizen_service_request_id');
+    }
+
+    /**
+     * Save only allowlisted administrative birth-record fields under the model's immutability guard.
+     *
+     * @param  array{birth_record_number?: ?string, hospital_name?: ?string, birth_record_date?: ?string}  $values
+     */
+    public function saveBirthCertificateAdministrativeData(array $values): void
+    {
+        if ($this->service_code !== 'birth-certificate-first-issue') {
+            throw ValidationException::withMessages(['request' => 'هذا المسار مخصص لخدمة إصدار شهادة الميلاد فقط.']);
+        }
+        $data = is_array($this->request_data) ? $this->request_data : [];
+        foreach (['birth_record_number', 'hospital_name', 'birth_record_date'] as $field) {
+            if (! array_key_exists($field, $values)) {
+                continue;
+            }
+            if ($values[$field] === null) {
+                unset($data[$field]);
+            } else {
+                $data[$field] = $values[$field];
+            }
+        }
+        $this->correcting = true;
+        try {
+            $this->request_data = $data;
+            $this->review_version = ((int) $this->review_version) + 1;
+            $this->save();
+        } finally {
+            $this->correcting = false;
+        }
     }
 
     protected static function booted(): void

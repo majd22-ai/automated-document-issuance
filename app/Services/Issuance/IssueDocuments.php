@@ -4,6 +4,7 @@ namespace App\Services\Issuance;
 
 use App\Enums\RequirementState;
 use App\Enums\ServiceRequestStatus;
+use App\Models\BirthCertificateWitness;
 use App\Models\CitizenDocument;
 use App\Models\CitizenServiceRequest;
 use App\Models\DocumentDelivery;
@@ -13,6 +14,8 @@ use App\Models\IdentityDocumentReview;
 use App\Models\LostCardCase;
 use App\Models\RequestCharge;
 use App\Models\User;
+use App\Services\BirthCertificate\BirthCertificateWitnessService;
+use App\Services\BirthCertificate\ParentCivilLookup;
 use App\Services\DocumentRenewal;
 use App\Services\Identity\IdentityJourney;
 use App\Services\Integrations\IntegrationManager;
@@ -59,6 +62,58 @@ class IssueDocuments
                     throw ValidationException::withMessages(['review' => 'بدأت معاينة وثيقة البطاقة ولم تُعتمد بعد؛ أكمل مراجعة الوثيقة قبل الإصدار.']);
                 }
                 app(ApprovalReadiness::class)->check($request);
+                if ($service->code === 'birth-certificate-first-issue') {
+                    $reqData = is_array($request->request_data) ? $request->request_data : [];
+                    if (! filled($reqData['birth_record_number'] ?? null)) {
+                        throw ValidationException::withMessages(['birth_record_number' => 'رقم واقعة الميلاد مطلوب قبل إصدار شهادة الميلاد.']);
+                    }
+                    $bcCharge = RequestCharge::where('citizen_service_request_id', $request->id)->lockForUpdate()->first();
+                    $bcFeeDue = ($request->service_fee !== null && (float) $request->service_fee > 0)
+                        || ($bcCharge && (float) $bcCharge->amount > 0);
+                    if ($bcFeeDue && (! $bcCharge || $bcCharge->status !== 'paid')) {
+                        throw ValidationException::withMessages(['charge' => 'لا يمكن إصدار شهادة الميلاد قبل سداد رسوم الخدمة.']);
+                    }
+                    $parentLookup = app(ParentCivilLookup::class);
+                    if ($parentLookup->shouldEnforce()) {
+                        if (! $request->appointments()->whereIn('status', ['booked', 'confirmed', 'completed'])->exists()) {
+                            throw ValidationException::withMessages(['appointment' => 'لا يمكن إصدار شهادة الميلاد قبل وجود موعد نشط محجوز للطلب.']);
+                        }
+                        $verifiedParents = $parentLookup->enforceAuthoritativeParents($reqData);
+                        $storedParents = is_array($reqData['parent_snapshots'] ?? null) ? $reqData['parent_snapshots'] : [];
+                        foreach (['father', 'mother'] as $pRole) {
+                            $authParent = $verifiedParents['parent_snapshots'][$pRole] ?? null;
+                            $snap = $storedParents[$pRole] ?? null;
+                            if (! $authParent || ! is_array($snap)
+                                || (string) ($snap['national_id'] ?? '') !== (string) $authParent['national_id']
+                                || (string) ($snap['name'] ?? '') !== (string) $authParent['name']) {
+                                throw ValidationException::withMessages([
+                                    $pRole.'_national_id' => 'بيانات '.($pRole === 'father' ? 'الأب' : 'الأم').' المحفوظة لا تطابق السجل المدني الرسمي.',
+                                ]);
+                            }
+                        }
+                        $witnesses = BirthCertificateWitness::where('citizen_service_request_id', $request->id)
+                            ->where('user_id', $owner->id)
+                            ->orderBy('position')
+                            ->lockForUpdate()
+                            ->get();
+                        if ($witnesses->isEmpty()) {
+                            throw ValidationException::withMessages(['witness' => 'يلزم وجود شاهد متحقق منه قبل إصدار شهادة الميلاد.']);
+                        }
+                        $witnessService = app(BirthCertificateWitnessService::class);
+                        $seenPersons = [];
+                        foreach ($witnesses as $witness) {
+                            if (! $witness->selfieIntact()) {
+                                throw ValidationException::withMessages(['witness' => 'صورة الشاهد غير سليمة أو مفقودة؛ لا يمكن الإصدار.']);
+                            }
+                            $wRecord = $witnessService->lookupByNationalId($owner, $witness->national_id, $seenPersons);
+                            $seenPersons[] = $wRecord['person_id'];
+                            if ((string) $witness->name !== (string) $wRecord['name']
+                                || (string) $witness->document_number !== (string) $wRecord['document_number']) {
+                                throw ValidationException::withMessages(['witness' => 'بيانات الشاهد لا تطابق الوثيقة الرسمية في السجل المدني.']);
+                            }
+                        }
+                    }
+                }
                 $replacement = LostCardWorkflow::applies($request);
                 $renewal = DocumentRenewal::applies($request);
                 $rules = app(IssuanceRules::class)->get($replacement ? LostCardWorkflow::ISSUANCE_RULES : $service->issuance_rules);
@@ -144,7 +199,7 @@ class IssueDocuments
                         throw ValidationException::withMessages(['charge' => 'يلزم سداد فاتورة بدل الفاقد قبل الإصدار.']);
                     }
                     $loss = LostCardCase::where('application_id', $request->id)->lockForUpdate()->first();
-                    $lossValid = $loss && ($isLostJourney ? $loss->confirmedForReplacement() : $loss->ready());
+                    $lossValid = $loss && ($isLostJourney ? $loss->confirmedForReplacement() : ($loss->ready() || $loss->hasValidSimulationEvidence()));
                     if (! $lossValid) {
                         throw ValidationException::withMessages(['lost_card' => 'بلاغ الفقدان غير موجود أو غير معتمد بعد؛ يلزم اعتماد البلاغ قبل الإصدار.']);
                     }
@@ -153,8 +208,8 @@ class IssueDocuments
                     $holder['lost_card_case_id'] = $loss->id;
                     $holder['lost_card_reference'] = $loss->reference;
                     $holder['previous_card_number'] = $loss->card_number;
-                    $holder['police_reference'] = $loss->police?->reference;
-                    $holder['notice_reference'] = $loss->notice?->reference;
+                    $holder['police_reference'] = $loss->police?->reference ?? $loss->simulatedPoliceReport?->report_number;
+                    $holder['notice_reference'] = $loss->notice?->reference ?? $loss->simulatedPublicationRequest?->publication_register_number;
                     $holder['charge_id'] = $charge->id;
                     $holder['approved_by'] = $request->reviewDecisions()->where('action', 'approve')->latest('id')->value('actor_id');
                 } elseif ($service->operation === 'renewal') {
@@ -211,7 +266,7 @@ class IssueDocuments
                     }
                 } elseif ($service->operation === 'replacement') {
                     $loss = LostCardCase::where('application_id', $request->id)->lockForUpdate()->first();
-                    if (! $loss || ! $loss->ready()) {
+                    if (! $loss || (! $loss->ready() && ! $loss->hasValidSimulationEvidence())) {
                         throw ValidationException::withMessages(['lost_card' => 'بلاغ الفقدان غير موجود أو غير معتمد بعد؛ يلزم اعتماد بلاغ الشرطة ونشر إعلان الفقدان قبل الإصدار.']);
                     }
                     $assessment = $service->assessments()->where('user_id', $owner->id)->first();
@@ -257,9 +312,9 @@ class IssueDocuments
                     $holder['lost_card_case_id'] = $loss->id;
                     $holder['lost_card_reference'] = $loss->reference;
                     $holder['previous_card_number'] = $loss->card_number;
-                    $holder['police_reference'] = $loss->police?->reference;
+                    $holder['police_reference'] = $loss->police?->reference ?? $loss->simulatedPoliceReport?->report_number;
                     $holder['police_recorded_by'] = $loss->police?->recorded_by;
-                    $holder['notice_reference'] = $loss->notice?->reference;
+                    $holder['notice_reference'] = $loss->notice?->reference ?? $loss->simulatedPublicationRequest?->publication_register_number;
                     $holder['notice_published_by'] = $loss->notice?->published_by;
                     $holder['charge_id'] = $charge->id;
                     $holder['approved_by'] = $request->reviewDecisions()->where('action', 'approve')->latest('id')->value('actor_id');
@@ -288,9 +343,11 @@ class IssueDocuments
                     (new DocumentDelivery)->forceFill(['citizen_document_id' => $document->id, 'status' => $center ? 'ready' : 'awaiting_choice']
                         + ($center ? ['method' => 'pickup', 'center' => $center] : []))->save();
                 }
+                $birthCertificate = null;
                 if ($service->code === 'birth-certificate-first-issue') {
                     try {
-                        $birthPdfPath = app(BirthCertificateIssuance::class)->issue($document, $request, $actor, $issuedToken['token'])->pdf_path;
+                        $birthCertificate = app(BirthCertificateIssuance::class)->issue($document, $request, $actor, $issuedToken['token']);
+                        $birthPdfPath = $birthCertificate->pdf_path;
                     } catch (\Throwable $exception) {
                         Log::error('birth_certificate_generation_failed', ['exception_type' => get_class($exception)]);
                         throw ValidationException::withMessages(['copy' => 'تعذر إنشاء ملف نموذج شهادة الميلاد ورمز التحقق. لم يكتمل الإصدار؛ أعد المحاولة بعد معالجة التخزين أو إعداد PDF.']);
@@ -328,6 +385,18 @@ class IssueDocuments
                     }
                 }
                 app(IssuanceLifecycle::class)->completeIfReady($request, $actor);
+                if ($birthCertificate) {
+                    app(IdentityJourney::class)->notify(
+                        $owner,
+                        $request,
+                        'birth-cert-issued:'.$document->id,
+                        'تم إصدار شهادة الميلاد بنجاح',
+                        'تم إصدار شهادة الميلاد رقم '.$birthCertificate->certificate_number
+                            .'. يمكنك تنزيل النسخة PDF من: '.route('citizen.documents.download', $document->id)
+                            .' والتحقق عبر الرابط العام: '.route('birth-certificates.verify', $birthCertificate->verification_token),
+                        'birth_certificate_issued'
+                    );
+                }
                 if ($isLostJourney) {
                     app(IdentityJourney::class)->notify(
                         $owner,

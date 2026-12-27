@@ -60,6 +60,13 @@ class CitizenUpdates
             && IdentityJourney::applies($decision->application)) {
             return;
         }
+        if ($decision->action === 'accept' && $decision->application->service_code === 'identity-lost'
+            && ! IdentityJourney::applies($decision->application)) {
+            return;
+        }
+        if ($decision->action === 'accept' && $decision->application->service_code === 'birth-certificate-first-issue') {
+            return;
+        }
         $titles = ['start' => 'بدأت مراجعة طلبك', 'return' => 'طلبك يحتاج إلى استكمال', 'resubmit' => 'أعيد تقديم طلبك', 'accept' => 'تم قبول طلبك بعد المراجعة', 'reject' => 'تم رفض طلبك', 'approve' => 'تم اعتماد طلبك', 'completed' => 'اكتمل طلبك'];
         if (! isset($titles[$decision->action])) {
             return;

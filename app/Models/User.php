@@ -127,7 +127,9 @@ class User extends Authenticatable
             return in_array($service->code, ['identity-first-issue', 'birth-certificate-first-issue'], true);
         }
 
-        return $this->registration_status === 'initial_account' ? $service->code === 'identity-first-issue' : $this->hasActivatedIdentity();
+        return $this->registration_status === 'initial_account'
+            ? in_array($service->code, ['identity-first-issue', 'birth-certificate-first-issue'], true)
+            : $this->hasActivatedIdentity();
     }
 
     public function isBirthCertificatePath(): bool
@@ -160,7 +162,7 @@ class User extends Authenticatable
             'under_review' => 'قيد مراجعة الموظف المختص',
             'action_required' => 'يحتاج إلى استكمال إجراء',
             'suspended' => 'حساب موقوف',
-            'initial_account' => 'حساب أولي — إصدار بطاقة لأول مرة فقط',
+            'initial_account' => 'حساب أولي — إصدار بطاقة شخصية أو شهادة ميلاد لأول مرة فقط',
             'review_required' => 'الحساب يحتاج إلى مراجعة آمنة لدى الجهة المختصة',
             'active' => $this->hasActivatedIdentity() ? 'حساب مفعّل وهوية مؤكدة بإجراء إداري موثق' : 'حساب مفعّل — توثيق الهوية لم يكتمل',
             null => 'حساب سابق — يخضع للتحقق المعتمد لكل خدمة',

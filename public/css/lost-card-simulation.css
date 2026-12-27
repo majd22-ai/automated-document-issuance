@@ -21,8 +21,40 @@
 .sim-dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px 18px; margin: 12px 0; }
 .sim-dl dt { font-size: 12px; color: var(--text-muted-aa, #555d66); }
 .sim-dl dd { margin: 2px 0 0; font-size: 14px; font-weight: 600; color: var(--text-main, #30343b); }
+.sim-journey-steps { list-style: none; margin: 14px 0 20px; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.sim-journey-steps li { background: #f8fafc; border: 1px solid var(--border-light, #e2e7eb); border-radius: 10px; padding: 10px 14px; font-size: 13px; color: var(--text-muted-aa, #555d66); display: flex; align-items: center; gap: 10px; }
+.sim-journey-steps li .sim-step-num { display: inline-grid; place-items: center; width: 26px; height: 26px; flex: 0 0 26px; border-radius: 50%; background: #e8eef2; color: #475569; font-weight: 700; font-size: 12px; }
+.sim-journey-steps li.is-done { border-color: #146c3a; background: #f2fbf5; color: #146c3a; font-weight: 600; }
+.sim-journey-steps li.is-done .sim-step-num { background: #146c3a; color: #fff; }
+.sim-journey-steps li.is-current { border-color: var(--primary-cyan-aa, #0b6b82); border-top: 3px solid var(--primary-gold, #d9b83f); background: var(--primary-cyan-light, #edf9fc); color: var(--primary-cyan-aa, #0b6b82); font-weight: 700; }
+.sim-journey-steps li.is-current .sim-step-num { background: var(--primary-cyan-aa, #0b6b82); color: #fff; }
+.sim-section-divider { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border-light, #e2e7eb); }
+.sim-section-title { margin: 0 0 12px; font-size: 16px; font-weight: 700; color: #1e293b; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.sim-readonly-badge { font-size: 12px; font-weight: 600; color: var(--primary-cyan-aa, #0b6b82); background: var(--primary-cyan-light, #edf9fc); border: 1px solid #b9dde6; padding: 2px 10px; border-radius: 999px; }
+.sim-dl--tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0; }
+.sim-dl--tiles > div { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px 14px; }
+.sim-dl--tiles dt { font-size: 12px; color: #555d66; margin-bottom: 4px; }
+.sim-dl--tiles dd { margin: 0; font-size: 14.5px; font-weight: 700; color: #0f172a; word-break: break-word; }
+.sim-dl--tiles dd.sim-code-val { color: var(--primary-cyan-aa, #0b6b82); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13.5px; }
+.sim-submit-form { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--border-light, #e2e7eb); }
+.sim-photo-upload { position: relative; display: grid; grid-template-columns: 88px minmax(0, 1fr) auto; align-items: center; gap: 16px; padding: 18px; border: 2px dashed #9ec8d3; border-radius: 14px; background: #f6fbfd; transition: border-color .18s ease, background-color .18s ease, box-shadow .18s ease; }
+.sim-photo-upload:hover, .sim-photo-upload.is-dragover { border-color: var(--primary-cyan-aa, #0b6b82); background: #ecf7fa; box-shadow: 0 4px 14px rgba(11, 107, 130, 0.08); }
+.sim-photo-upload.has-file { border-style: solid; border-color: #146c3a; background: #f4fbf6; }
+.sim-photo-upload__input { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.sim-photo-upload__input:focus-visible ~ .sim-photo-upload__cta .sim-photo-upload__btn { outline: 3px solid var(--primary-gold, #d9b83f); outline-offset: 2px; }
+.sim-photo-upload__preview { width: 88px; height: 106px; border-radius: 10px; background: #ffffff; border: 1px solid #cfe3e9; display: grid; place-items: center; color: var(--primary-cyan-aa, #0b6b82); overflow: hidden; flex-shrink: 0; }
+.sim-photo-upload__preview img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.sim-photo-upload__title { font-size: 15px; font-weight: 700; color: #0f172a; margin-bottom: 4px; }
+.sim-photo-upload__status { margin: 0 0 10px; font-size: 13.5px; color: #475569; line-height: 1.6; }
+.sim-photo-upload.has-file .sim-photo-upload__status { color: #146c3a; font-weight: 600; }
+.sim-photo-upload__pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.sim-photo-upload__pills span { font-size: 12px; color: #334155; background: #ffffff; border: 1px solid #d7e3e8; border-radius: 999px; padding: 3px 10px; }
+.sim-photo-upload__btn { cursor: pointer; white-space: nowrap; margin: 0; }
+.sim-consent-box { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; margin-top: 16px; border-radius: 10px; background: #f8fafc; border: 1px solid #dbe4ea; cursor: pointer; font-size: 14px; line-height: 1.75; color: #1e293b; }
+.sim-consent-box input[type="checkbox"] { width: 20px; height: 20px; margin-top: 3px; flex-shrink: 0; accent-color: var(--primary-cyan-aa, #0b6b82); }
+.sim-actions--bar { align-items: center; justify-content: flex-start; margin-top: 18px; padding-top: 14px; border-top: 1px solid #edf2f6; }
 .sim-otp-dialog { width: min(32rem, calc(100vw - 2rem)); margin: auto; padding: 22px; border: 1px solid var(--border-light, #e2e7eb); border-top: 4px solid var(--primary-gold, #d9b83f); border-radius: 14px; direction: rtl; }
 .sim-otp-dialog::backdrop { background: rgba(8, 8, 8, 0.55); }
-@media (max-width: 960px) { .sim-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); } .sim-grid-2 { grid-template-columns: 1fr; } }
-@media (max-width: 560px) { .sim-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sim-card { padding: 16px; } }
+@media (max-width: 960px) { .sim-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); } .sim-grid-2 { grid-template-columns: 1fr; } .sim-dl--tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sim-photo-upload { grid-template-columns: 76px minmax(0, 1fr); } .sim-photo-upload__cta { grid-column: 1 / -1; } }
+@media (max-width: 560px) { .sim-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sim-journey-steps { grid-template-columns: 1fr; } .sim-dl--tiles { grid-template-columns: 1fr; } .sim-photo-upload { grid-template-columns: 1fr; text-align: center; justify-items: center; } .sim-photo-upload__pills { justify-content: center; } .sim-card { padding: 16px; } }
 @media print { .gov-site-header, .site-footer, .sim-steps, .sim-actions, .sim-no-print { display: none !important; } .sim-doc-sheet { break-after: page; } }

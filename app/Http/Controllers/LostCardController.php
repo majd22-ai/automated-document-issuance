@@ -19,13 +19,7 @@ class LostCardController extends Controller
     {
         abort_unless($workflow::enabled(), 404);
         $user = $request->user();
-        if ($user->role !== 'citizen') {
-            if (in_array($user->role, ['admin', 'employee'], true) && $workflow->canOperate($user)) {
-                return redirect()->route($user->role.'.lost-cards.index');
-            }
-
-            return $this->privateView('lost-cards.access', []);
-        }
+        abort_unless($user && $user->role === 'citizen', 403);
         $cases = LostCardCase::where('user_id', $user->id)->with(['police', 'notice', 'application', 'replacementForm'])->latest('id')->paginate(15);
 
         return $this->privateView('lost-cards.citizen', [

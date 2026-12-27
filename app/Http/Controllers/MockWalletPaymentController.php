@@ -22,10 +22,12 @@ class MockWalletPaymentController extends Controller
      */
     public function details(Request $request, CitizenServiceRequest $application): JsonResponse
     {
-        abort_unless($request->user()->is_active && ($request->user()->id === $application->user_id || $request->user()->role === 'admin' || $request->user()->role === 'employee'), 403);
+        abort_unless($request->user()->is_active, 403);
         $passport = $application->service_code === 'passport-first-issue' ? $application->passportApplication : null;
         if ($passport) {
             Gate::authorize('view', $passport);
+        } else {
+            Gate::authorize('view', $application);
         }
 
         $charge = $application->charge()->first();
@@ -36,15 +38,23 @@ class MockWalletPaymentController extends Controller
 
         // رقم السداد المخصص للطلب
         $isIdentityRenewal = $application->service_code === 'identity-renewal';
-        $isIdentityLostJourney = $application->service_code === 'identity-lost' && IdentityJourney::applies($application);
+        $isIdentityLost = $application->service_code === 'identity-lost';
+        $isIdentityLostJourney = $isIdentityLost && IdentityJourney::applies($application);
         $isPickupIdentity = $isIdentityRenewal || $isIdentityLostJourney;
         $isDocumentRenewal = DocumentRenewal::applies($application);
         $isIdentityJourney = IdentityJourney::applies($application);
         $postalInvoice = null;
-        if ($isPickupIdentity && $request->user()->id === $application->user_id
-            && $request->user()->role === 'citizen' && $application->status === 'accepted'
-            && $charge?->status === 'due' && $charge->invoice_number
-            && app(AppointmentBookings::class)->existingForAcceptance($application)) {
+        if (($isPickupIdentity || $isIdentityLost) && $request->user()->id === $application->user_id
+            && $request->user()->role === 'citizen' && in_array($application->status, ['accepted', 'approved'], true)
+            && $charge?->status === 'due' && $charge->invoice_number) {
+            if (! $isPickupIdentity || app(AppointmentBookings::class)->existingForAcceptance($application)) {
+                $postalInvoice = $charge->invoice_number;
+            }
+        } elseif ($application->service_code === 'birth-certificate-first-issue'
+            && $request->user()->id === $application->user_id
+            && $request->user()->role === 'citizen'
+            && in_array($application->status, ['accepted', 'approved'], true)
+            && $charge?->status === 'due' && $charge->invoice_number) {
             $postalInvoice = $charge->invoice_number;
         } elseif ($isDocumentRenewal && $request->user()->id === $application->user_id
             && $request->user()->role === 'citizen' && $application->status === 'approved'
@@ -52,12 +62,13 @@ class MockWalletPaymentController extends Controller
             && app(AppointmentBookings::class)->existingForAcceptance($application)) {
             $postalInvoice = $charge->invoice_number;
         }
-        $paymentNumber = ($isPickupIdentity || $isDocumentRenewal)
-            ? $postalInvoice
+        $paymentNumber = ($isPickupIdentity || $isDocumentRenewal || $isIdentityLost)
+            ? ($postalInvoice ?? $charge?->invoice_number)
             : ($charge?->invoice_number ?? ('PAY-'.str_pad((string) $application->id, 8, '0', STR_PAD_LEFT)));
 
         $canPayWallet = ! $isDocumentRenewal
-            && ! ($application->service_code === 'identity-first-issue' && $isIdentityJourney);
+            && ! ($application->service_code === 'identity-first-issue' && $isIdentityJourney)
+            && ! ($application->service_code === 'birth-certificate-first-issue' && (! in_array($application->status, ['accepted', 'approved'], true) || $charge?->status !== 'due'));
 
         // رقم الهاتف المسجل لصاحب الطلب
         $registeredPhone = collect([

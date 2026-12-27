@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\CitizenServiceRequest;
 use App\Models\PostalCollector;
 use App\Models\PostalOffice;
 use App\Models\RequestCharge;
@@ -36,6 +37,26 @@ class CitizenDemoPostalController extends Controller
         $charge = RequestCharge::where('user_id', $request->user()->id)
             ->where('invoice_number', $invoice)
             ->whereHas('application', fn ($query) => $query->whereIn('service_code', ['identity-first-issue', 'identity-renewal', 'identity-lost', ...DocumentRenewal::CODES]))->first();
+
+        if (! $charge && preg_match('/^PAY-0*(\d+)$/', $invoice, $matches)) {
+            $appId = (int) $matches[1];
+            $charge = RequestCharge::where('user_id', $request->user()->id)
+                ->where('citizen_service_request_id', $appId)
+                ->whereNotNull('invoice_number')
+                ->whereHas('application', fn ($query) => $query->whereIn('service_code', ['identity-first-issue', 'identity-renewal', 'identity-lost', ...DocumentRenewal::CODES]))
+                ->first();
+
+            if (! $charge) {
+                $pendingApp = CitizenServiceRequest::where('user_id', $request->user()->id)
+                    ->whereKey($appId)
+                    ->first();
+                if ($pendingApp && in_array($pendingApp->status, ['submitted', 'under_review'], true)) {
+                    throw ValidationException::withMessages([
+                        'invoice' => 'طلبك رقم '.$pendingApp->reference.' لا يزال بانتظار مراجعة وموافقة الموظف المختص. فور موافقة الموظف سيصلك إشعار برقم فاتورة السداد الفعلي (8 أرقام) لإتمام الدفع عبر مكتب البريد التجريبي.',
+                    ]);
+                }
+            }
+        }
         if (! $charge || (! IdentityJourney::applies($charge->application)
                 && ! LostCardWorkflow::applies($charge->application)
                 && ! DocumentRenewal::applies($charge->application))) {

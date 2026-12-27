@@ -263,6 +263,42 @@ final class DocumentDataPreparer
         ];
     }
 
+    /**
+     * Prepare birth-certificate preview data directly from a service request (before issuance).
+     */
+    public function prepareBirthCertificatePreviewFromRequest(CitizenServiceRequest $app): array
+    {
+        $raw = is_array($app->request_data) ? $app->request_data : [];
+        $childName = $raw['child_name'] ?? $app->citizen?->name ?? '';
+        $birthDate = $this->formatDateDisplay($raw['birth_date'] ?? null);
+        $birthRecordDate = $this->formatDateDisplay($raw['birth_record_date'] ?? null);
+
+        return [
+            'document_title' => 'شهادة ميلاد (معاينة)',
+            'document_number' => $app->reference,
+            'issue_date' => now()->format('Y-m-d'),
+            'expiry_date' => null,
+            'status_label' => 'معاينة غير رسمية',
+            'qr_code' => null,
+            'verification_url' => null,
+            'is_preview' => true,
+            'holder_name' => $childName,
+            'certificate_number' => $app->reference,
+            'child_name' => $childName,
+            'child_gender' => $raw['child_gender'] ?? null,
+            'birth_date' => $birthDate,
+            'birth_place' => $raw['birth_place'] ?? null,
+            'father_name' => $raw['father_name'] ?? null,
+            'father_national_id' => $raw['father_national_id'] ?? null,
+            'mother_name' => $raw['mother_name'] ?? null,
+            'mother_national_id' => $raw['mother_national_id'] ?? null,
+            'birth_record_number' => $raw['birth_record_number'] ?? null,
+            'hospital_name' => $raw['hospital_name'] ?? null,
+            'birth_record_date' => $birthRecordDate,
+            'issuing_authority' => 'منصة الإصدار الآلي الموحد — قطاع الأحوال المدنية (تجريبي)',
+        ];
+    }
+
     private function preparePassport(CitizenDocument $document, array $holder): array
     {
         $app = $document->application;

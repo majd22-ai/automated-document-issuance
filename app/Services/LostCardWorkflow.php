@@ -149,7 +149,8 @@ class LostCardWorkflow
     public function previousCard(CitizenServiceRequest $request, User $citizen, bool $invalidate = false): ?CitizenDocument
     {
         $case = LostCardCase::where('application_id', $request->id)->where('user_id', $citizen->id)->lockForUpdate()->first();
-        $isJourneyReplacement = (bool) $request->identityCardForm?->isLostReplacement();
+        $isJourneyReplacement = (bool) $request->identityCardForm?->isLostReplacement()
+            || ($case && $case->hasValidSimulationEvidence());
 
         if ($isJourneyReplacement) {
             if (! $case || ! $case->confirmedForReplacement()) {

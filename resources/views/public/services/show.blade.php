@@ -58,7 +58,7 @@
         @if($service->is_active && $service->rules_approved)<p><a class="btn btn-outline" href="{{ route('citizen.services.attachments.index', $service) }}">استكمال الصور والمرفقات</a></p>@endif
         @if($reasons)
           <div class="alert alert-danger" role="alert" style="display:flex;flex-direction:column;align-items:flex-start;gap:.45rem;margin-top:.75rem;"><h3 style="margin:0;font-size:1rem;">لا يمكنك بدء الخدمة حاليًا</h3><ul style="margin:0;padding-inline-start:1.2rem;">@foreach($reasons as $reason)<li>{{ $reason }}</li>@endforeach</ul></div>
-          <a href="{{ route('citizen.data') }}">مراجعة بياناتي</a>
+          <a href="{{ route('profile.edit') }}">مراجعة بياناتي</a>
         @else
           <form method="POST" action="{{ route('citizen.services.start', $service) }}">@csrf<button type="submit" class="btn btn-primary btn-block">بدء الخدمة</button></form>
         @endif

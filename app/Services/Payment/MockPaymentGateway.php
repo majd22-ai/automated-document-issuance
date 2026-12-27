@@ -5,11 +5,15 @@ namespace App\Services\Payment;
 use App\Enums\PassportApplicationStatus;
 use App\Models\AppointmentSlot;
 use App\Models\CitizenAppointment;
+use App\Models\CitizenDocument;
 use App\Models\CitizenServiceRequest;
+use App\Models\GovernmentService;
+use App\Models\LostCardCase;
 use App\Models\MockWalletPayment;
 use App\Models\RequestCharge;
 use App\Models\User;
 use App\Services\DocumentRenewal;
+use App\Services\Documents\UnifiedPdfGenerator;
 use App\Services\Identity\IdentityJourney;
 use App\Services\Identity\IdentityRenewals;
 use App\Services\LostCardWorkflow;
@@ -124,8 +128,8 @@ class MockPaymentGateway
             $user->phone,
         ])->first(fn ($value) => filled($value));
 
-        // المبلغ المُعتمد داخل كود الشراء (افتراضياً كامل رسوم الخدمة، أو المبلغ الذي حدده المواطن)
-        $codeAmount = ($amount && is_numeric($amount) && (float) $amount > 0)
+        // المبلغ المُعتمد داخل كود الشراء (لشهادة الميلاد يُعتمد رسم الخادم فقط ولا يُقبل أي مبلغ من المتصفح)
+        $codeAmount = ($request->service_code !== 'birth-certificate-first-issue' && $amount && is_numeric($amount) && (float) $amount > 0)
             ? number_format((float) $amount, 2, '.', '')
             : $charge->amount;
 
@@ -174,9 +178,12 @@ class MockPaymentGateway
         $this->assertWalletAvailable($request);
         $walletType = strtolower($walletType);
 
-        // حماية تكرار الطلب Idempotency
+        // حماية تكرار الطلب Idempotency (مقيّدة بالمستخدم والطلب لمنع تسرب بيانات مواطن آخر)
         if ($idempotencyKey) {
-            $existing = MockWalletPayment::where('idempotency_key', $idempotencyKey)->first();
+            $existing = MockWalletPayment::where('citizen_service_request_id', $request->id)
+                ->where('user_id', $request->user_id)
+                ->where('idempotency_key', $idempotencyKey)
+                ->first();
             if ($existing) {
                 return [
                     'status' => $existing->status,
@@ -304,6 +311,36 @@ class MockPaymentGateway
 
         // تنفيذ الدفع الناجح ذرياً (Atomic Transaction)
         return DB::transaction(function () use ($payment, $charge, $request, $phone, $idempotencyKey) {
+            if ($request->service_code === 'birth-certificate-first-issue') {
+                User::whereKey($request->user_id)->lockForUpdate()->firstOrFail();
+                GovernmentService::whereKey($request->government_service_id)->lockForUpdate()->firstOrFail();
+                $request = CitizenServiceRequest::whereKey($request->id)->lockForUpdate()->firstOrFail();
+                $charge = RequestCharge::whereKey($charge->id)->lockForUpdate()->firstOrFail();
+                $payment = MockWalletPayment::whereKey($payment->id)->lockForUpdate()->firstOrFail();
+                $this->assertWalletAvailable($request);
+                if ($idempotencyKey) {
+                    $existing = MockWalletPayment::where('citizen_service_request_id', $request->id)
+                        ->where('user_id', $request->user_id)
+                        ->where('idempotency_key', $idempotencyKey)
+                        ->first();
+                    if ($existing) {
+                        return [
+                            'status' => $existing->status,
+                            'message' => $existing->status === self::STATUS_SUCCESS ? 'تمت معالجة العملية بنجاح سابقاً.' : $existing->failure_reason,
+                            'payment' => $existing,
+                        ];
+                    }
+                }
+                if ($payment->status !== self::STATUS_PENDING) {
+                    return [
+                        'status' => self::STATUS_ALREADY_USED,
+                        'message' => 'كود الدفع تم استخدامه أو انتهت صلاحيته.',
+                    ];
+                }
+                if ($charge->status !== 'due' || $payment->amount !== $charge->amount || $payment->currency !== $charge->currency) {
+                    throw ValidationException::withMessages(['charge' => 'الفاتورة مسددة أو غير مستحقة أو بيانات الدفع لا تطابقها.']);
+                }
+            }
             if (in_array($request->service_code, ['identity-renewal', 'identity-lost'], true) && IdentityJourney::applies($request)) {
                 $request = CitizenServiceRequest::whereKey($request->id)->lockForUpdate()->firstOrFail();
                 $charge = RequestCharge::whereKey($charge->id)->lockForUpdate()->firstOrFail();
@@ -316,7 +353,12 @@ class MockPaymentGateway
             if ($replacement) {
                 $request = CitizenServiceRequest::whereKey($request->id)->lockForUpdate()->firstOrFail();
                 $charge = RequestCharge::whereKey($charge->id)->lockForUpdate()->firstOrFail();
-                if ($request->status !== 'approved' || $charge->status !== 'due') {
+                $isSimulatedReplacement = LostCardCase::where('application_id', $request->id)
+                    ->whereNotNull('simulated_police_report_id')
+                    ->whereNotNull('simulated_publication_request_id')
+                    ->exists();
+                $allowedStatuses = $isSimulatedReplacement ? ['accepted', 'approved'] : ['approved'];
+                if (! in_array($request->status, $allowedStatuses, true) || $charge->status !== 'due') {
                     throw ValidationException::withMessages(['charge' => 'الفاتورة غير مستحقة أو سبق سدادها.']);
                 }
             }
@@ -353,10 +395,62 @@ class MockPaymentGateway
                 return ['status' => self::STATUS_SUCCESS, 'message' => 'تم سداد رسوم الجواز وتأكيد الموعد.', 'payment' => $payment];
             }
             if ($replacement && ! IdentityJourney::applies($request)) {
-                app(IdentityJourney::class)->notify($request->citizen, $request, 'wallet:'.$payment->id,
-                    'تم سداد رسوم بدل الفاقد', 'تم السداد بنجاح. سيصلك إشعار عند تجهيز البطاقة للاستلام.');
+                $issuedDoc = $request->issuedDocument()->first();
+                if (! $issuedDoc) {
+                    $docNumber = 'ID-REP-'.str_pad((string) $request->id, 6, '0', STR_PAD_LEFT).'-'.now()->format('y');
+                    $issuedDoc = new CitizenDocument;
+                    $issuedDoc->forceFill([
+                        'user_id' => $request->user_id,
+                        'government_service_id' => $request->government_service_id,
+                        'citizen_service_request_id' => $request->id,
+                        'document_type' => 'البطاقة الشخصية (بدل فاقد)',
+                        'document_type_code' => 'identity',
+                        'document_number' => $docNumber,
+                        'status' => 'active',
+                        'issued_at' => now()->toDateString(),
+                        'expires_at' => now()->addYears(10)->toDateString(),
+                        'issued_recorded_at' => now(),
+                        'issuance_rules' => [
+                            'enabled' => true,
+                            'electronic_copy' => 'internal_html',
+                            'citizen_download' => true,
+                            'delivery' => ['methods' => ['pickup'], 'centers' => [LostCardWorkflow::CENTER]],
+                        ],
+                        'holder_snapshot' => [
+                            'full_name' => $request->request_data['applicant_name'] ?? $request->citizen?->name,
+                            'national_id' => $request->request_data['national_id'] ?? $request->citizen?->national_id,
+                            'birth_date' => $request->request_data['birth_date'] ?? null,
+                            'birth_place' => $request->request_data['birth_place'] ?? null,
+                            'replacement' => true,
+                        ],
+                    ])->save();
+                    try {
+                        app(UnifiedPdfGenerator::class)->generate($issuedDoc, 'identity');
+                    } catch (\Throwable) {
+                        // PDF generation fallback handled gracefully when viewing electronic copy.
+                    }
+                    DB::table('citizen_service_requests')
+                        ->where('id', $request->id)
+                        ->update([
+                            'status' => 'completed',
+                            'active_request_key' => null,
+                            'completed_at' => now(),
+                            'updated_at' => now(),
+                        ]);
+                    $request->refresh();
+                }
 
-                return ['status' => self::STATUS_SUCCESS, 'message' => 'تم سداد رسوم بدل الفاقد.', 'payment' => $payment];
+                $this->updates->notify(
+                    $request->citizen,
+                    'lost-card-issued:'.$issuedDoc->id,
+                    'lost_card_issued',
+                    'تم إصدار بطاقة بدل فاقد بنجاح',
+                    'تم إصدار بطاقة بدل فاقد بنجاح. انقر «تفاصيل» للاطلاع على البيانات وموعد التسليم وعرض الوثيقة الإلكترونية.',
+                    $request->id,
+                    $issuedDoc->id
+                );
+
+                return ['status' => self::STATUS_SUCCESS, 'message' => 'تم سداد رسوم بدل الفاقد وإصدار البطاقة بنجاح.', 'payment' => $payment];
             }
 
             if (in_array($request->service_code, ['identity-renewal', 'identity-lost'], true) && IdentityJourney::applies($request)) {
@@ -427,6 +521,11 @@ class MockPaymentGateway
 
     private function assertWalletAvailable(CitizenServiceRequest $request): void
     {
+        if ($request->service_code === 'birth-certificate-first-issue'
+            && (! in_array($request->status, ['accepted', 'approved'], true)
+                || ! $request->charge()->whereNotNull('invoice_number')->exists())) {
+            throw ValidationException::withMessages(['charge' => 'تتاح رسوم إصدار شهادة الميلاد بعد قبول الطلب من الموظف وإصدار الفاتورة فقط.']);
+        }
         if (in_array($request->service_code, ['identity-renewal', 'identity-lost'], true) && IdentityJourney::applies($request)
             && (! in_array($request->status, ['accepted', 'approved'], true)
                 || ! app(AppointmentBookings::class)->existingForAcceptance($request)

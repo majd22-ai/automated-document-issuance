@@ -38,10 +38,10 @@
           class="form-control @error('identifier') is-invalid @enderror"
           value="{{ old('identifier') }}"
           autocomplete="username"
-          placeholder="الرقم الوطني أو اسم المستخدم أو البريد أو الجوال"
+          placeholder="الرقم الوطني (أو اسم المستخدم لمن لا يملك بطاقة)"
           required
         >
-        <small style="display:block;margin-top:4px;color:var(--text-muted);font-size:12px;">يمكنك الدخول بالرقم الوطني أو اسم المستخدم أو البريد الإلكتروني أو رقم الجوال.</small>
+        <small style="display:block;margin-top:4px;color:var(--text-muted);font-size:12px;">المواطن الذي يمتلك بطاقة شخصية يسجّل الدخول بالرقم الوطني فقط، ومن لا يملك بطاقة يسجّل باسم المستخدم.</small>
       </div>
 
       <div class="form-group">

@@ -8,6 +8,8 @@ use App\Models\IdentityDocumentReviewLog;
 use App\Services\Pdf\Contracts\PdfRenderer;
 use App\Services\Pdf\Contracts\PdfTemplateInterface;
 use App\Services\Pdf\DocumentDataPreparer;
+use App\Services\Pdf\Templates\BirthCertificatePdf;
+use App\Services\Pdf\Templates\IdentityCardPdf;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -133,6 +135,31 @@ class IdentityDocumentPreviewController extends Controller
 
         $this->authorizeAccess($request, $app);
 
+        if ($request->boolean('card')) {
+            $preparer = app(DocumentDataPreparer::class);
+            if ($app->service_code === 'birth-certificate-first-issue') {
+                $template = app(BirthCertificatePdf::class);
+                $data = $preparer->prepareBirthCertificatePreviewFromRequest($app);
+                $filename = 'birth-certificate-preview-'.$app->reference.'.pdf';
+            } else {
+                $template = app(IdentityCardPdf::class);
+                $data = $preparer->prepareIdentityPreviewFromRequest($app);
+                $data['qr_code'] = null;
+                $filename = 'identity-card-preview-'.$app->reference.'.pdf';
+            }
+            $html = view($template->view(), $data)->render();
+            $bytes = app(PdfRenderer::class)->render($html, $template);
+
+            return response($bytes, 200, [
+                'Content-Type' => 'application/pdf',
+                'Content-Disposition' => 'inline; filename="'.$filename.'"',
+                'Cache-Control' => 'no-store, private',
+                'X-Content-Type-Options' => 'nosniff',
+                'X-Frame-Options' => 'SAMEORIGIN',
+                'Content-Security-Policy' => "frame-ancestors 'self'",
+            ]);
+        }
+
         $review = $this->getOrCreateReview($app);
         $cardData = $this->extractCardData($app);
         $validation = $this->validateDocumentData($cardData, $app);
@@ -215,11 +242,12 @@ class IdentityDocumentPreviewController extends Controller
             abort(403, 'غير مصرح بفتح وثيقة مرتبطة بطلب آخر أو بمواطن آخر.');
         }
 
-        // Must be an identity service with an identity card form
+        // Must be an identity service with an identity card form, or birth certificate issuance
         abort_unless(
-            in_array($app->service_code, ['identity-first-issue', 'identity-renewal', 'identity-lost'], true) && $app->identityCardForm,
+            (in_array($app->service_code, ['identity-first-issue', 'identity-renewal', 'identity-lost'], true) && $app->identityCardForm)
+            || $app->service_code === 'birth-certificate-first-issue',
             404,
-            'استمارة الهوية غير متوفرة لهذا الطلب.'
+            'استمارة الوثيقة غير متوفرة لهذا الطلب.'
         );
 
         // Must be accepted or approved and have an appointment
@@ -242,7 +270,7 @@ class IdentityDocumentPreviewController extends Controller
         return IdentityDocumentReview::firstOrCreate(
             ['citizen_service_request_id' => $app->id],
             [
-                'identity_card_form_id' => $app->identityCardForm->id,
+                'identity_card_form_id' => $app->identityCardForm?->id,
                 'status' => IdentityDocumentReview::STATUS_PENDING_REVIEW,
             ]
         );
@@ -253,6 +281,41 @@ class IdentityDocumentPreviewController extends Controller
      */
     protected function extractCardData(CitizenServiceRequest $app): array
     {
+        if ($app->service_code === 'birth-certificate-first-issue') {
+            $unified = app(DocumentDataPreparer::class)->prepareBirthCertificatePreviewFromRequest($app);
+
+            return [
+                'has_photo' => false,
+                'photo_url' => null,
+                'photo_data_uri' => null,
+                'national_id' => $app->citizen?->national_id,
+                'is_first_issue' => true,
+                'is_temporary_id' => false,
+                'national_id_note' => null,
+                'first_name' => $unified['child_name'] ?? '',
+                'father_name' => $unified['father_name'] ?? '',
+                'grandfather_name' => '',
+                'surname' => '',
+                'full_name_ar' => $unified['child_name'] ?? '',
+                'birth_date_gregorian' => $unified['birth_date'] ?? null,
+                'birth_date_hijri' => null,
+                'birth_place' => $unified['birth_place'] ?? null,
+                'birth_country' => 'الجمهورية اليمنية',
+                'nationality' => 'يمنية',
+                'blood_group' => null,
+                'blood_verification' => ['has_lab_test' => false, 'state' => 'not_required', 'label' => ''],
+                'gender' => $unified['child_gender'] ?? null,
+                'marital_status' => null,
+                'mother_name' => $unified['mother_name'] ?? null,
+                'occupation' => null,
+                'education' => null,
+                'address' => null,
+                'issue_date' => $unified['issue_date'] ?? now()->format('Y-m-d'),
+                'expiry_date' => null,
+                'raw_form_data' => is_array($app->request_data) ? $app->request_data : [],
+            ];
+        }
+
         $form = $app->identityCardForm;
         $formData = $form->data ?? [];
         $citizen = $app->citizen;
@@ -447,8 +510,8 @@ class IdentityDocumentPreviewController extends Controller
             ];
         }
 
-        // 5. Blood Group
-        if (empty($cardData['blood_group'])) {
+        // 5. Blood Group (not required for lost-card replacement; already recorded on first issue)
+        if ($app->service_code !== 'identity-lost' && empty($cardData['blood_group'])) {
             $deficiencies[] = [
                 'field' => 'blood_group',
                 'label' => 'فصيلة الدم',
@@ -467,8 +530,8 @@ class IdentityDocumentPreviewController extends Controller
             ];
         }
 
-        // 7. Blood Group Lab Match Check
-        if (($cardData['blood_verification']['state'] ?? null) === 'mismatched') {
+        // 7. Blood Group Lab Match Check (not required for lost-card replacement)
+        if ($app->service_code !== 'identity-lost' && ($cardData['blood_verification']['state'] ?? null) === 'mismatched') {
             $deficiencies[] = [
                 'field' => 'blood_group_mismatch',
                 'label' => 'مطابقة فصيلة الدم مع فحص المركز',

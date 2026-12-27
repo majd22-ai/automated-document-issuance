@@ -266,8 +266,8 @@ class LostCardSimulationSystemTest extends TestCase
             ->latest('id')
             ->firstOrFail();
         $this->assertSame('submitted', $application->status);
-        $this->assertSame($reportA->report_number, $application->request_data['police_report_number']);
-        $this->assertSame($pubA->publication_register_number, $application->request_data['publication_register_number']);
+        $this->assertSame($reportA->report_number, $application->request_data['police_reference']);
+        $this->assertSame($pubA->publication_register_number, $application->request_data['notice_reference']);
 
         // Admin dashboard shows all sections and supports regeneration + blocks citizens
         $this->actingAs($citizenA)->get(route('admin.simulations.lost-card.index'))->assertForbidden();

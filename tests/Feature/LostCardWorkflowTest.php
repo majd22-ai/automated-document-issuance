@@ -96,9 +96,9 @@ class LostCardWorkflowTest extends TestCase
         $otherCitizen = $ctx['otherCitizen'];
 
         $this->get(route('citizen.lost-cards.index'))->assertRedirect(route('login'));
-        $this->actingAs($ctx['admin'])->get(route('citizen.lost-cards.index'))->assertRedirect(route('admin.lost-cards.index'));
-        $this->actingAs($ctx['staff'])->get(route('citizen.lost-cards.index'))->assertRedirect(route('employee.lost-cards.index'));
-        $this->actingAs($ctx['otherStaff'])->get(route('citizen.lost-cards.index'))->assertOk()->assertViewIs('lost-cards.access');
+        $this->actingAs($ctx['admin'])->get(route('citizen.lost-cards.index'))->assertForbidden();
+        $this->actingAs($ctx['staff'])->get(route('citizen.lost-cards.index'))->assertForbidden();
+        $this->actingAs($ctx['otherStaff'])->get(route('citizen.lost-cards.index'))->assertForbidden();
 
         // Missing required fields & invalid/future date
         $this->actingAs($citizen)->post(route('citizen.lost-cards.report'), [

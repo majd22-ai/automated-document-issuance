@@ -2,6 +2,7 @@
 
 namespace App\Services\Review;
 
+use App\Models\BirthCertificateWitness;
 use App\Models\CitizenServiceRequest;
 use App\Services\Identity\IdentityJourney;
 use App\Services\Identity\InitialIdentityReview;
@@ -34,6 +35,12 @@ class ReviewSnapshot
                 $form->administrativeDecisions()->get()->toArray(), $request->charge?->postalCollection?->toArray()];
             $values[] = collect(app(InitialIdentityReview::class)->tasks($form))
                 ->map(fn ($task) => [$task['fingerprint'], $task['approved'], $task['decision']?->id])->all();
+        }
+        if ($request->service_code === 'birth-certificate-first-issue') {
+            $values[] = BirthCertificateWitness::where('citizen_service_request_id', $request->id)
+                ->orderBy('position')
+                ->get(['id', 'position', 'person_id', 'national_id', 'name', 'document_type', 'document_number', 'issued_place', 'issued_at', 'selfie_sha256', 'selfie_size'])
+                ->toArray();
         }
 
         // Only the digest leaves this service; raw values and private notes never enter Logs.

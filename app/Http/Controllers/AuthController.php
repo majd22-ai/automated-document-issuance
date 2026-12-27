@@ -22,21 +22,36 @@ class AuthController extends Controller
             'identifier.required' => 'أدخل الرقم الوطني أو اسم المستخدم أو البريد الإلكتروني أو رقم الجوال.',
             'password.required' => 'كلمة المرور مطلوبة.',
         ]);
-        $identifier = $validated['identifier'];
+        $identifier = trim($validated['identifier']);
         $eligible = User::query()->when(! app()->environment(['local', 'testing']),
             fn ($query) => $query->where('email', 'not like', '%'.DemoNeighborhoods::EMAIL_SUFFIX));
         $accounts = (clone $eligible)->where(fn ($query) => filter_var($identifier, FILTER_VALIDATE_EMAIL)
             ? $query->where('email', $identifier)
             : $query->where('username', $identifier)->orWhere('national_id', $identifier)->orWhere('digital_account_id', $identifier))
-            ->limit(2)->get(['id']);
+            ->limit(2)->get(['id', 'role', 'national_id', 'username', 'registration_status']);
         if ($accounts->isEmpty() && ($phones = $this->phoneIdentifiers($identifier))) {
-            $accounts = $eligible->where('role', 'citizen')->whereIn('phone', $phones)->limit(2)->get(['id']);
+            $accounts = $eligible->where('role', 'citizen')->whereIn('phone', $phones)->limit(2)->get(['id', 'role', 'national_id', 'username', 'registration_status']);
         }
         if ($accounts->count() !== 1) {
             event(new Failed(config('auth.defaults.guard'), null, []));
         }
-        if ($accounts->count() !== 1 || ! Auth::attempt([
-            'id' => $accounts->first()->id, 'password' => $validated['password'], 'is_active' => true,
+        $account = $accounts->count() === 1 ? $accounts->first() : null;
+        if ($account && $account->role === 'citizen') {
+            if (filled($account->national_id) && $identifier !== (string) $account->national_id) {
+                event(new Failed(config('auth.defaults.guard'), $account, []));
+
+                return back()->withErrors(['identifier' => 'المواطن الذي يمتلك بطاقة شخصية يجب عليه تسجيل الدخول باستخدام الرقم الوطني وكلمة المرور فقط.'])
+                    ->withInput($request->only('identifier', 'remember'));
+            }
+            if (blank($account->national_id) && $account->registration_status !== null && $identifier !== (string) $account->username) {
+                event(new Failed(config('auth.defaults.guard'), $account, []));
+
+                return back()->withErrors(['identifier' => 'المواطن الذي لا يمتلك بطاقة شخصية يجب عليه تسجيل الدخول باستخدام اسم المستخدم وكلمة المرور.'])
+                    ->withInput($request->only('identifier', 'remember'));
+            }
+        }
+        if (! $account || ! Auth::attempt([
+            'id' => $account->id, 'password' => $validated['password'], 'is_active' => true,
         ], $request->boolean('remember'))) {
             return back()->withErrors(['identifier' => 'بيانات الدخول غير صحيحة أو الحساب غير متاح.'])
                 ->withInput($request->only('identifier', 'remember'));

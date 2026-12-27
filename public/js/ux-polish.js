@@ -35,4 +35,50 @@
       submitter.removeAttribute('aria-busy');
     }, 8000);
   });
+
+  /* Offline / Online status banner (CSP-safe) */
+  var offlineBanner = null;
+  function updateNetworkBanner() {
+    if (!navigator.onLine) {
+      if (!offlineBanner) {
+        offlineBanner = document.createElement('div');
+        offlineBanner.className = 'ux-offline-banner';
+        offlineBanner.setAttribute('role', 'status');
+        offlineBanner.setAttribute('aria-live', 'polite');
+        offlineBanner.textContent = 'انقطع الاتصال بالشبكة — يرجى التحقق من الاتصال قبل إرسال الطلبات.';
+        document.body.prepend(offlineBanner);
+      }
+    } else if (offlineBanner) {
+      offlineBanner.remove();
+      offlineBanner = null;
+    }
+  }
+  window.addEventListener('offline', updateNetworkBanner);
+  window.addEventListener('online', updateNetworkBanner);
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    updateNetworkBanner();
+  }
+
+  /* Unsaved changes guard for long forms & wizards */
+  var dirtyForm = false;
+  var submitting = false;
+  document.addEventListener('input', function (event) {
+    var form = event.target && event.target.form;
+    if (!form || form.hasAttribute('data-no-unsaved-guard')) return;
+    var method = (form.getAttribute('method') || 'get').toLowerCase();
+    if (method === 'get' || method === 'dialog') return;
+    if (form.querySelectorAll('input:not([type="hidden"]), select, textarea').length >= 3) {
+      dirtyForm = true;
+    }
+  });
+  document.addEventListener('submit', function () {
+    submitting = true;
+    dirtyForm = false;
+  }, true);
+  window.addEventListener('beforeunload', function (event) {
+    if (dirtyForm && !submitting) {
+      event.preventDefault();
+      event.returnValue = '';
+    }
+  });
 })();

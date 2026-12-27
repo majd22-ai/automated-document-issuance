@@ -14,7 +14,7 @@
             @php($cardRoute = auth()->user()->role === 'citizen' ? 'citizen.documents.electronic-card' : 'employee.documents.electronic-card')
             <a class="btn btn-primary" href="{{ route($cardRoute, $application->issuedDocument) }}">{{ auth()->user()->role === 'citizen' ? 'عرض البطاقة الإلكترونية' : 'عرض وطباعة البطاقة الإلكترونية' }}</a>
         @endif
-        @if(auth()->user()->role === 'citizen')
+        @if(auth()->user()->role === 'citizen' && ($application->service_code !== 'identity-lost' || (in_array($application->status, ['accepted', 'approved'], true) && $application->charge?->status === 'due')))
             <button type="button" class="btn btn-primary" data-open-payment-modal="{{ $application->id }}">تفاصيل الدفع والمحفظة</button>
         @endif
     </div>

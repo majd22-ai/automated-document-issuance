@@ -47,6 +47,34 @@ class LostCardCase extends Model
         return $this->hasOneThrough(MockNewspaperLossNotice::class, MockPoliceLossReport::class);
     }
 
+    public function simulatedPoliceReport(): BelongsTo
+    {
+        return $this->belongsTo(SimulatedPoliceReport::class, 'simulated_police_report_id');
+    }
+
+    public function simulatedPublicationRequest(): BelongsTo
+    {
+        return $this->belongsTo(SimulatedPublicationRequest::class, 'simulated_publication_request_id');
+    }
+
+    public function hasValidSimulationEvidence(): bool
+    {
+        if (! $this->simulated_police_report_id || ! $this->simulated_publication_request_id) {
+            return false;
+        }
+
+        $report = $this->simulatedPoliceReport;
+        $publication = $this->simulatedPublicationRequest;
+
+        return $report !== null
+            && $publication !== null
+            && (int) $report->citizen_id === (int) $this->user_id
+            && (int) $publication->citizen_id === (int) $this->user_id
+            && (int) $publication->police_report_id === (int) $report->id
+            && $this->otp_verified_at !== null
+            && $this->citizen_confirmed_at !== null;
+    }
+
     public function ready(): bool
     {
         return $this->police?->status === 'valid' && $this->notice?->status === 'published'

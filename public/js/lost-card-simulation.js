@@ -93,6 +93,67 @@
         }
       });
     });
+
+    // 5. Styled photo upload card with live thumbnail preview and drag & drop
+    document.querySelectorAll('[data-sim-photo-upload]').forEach(function (wrap) {
+      var input = wrap.querySelector('input[type="file"]');
+      var preview = wrap.querySelector('[data-sim-photo-preview]');
+      var statusEl = wrap.querySelector('[data-sim-photo-status]');
+      var btnEl = wrap.querySelector('[data-sim-photo-btn]');
+      if (!input) return;
+
+      var renderFile = function (file) {
+        if (!file) return;
+        wrap.classList.add('has-file');
+        var kb = Math.max(1, Math.round(file.size / 1024));
+        if (statusEl) {
+          statusEl.textContent = 'تم اختيار الصورة: ' + file.name + ' (' + kb + ' كيلوبايت)';
+        }
+        if (btnEl) {
+          btnEl.textContent = 'تغيير الصورة';
+        }
+        if (preview && /^image\//.test(file.type)) {
+          var reader = new FileReader();
+          reader.onload = function (ev) {
+            preview.innerHTML = '';
+            var img = document.createElement('img');
+            img.src = ev.target.result;
+            img.alt = 'معاينة الصورة الشخصية المختارة';
+            preview.appendChild(img);
+          };
+          reader.readAsDataURL(file);
+        }
+      };
+
+      input.addEventListener('change', function () {
+        if (input.files && input.files[0]) {
+          renderFile(input.files[0]);
+        }
+      });
+
+      ['dragenter', 'dragover'].forEach(function (evt) {
+        wrap.addEventListener(evt, function (e) {
+          e.preventDefault();
+          wrap.classList.add('is-dragover');
+        });
+      });
+
+      ['dragleave', 'drop'].forEach(function (evt) {
+        wrap.addEventListener(evt, function (e) {
+          e.preventDefault();
+          wrap.classList.remove('is-dragover');
+        });
+      });
+
+      wrap.addEventListener('drop', function (e) {
+        if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
+          try {
+            input.files = e.dataTransfer.files;
+          } catch (err) {}
+          renderFile(e.dataTransfer.files[0]);
+        }
+      });
+    });
   }
 
   if (document.readyState === 'loading') {

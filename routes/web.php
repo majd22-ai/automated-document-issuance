@@ -276,7 +276,7 @@ Route::middleware('auth')->prefix('simulation/identity-attestations')->name('sim
     Route::post('/{attestation}/decision', [IdentityAttestationController::class, 'decide'])->middleware('throttle:20,1')->name('decide');
 });
 
-Route::middleware('auth')->prefix('simulation/lost-card')->name('simulation.lost-card.')->group(function () {
+Route::middleware(['auth', 'role:citizen'])->prefix('simulation/lost-card')->name('simulation.lost-card.')->group(function () {
     Route::get('/', [LostCardSimulationController::class, 'index'])->name('index');
     Route::get('/police/create', [LostCardSimulationController::class, 'policeForm'])->name('police.create');
     Route::post('/police', [LostCardSimulationController::class, 'storePoliceReport'])->middleware('throttle:15,1')->name('police.store');
@@ -301,7 +301,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin/simulations/lost-card')
 });
 
 Route::get('/citizen/lost-cards', [LostCardController::class, 'index'])
-    ->middleware('auth')->name('citizen.lost-cards.index');
+    ->middleware(['auth', 'role:citizen'])->name('citizen.lost-cards.index');
 
 Route::middleware(['auth', 'role:citizen'])
     ->prefix('citizen')
@@ -328,6 +328,11 @@ Route::middleware(['auth', 'role:citizen'])
         Route::post('/identity-renewal/{form}', [IdentityRenewalController::class, 'save'])->middleware('throttle:30,1')->name('identity-renewal.save');
         Route::get('/identity-card', [IdentityCardFormController::class, 'index'])->name('identity-card.index');
         Route::get('/identity-card/start', [IdentityCardFormController::class, 'start'])->name('identity-card.start');
+        Route::post('/birth-certificates/lookup-parent', [BirthCertificateController::class, 'lookupParent'])->middleware('throttle:20,1')->name('birth-certificates.lookup-parent');
+        Route::post('/birth-certificates/lookup-representative', [BirthCertificateController::class, 'lookupRepresentative'])->middleware('throttle:20,1')->name('birth-certificates.lookup-representative');
+        Route::post('/birth-certificates/lookup-witness', [BirthCertificateController::class, 'lookupWitness'])->middleware('throttle:20,1')->name('birth-certificates.lookup-witness');
+        Route::post('/birth-certificates/witnesses', [BirthCertificateController::class, 'storeWitness'])->middleware('throttle:15,1')->name('birth-certificates.witnesses.store');
+        Route::get('/birth-certificates/witnesses/{witness}/selfie', [BirthCertificateController::class, 'witnessSelfie'])->whereNumber('witness')->name('birth-certificates.witnesses.selfie');
         Route::post('/birth-certificates/drafts', [BirthCertificateController::class, 'saveDraft'])->middleware('throttle:20,1')->name('birth-certificates.drafts.store');
         Route::post('/identity-card', [IdentityCardFormController::class, 'store'])->middleware('throttle:10,1,identity-card-create:')->name('identity-card.store');
         Route::get('/identity-card/{form}', [IdentityCardFormController::class, 'show'])->name('identity-card.show');
@@ -442,6 +447,8 @@ Route::middleware(['auth', 'role:employee'])
         Route::post('/applications/{application}/payment-verify', [MockWalletPaymentController::class, 'verifyPayment'])->name('applications.payment-verify');
         Route::get('/attachments', [CitizenAttachmentController::class, 'employeeIndex'])->name('attachments.index');
         Route::patch('/attachments/{attachment}/review', [CitizenAttachmentController::class, 'review'])->name('attachments.review');
+        Route::get('/birth-certificates/witnesses/{witness}/selfie', [BirthCertificateController::class, 'employeeWitnessSelfie'])->whereNumber('witness')->name('birth-certificates.witnesses.selfie');
+        Route::post('/birth-certificates/{application}/administrative-data', [BirthCertificateController::class, 'completeAdministrativeData'])->whereNumber('application')->middleware('throttle:20,1')->name('birth-certificates.administrative.update');
 
         Route::get('/applications/{id}/review', [ApplicationReviewController::class, 'show'])->name('applications.review');
         Route::get('/applications/{application}/document-preview', [IdentityDocumentPreviewController::class, 'show'])->name('applications.document-preview');

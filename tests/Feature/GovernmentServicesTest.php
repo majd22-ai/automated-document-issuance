@@ -183,8 +183,8 @@ class GovernmentServicesTest extends TestCase
         }
         $citizen = $this->user();
         $citizen->forceFill(['username' => null])->save();
-        $this->actingAs($citizen)->get('/citizen/applications/new?service='.$service->code)->assertRedirect('/citizen/data');
-        $this->post($path, ['user_id' => $this->user()->id])->assertRedirect('/citizen/data');
+        $this->actingAs($citizen)->get('/citizen/applications/new?service='.$service->code)->assertRedirect('/profile');
+        $this->post($path, ['user_id' => $this->user()->id])->assertRedirect('/profile');
     }
 
     public function test_service_detail_offers_role_appropriate_actions(): void

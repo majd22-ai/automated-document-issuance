@@ -190,6 +190,7 @@ class EmployeeWorkspace
         // Detail routes nested beneath applications belong to their actual capability.
         $key = match (true) {
             str_starts_with($route, 'employee.identity-card.') => 'review',
+            str_starts_with($route, 'employee.birth-certificates.') => 'review',
             str_starts_with($route, 'employee.verifications.') => 'verification',
             str_starts_with($route, 'employee.documents.') => null,
             in_array($route, ['employee.applications.operations', 'employee.applications.appointments.store', 'employee.applications.examinations.store', 'employee.applications.driving-tests.store', 'employee.applications.charges.store', 'employee.applications.payments.store'], true) => 'payments',

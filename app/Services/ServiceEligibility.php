@@ -9,6 +9,7 @@ use App\Models\CitizenServiceRequest;
 use App\Models\GovernmentService;
 use App\Models\LostCardCase;
 use App\Models\User;
+use App\Services\BirthCertificate\FamilyRepresentativeLookup;
 use App\Services\Identity\IdentityJourney;
 use App\Services\Identity\IdentityRenewals;
 use App\Services\Identity\InitialIdentityReview;
@@ -21,7 +22,10 @@ use App\Services\Requirements\EligibilityResult;
 use App\Services\Requirements\EvidenceRequirements;
 use App\Services\Requirements\PriorDocumentRequirements;
 use App\Services\Requirements\RequirementResult;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -44,17 +48,27 @@ class ServiceEligibility
             && app()->environment(['local', 'testing'])
             && MockCivilSystems::enabled()
             && DocumentRenewal::matchesRegistry($citizen);
+        $hasSimulatedLostEvidence = $service->code === LostCardWorkflow::SERVICE
+            && $request !== null
+            && LostCardCase::where('application_id', $request->id)
+                ->whereNotNull('simulated_police_report_id')
+                ->whereNotNull('simulated_publication_request_id')
+                ->first()?->hasValidSimulationEvidence() === true;
         $linkedLostReplacement = $service->code === LostCardWorkflow::SERVICE
-            && ($identityLostIntake || $request?->identityCardForm?->isLostReplacement())
-            && app()->environment(['local', 'testing'])
-            && MockCivilSystems::enabled()
-            && app(LostCardWorkflow::class)->civilPersonFor($citizen) !== null;
+            && ($hasSimulatedLostEvidence || (
+                ($identityLostIntake || $request?->identityCardForm?->isLostReplacement())
+                && app()->environment(['local', 'testing'])
+                && MockCivilSystems::enabled()
+                && app(LostCardWorkflow::class)->civilPersonFor($citizen) !== null
+            ));
         $deferManualAssessment = $firstIssueIntake || $linkedLostReplacement || ($identityRenewalIntake && $service->code === 'identity-renewal'
             && $request === null && $target === null && $citizen->mock_person_id
             && app()->environment(['local', 'testing']) && MockCivilSystems::enabled()
             && DocumentRenewal::matchesRegistry($citizen)) || ($target === ServiceRequestStatus::Accepted
             && $request?->service_code === 'identity-first-issue'
-            && IdentityJourney::applies($request));
+            && IdentityJourney::applies($request)) || ($service->code === 'birth-certificate-first-issue'
+            && $citizen->registration_status === 'initial_account'
+            && $this->hasVerifiedInitialCivilLink($citizen));
         $report = new EligibilityResult;
         if ($request && ($request->user_id !== $citizen->id || $request->government_service_id !== $service->id)) {
             $report->add(new RequirementResult('context', 'سياق الطلب', State::Unmet, 'الطلب لا يرتبط بالمواطن والخدمة المحددين.'));
@@ -69,7 +83,7 @@ class ServiceEligibility
         if (! $citizen->allowsCitizenService($service)) {
             $message = match (true) {
                 $citizen->isBirthCertificatePath() => 'يجب عليك إصدار بطاقة شخصية أولاً لتكون بقية الخدمات متاحة لك. يمكنك حاليًا تقديم طلب إصدار بطاقة شخصية أو إصدار شهادة ميلاد فقط.',
-                $citizen->registration_status === 'initial_account' => 'الحساب الأولي يتيح طلب إصدار بطاقة شخصية لأول مرة فقط إلى حين التحقق من الهوية لدى السجل المدني.',
+                $citizen->registration_status === 'initial_account' => 'الحساب الأولي يتيح طلب إصدار بطاقة شخصية أو شهادة ميلاد لأول مرة فقط إلى حين التحقق من الهوية لدى السجل المدني.',
                 default => 'يلزم الحضور لتفعيل الحساب واستكمال توثيق الهوية لدى الموظف المخوّل قبل بدء الخدمات المقيدة.',
             };
             $report->add(new RequirementResult('initial_account_scope', 'صلاحيات الحساب والتفعيل', State::Unmet, $message, 'citizen'));
@@ -80,13 +94,16 @@ class ServiceEligibility
         $approved = $service->rules_approved && filled($service->source_reference);
         $report->add(new RequirementResult('service_rules', 'اعتماد قواعد الخدمة', $approved ? State::Met : State::NeedsReview, $approved ? 'بيانات الخدمة معتمدة في المنصة.' : 'شروط الخدمة لم تعتمد بعد من الجهة المختصة.'));
         $missing = $citizen->missingCitizenFields();
-        if ($citizen->registration_status === 'initial_account' && $service->code === 'identity-first-issue') {
+        $birthCertInitialVerified = $citizen->registration_status === 'initial_account'
+            && $service->code === 'birth-certificate-first-issue'
+            && $this->hasVerifiedInitialCivilLink($citizen);
+        if ($citizen->registration_status === 'initial_account' && ($service->code === 'identity-first-issue' || $birthCertInitialVerified)) {
             $missing = array_values(array_diff($missing, ['الرقم الوطني']));
         }
         foreach ($service->required_fields ?? [] as $field) {
             $value = $field === 'username' ? $citizen->nationalIdentity() : $citizen->{$field};
             // The first-issue workflow must not invent a national ID for an initial account.
-            if ($field === 'username' && $citizen->registration_status === 'initial_account' && $service->code === 'identity-first-issue') {
+            if ($field === 'username' && $citizen->registration_status === 'initial_account' && ($service->code === 'identity-first-issue' || $birthCertInitialVerified)) {
                 continue;
             }
             if (! in_array($field, ['name', 'username', 'email', 'phone'], true) || ! filled($value)) {
@@ -98,7 +115,10 @@ class ServiceEligibility
             $schema = new GovernmentService;
             $schema->code = $request->service_snapshot['code'] ?? $service->code;
             $schema->application_fields = $request->service_snapshot['application_fields'] ?? [];
-            $valid = Validator::make(['data' => $request->request_data ?? [], 'notes' => $request->notes], PreviewServiceRequest::payloadRules($schema))->passes();
+            $validationData = $service->code === 'birth-certificate-first-issue'
+                ? Arr::except($request->request_data ?? [], ['parent_snapshots', 'witness_snapshots'])
+                : ($request->request_data ?? []);
+            $valid = Validator::make(['data' => $validationData, 'notes' => $request->notes], PreviewServiceRequest::payloadRules($schema))->passes();
             $report->add(new RequirementResult('request_data', 'بيانات نموذج الطلب', $valid ? State::Met : State::Unmet, $valid ? 'حقول الطلب المسجلة تستوفي النموذج.' : 'بيانات نموذج الطلب الإلزامية ناقصة أو غير صالحة.', 'citizen'));
         }
         $assessment = $service->assessments()->where('user_id', $citizen->id)->first();
@@ -232,7 +252,15 @@ class ServiceEligibility
                 $loss = LostCardCase::where('application_id', $request->id)->first();
                 if ($loss) {
                     $data = $request->request_data ?? [];
-                    if ($request->identityCardForm?->isLostReplacement()) {
+                    if ($loss->simulated_police_report_id && $loss->simulated_publication_request_id) {
+                        $matches = $loss->hasValidSimulationEvidence()
+                            && ($data['police_reference'] ?? null) === $loss->simulatedPoliceReport?->report_number
+                            && ($data['notice_reference'] ?? null) === $loss->simulatedPublicationRequest?->publication_register_number
+                            && LostCardWorkflow::normalizeName($data['applicant_name'] ?? '') === LostCardWorkflow::normalizeName($loss->holder_name);
+                        $report->add(new RequirementResult('lost_card_evidence', 'بلاغ الفقد وإعلان النشر (المحاكاة)',
+                            $matches ? State::Met : State::Unmet,
+                            $matches ? 'بلاغ الشرطة وإعلان النشر في نظام المحاكاة ورمز التحقق متطابقة مع الطلب.' : 'أدلة الفقد أو بيانات المحاكاة لا تطابق الطلب.'));
+                    } elseif ($request->identityCardForm?->isLostReplacement()) {
                         $matches = $loss->confirmedForReplacement()
                             && $loss->otp_verified_at !== null
                             && ($data['loss_reference'] ?? null) === $loss->reference
@@ -284,6 +312,36 @@ class ServiceEligibility
         }
 
         return $report;
+    }
+
+    /**
+     * Scoped verification for initial_account citizens applying for birth-certificate-first-issue ONLY.
+     * Requires a trusted DB-stored mock_person_id matching a complete record with an active identity card.
+     */
+    private function hasVerifiedInitialCivilLink(User $citizen): bool
+    {
+        if (! MockCivilSystems::enabled() || ! $citizen->mock_person_id) {
+            return false;
+        }
+        if (! Schema::hasTable('mock_civil_persons') || ! Schema::hasTable('mock_identity_cards')) {
+            return false;
+        }
+        $person = DB::table('mock_civil_persons')->where('id', $citizen->mock_person_id)->first();
+        if (! $person || ! (bool) $person->complete || ! $citizen->matchesSimulationRecord($person)) {
+            return false;
+        }
+        $card = DB::table('mock_identity_cards')
+            ->where('person_id', $person->id)
+            ->orderByDesc('id')
+            ->first();
+
+        if ($card !== null && $card->status === 'active') {
+            return true;
+        }
+
+        // An applicant without an active ID card may proceed ONLY if an eligible family member
+        // (father/mother/adult brother/adult sister) in the same family holds an active ID card.
+        return app(FamilyRepresentativeLookup::class)->hasEligibleFamilyMember((int) $person->id);
     }
 
     public function audit(EligibilityResult $report, User $citizen, GovernmentService $service, ?CitizenServiceRequest $request = null): void

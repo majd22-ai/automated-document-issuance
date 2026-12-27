@@ -1464,8 +1464,8 @@ a.btn-primary,
 .witness-upload-button,
 .witness-picker-actions button,
 .operations-tools-launcher {
-  background-color: var(--primary-cyan, #149fbe);
-  border-color: var(--primary-cyan, #149fbe);
+  background-color: var(--primary-cyan-aa, #0b6b82);
+  border-color: var(--primary-cyan-aa, #0b6b82);
   color: #fff;
 }
 .btn-primary:hover,
@@ -1478,9 +1478,51 @@ a.btn-primary:hover,
 .witness-upload-button:hover,
 .witness-picker-actions button:hover,
 .operations-tools-launcher:hover {
-  background-color: var(--primary-cyan-hover, #107f98);
-  border-color: var(--primary-cyan-hover, #107f98);
+  background-color: var(--primary-cyan-aa-dark, #085466);
+  border-color: var(--primary-cyan-aa-dark, #085466);
   color: #fff;
+}
+
+/* Keep sticky desktop navigation single-row on 1024-1366px screens */
+@media (min-width: 901px) and (max-width: 1380px) {
+  .gov-nav-link,
+  .gov-dropdown-trigger {
+    padding-inline: 10px !important;
+    font-size: 13px !important;
+    white-space: nowrap;
+  }
+}
+
+/* Offline status banner (progressive enhancement via ux-polish.js) */
+.ux-offline-banner {
+  position: fixed;
+  top: 0;
+  inset-inline: 0;
+  z-index: 12000;
+  padding: 10px 16px;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 700;
+  background: #7f1d1d;
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+/* Touch targets & orphan-grid balance */
+@media (max-width: 768px) {
+  .gov-dropdown-content a,
+  .footer-col a,
+  .ops-sidebar nav a,
+  .btn,
+  button,
+  .form-control {
+    min-height: 44px;
+  }
+}
+@media (min-width: 1025px) {
+  .gov-home-page .gov-services-grid:not(.gov-requirements-groups) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 .btn-primary:focus-visible {
   outline: 3px solid var(--primary-gold, #d9b83f);

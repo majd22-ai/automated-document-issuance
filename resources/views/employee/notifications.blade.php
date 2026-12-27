@@ -16,7 +16,7 @@
         'activation_request' => 'مراجعة طلب تفعيل المواطن',
         'activation_permission' => 'فتح طلبات التفعيل',
         'passport_submitted', 'passport_resubmitted' => 'عرض ملخص طلب الجواز',
-        default => $notification->request_id ? 'فتح ملف الطلب' : 'عرض التفاصيل',
+        default => $notification->request_id ? (str_contains((string) ($notification->data['title'] ?? ''), 'بدل فاقد') || str_contains((string) ($notification->data['body'] ?? ''), 'بدل فاقد') ? 'تفاصيل' : 'تفاصيل الطلب') : 'تفاصيل',
     };
 @endphp
 <form method="POST" action="{{ route('employee.notifications.open', $notification->id) }}">@csrf<button class="btn btn-primary" type="submit">{{ $notificationButton }}</button></form>
@@ -24,6 +24,26 @@
 @empty<div class="card ops-card ops-empty"><h2>صندوقك خالٍ من الإشعارات المطابقة</h2><p>ستظهر هنا العمليات الموجهة إلى حسابك أو طلباتك المسندة عند تسجيلها فعليًا.</p></div>@endforelse
 {{ $notifications->links() }}
 </div></section>
+@if(!empty($lostApp))
+    <dialog id="employee-lost-card-summary" aria-labelledby="emp-lost-card-summary-title" data-open-on-load data-dialog-query="lost_notice"
+            style="width:min(36rem,calc(100vw - 2rem));max-height:calc(100dvh - 2rem);padding:1.5rem;border:1px solid #b5cbd2;border-radius:.75rem;margin:auto;">
+        <h2 id="emp-lost-card-summary-title" style="margin-top:0;">ملخص طلب بدل فاقد أو تالف</h2>
+        <dl style="display:grid;grid-template-columns:minmax(120px,auto) 1fr;gap:.5rem .85rem;margin-block:1rem;">
+            <dt><strong>الرقم المرجعي</strong></dt><dd style="margin:0;"><bdi dir="ltr">{{ $lostApp->reference }}</bdi></dd>
+            <dt><strong>اسم مقدم الطلب</strong></dt><dd style="margin:0;">{{ $lostApp->request_data['applicant_name'] ?? $lostCase?->holder_name ?? $lostApp->citizen?->name ?? '—' }}</dd>
+            <dt><strong>الرقم الوطني</strong></dt><dd style="margin:0;"><bdi dir="ltr">{{ $lostApp->request_data['national_id'] ?? $lostCase?->national_id ?? '—' }}</bdi></dd>
+            <dt><strong>نوع الطلب</strong></dt><dd style="margin:0;">{{ $lostApp->service?->name ?? 'بدل فاقد أو تالف البطاقة الشخصية' }}</dd>
+            <dt><strong>رقم بلاغ الشرطة</strong></dt><dd style="margin:0;"><bdi dir="ltr">{{ $lostApp->request_data['police_reference'] ?? $lostApp->request_data['loss_reference'] ?? $lostCase?->reference ?? '—' }}</bdi></dd>
+            <dt><strong>رقم إعلان الصحيفة</strong></dt><dd style="margin:0;"><bdi dir="ltr">{{ $lostApp->request_data['notice_reference'] ?? '—' }}</bdi></dd>
+            <dt><strong>تاريخ التقديم</strong></dt><dd style="margin:0;"><bdi dir="ltr">{{ $lostApp->submitted_at?->format('Y-m-d H:i') ?? $lostApp->created_at?->format('Y-m-d H:i') ?? '—' }}</bdi></dd>
+            <dt><strong>الحالة</strong></dt><dd style="margin:0;"><span class="ops-status">{{ $lostApp->statusLabel() }}</span></dd>
+        </dl>
+        <div class="ops-toolbar" style="display:flex;gap:.5rem;flex-wrap:wrap;">
+            <a class="btn btn-primary" href="{{ route('employee.applications.review', $lostApp->id) }}">بدء المراجعة</a>
+            <a class="btn btn-outline" href="{{ route('employee.notifications.index') }}" autofocus>إغلاق</a>
+        </div>
+    </dialog>
+@endif
 @if(!empty($passportApp))
     <dialog id="employee-passport-summary" aria-labelledby="emp-passport-summary-title"
             style="width:min(36rem,calc(100vw - 2rem));max-height:calc(100dvh - 2rem);padding:1.5rem;border:1px solid #b5cbd2;border-radius:.75rem;margin:auto;">

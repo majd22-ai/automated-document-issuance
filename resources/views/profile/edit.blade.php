@@ -64,6 +64,58 @@
           </dl>
         </section>
 
+        @if($isCitizen)
+          @php
+            $bcReq = $user->serviceRequests()
+                ->where('service_code', 'birth-certificate-first-issue')
+                ->latest('id')
+                ->first();
+            $bcDraft = ! $bcReq
+                ? \App\Models\BirthCertificateDraft::where('user_id', $user->id)->latest('updated_at')->first()
+                : null;
+            $bcData = is_array($bcReq?->request_data)
+                ? $bcReq->request_data
+                : (is_array($bcDraft?->payload['data'] ?? null) ? $bcDraft->payload['data'] : []);
+            $bcCert = $bcReq
+                ? \App\Models\BirthCertificate::where('citizen_service_request_id', $bcReq->id)->first()
+                : null;
+          @endphp
+          @if(!empty($bcData))
+            <section class="citizen-profile-section" aria-labelledby="profile-birth-cert">
+              <h2 id="profile-birth-cert"><x-icon name="file-text" /> بيانات شهادة الميلاد {{ $bcCert ? '(صادرة)' : ($bcReq ? '('.$bcReq->statusLabel().')' : '(مسودة محفوظة)') }}</h2>
+              <dl class="citizen-profile-details">
+                @foreach([
+                  'child_name' => 'اسم المولود',
+                  'child_gender' => 'جنس المولود',
+                  'birth_date' => 'تاريخ الميلاد',
+                  'birth_place' => 'مكان الميلاد',
+                  'father_name' => 'اسم الأب',
+                  'father_national_id' => 'الرقم الوطني للأب',
+                  'mother_name' => 'اسم الأم',
+                  'mother_national_id' => 'الرقم الوطني للأم',
+                  'birth_record_number' => 'رقم واقعة الميلاد',
+                  'hospital_name' => 'المستشفى أو المركز الصحي',
+                  'birth_record_date' => 'تاريخ تسجيل واقعة الميلاد',
+                ] as $bcKey => $bcLabel)
+                  @if(filled($bcData[$bcKey] ?? null))
+                    <dt>{{ $bcLabel }}</dt>
+                    <dd><bdi>{{ $bcData[$bcKey] }}</bdi></dd>
+                  @endif
+                @endforeach
+                @if($bcCert)
+                  <dt>رقم الشهادة</dt>
+                  <dd><bdi dir="ltr">{{ $bcCert->certificate_number }}</bdi></dd>
+                @endif
+              </dl>
+              @if($bcCert)
+                <p style="margin-top:.75rem;">
+                  <a class="btn btn-outline" href="{{ route('citizen.documents.download', $bcCert->citizen_document_id) }}">تنزيل شهادة الميلاد (PDF)</a>
+                </p>
+              @endif
+            </section>
+          @endif
+        @endif
+
         <section class="citizen-profile-section citizen-profile-contact" aria-labelledby="profile-contact">
           <h2 id="profile-contact"><x-icon name="phone" /> {{ $isCitizen ? 'بيانات التواصل والعنوان' : 'بيانات التواصل' }}</h2>
           <div class="form-group">

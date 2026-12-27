@@ -4,6 +4,7 @@ namespace App\Services\Operations;
 
 use App\Models\CitizenServiceRequest;
 use App\Models\GovernmentService;
+use App\Models\LostCardCase;
 use App\Models\ManualPayment;
 use App\Models\RequestCharge;
 use App\Models\User;
@@ -37,11 +38,18 @@ class RequestCharges
             $application = CitizenServiceRequest::whereKey($application->id)->lockForUpdate()->firstOrFail();
             $journey = IdentityJourney::applies($application);
             $replacement = LostCardWorkflow::applies($application) && ! $journey;
+            $simulatedReplacement = $replacement && LostCardCase::where('application_id', $application->id)
+                ->whereNotNull('simulated_police_report_id')
+                ->whereNotNull('simulated_publication_request_id')
+                ->exists();
             $renewal = DocumentRenewal::applies($application);
             if ($renewal && ! in_array($application->status, ['approved', 'processing', 'completed'], true)) {
                 return null;
             }
-            if ($replacement && ! in_array($application->status, ['approved', 'processing', 'completed'], true)) {
+            if ($replacement && ! $simulatedReplacement && ! in_array($application->status, ['approved', 'processing', 'completed'], true)) {
+                return null;
+            }
+            if ($simulatedReplacement && ! in_array($application->status, ['accepted', 'approved', 'processing', 'completed'], true)) {
                 return null;
             }
             if ($journey && ! in_array($application->status, ['accepted', 'approved', 'processing', 'completed'], true)) {
@@ -49,6 +57,16 @@ class RequestCharges
             }
             if ($application->service_code === 'license-first-issue' && ! in_array($application->status, ['accepted', 'approved', 'processing'], true)) {
                 return null;
+            }
+            $isBirthCertificate = $application->service_code === 'birth-certificate-first-issue';
+            if ($isBirthCertificate) {
+                $existing = $application->charge()->first();
+                if ($existing) {
+                    return $existing;
+                }
+                if (! in_array($application->status, ['accepted', 'approved'], true)) {
+                    return null;
+                }
             }
             $existing = $application->charge()->first();
             if ($existing) {
@@ -62,9 +80,9 @@ class RequestCharges
                 throw ValidationException::withMessages(['charge' => 'بيانات رسم الطلب التاريخية غير مكتملة؛ لا يمكن افتراض رسوم.']);
             }
             $charge = (new RequestCharge)->forceFill(['user_id' => $application->user_id, 'government_service_id' => $application->government_service_id, 'citizen_service_request_id' => $application->id, 'amount' => $amount, 'currency' => $application->service_currency, 'status' => $amount === '0.00' ? 'not_required' : 'due', 'source_reference' => $application->service_snapshot['source_reference'] ?? null]);
-            if ($journey || $replacement || $renewal) {
+            if ($journey || $replacement || $renewal || $isBirthCertificate) {
                 $invoice = 'INV-'.Str::ulid();
-                if (in_array($application->service_code, ['identity-first-issue', 'identity-renewal', 'identity-lost'], true) || $renewal) {
+                if (in_array($application->service_code, ['identity-first-issue', 'identity-renewal', 'identity-lost', 'birth-certificate-first-issue'], true) || $renewal) {
                     do {
                         $invoice = (string) random_int(10000000, 99999999);
                     } while (RequestCharge::where('invoice_number', $invoice)->exists());
@@ -72,7 +90,7 @@ class RequestCharges
                 $charge->forceFill(['invoice_number' => $invoice]);
             }
             $charge->save();
-            if (! $renewal && ! $journey) {
+            if (! $renewal && ! $journey && ! $simulatedReplacement && ! $isBirthCertificate) {
                 app(CitizenUpdates::class)->charge($charge);
             }
 
