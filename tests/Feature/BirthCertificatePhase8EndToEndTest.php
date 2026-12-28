@@ -176,13 +176,21 @@ class BirthCertificatePhase8EndToEndTest extends TestCase
         $this->assertMatchesRegularExpression('/^\d{8}$/', (string) $charge->invoice_number);
         $this->assertSame(1, $citizen->notifications()->where('data->kind', 'birth_certificate_invoice')->count());
 
-        // 10-12. Tampered amount/currency ignored; payment succeeds via Jaib; 1 appointment created
-        $otpRes = $this->actingAs($citizen)
+        // 10-12. Tampered amount/currency rejected; payment succeeds via Jaib; 1 appointment created
+        $this->actingAs($citizen)
             ->postJson(route('citizen.applications.payment-otp', $request), [
                 'wallet_type' => 'jaib',
                 'phone' => '771112233',
                 'amount' => 1.00,
                 'currency' => 'USD',
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['amount']);
+
+        $otpRes = $this->actingAs($citizen)
+            ->postJson(route('citizen.applications.payment-otp', $request), [
+                'wallet_type' => 'jaib',
+                'phone' => '771112233',
             ])
             ->assertOk();
         $this->assertSame('2500.00', $otpRes->json('amount'));

@@ -227,12 +227,21 @@ class BirthCertificatePhase5PaymentAppointmentTest extends TestCase
             ])
             ->assertForbidden();
 
-        // Owner tries to send a lower amount (tampering) -> server ignores and stores authoritative 2500.00
-        $res = $this->actingAs($citizen)
+        // Owner tries to send a lower amount (tampering) -> server rejects browser-supplied amount with 422
+        $this->actingAs($citizen)
             ->postJson(route('citizen.applications.payment-otp', $accepted), [
                 'wallet_type' => 'jaib',
                 'phone' => '771112233',
                 'amount' => 1.00,
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['amount']);
+
+        // Valid OTP request without tampered amount uses authoritative 2500.00 from DB
+        $res = $this->actingAs($citizen)
+            ->postJson(route('citizen.applications.payment-otp', $accepted), [
+                'wallet_type' => 'jaib',
+                'phone' => '771112233',
             ])
             ->assertOk();
 
@@ -514,7 +523,8 @@ class BirthCertificatePhase5PaymentAppointmentTest extends TestCase
         $accepted = $this->acceptRequest($employee, $request);
         $charge = $accepted->charge()->firstOrFail();
 
-        $otpRes = $this->actingAs($citizen)
+        // Tampered amount/status on OTP request are rejected with 422
+        $this->actingAs($citizen)
             ->postJson(route('citizen.applications.payment-otp', $accepted), [
                 'wallet_type' => 'jaib',
                 'phone' => '771112233',
@@ -523,12 +533,20 @@ class BirthCertificatePhase5PaymentAppointmentTest extends TestCase
                 'status' => 'SUCCESS',
                 'request_charge_id' => 999999,
             ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['amount', 'status']);
+
+        $otpRes = $this->actingAs($citizen)
+            ->postJson(route('citizen.applications.payment-otp', $accepted), [
+                'wallet_type' => 'jaib',
+                'phone' => '771112233',
+            ])
             ->assertOk();
 
         $this->assertSame('2500.00', $otpRes->json('amount'));
         $this->assertSame('ريال يمني', $otpRes->json('currency'));
 
-        // Sending fake status=SUCCESS with wrong code must still fail
+        // Sending fake status=SUCCESS / amount=1 must be rejected with 422 validation errors
         $this->actingAs($citizen)
             ->postJson(route('citizen.applications.payment-verify', $accepted), [
                 'wallet_type' => 'jaib',
@@ -540,7 +558,7 @@ class BirthCertificatePhase5PaymentAppointmentTest extends TestCase
                 'request_charge_id' => 999999,
             ])
             ->assertUnprocessable()
-            ->assertJson(['status' => 'FAILED']);
+            ->assertJsonValidationErrors(['amount', 'status']);
 
         $this->assertSame('due', $charge->fresh()->status);
         $this->assertSame(0, CitizenAppointment::where('citizen_service_request_id', $accepted->id)->count());

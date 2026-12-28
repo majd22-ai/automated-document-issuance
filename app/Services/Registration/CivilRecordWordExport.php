@@ -2,6 +2,7 @@
 
 namespace App\Services\Registration;
 
+use App\Models\GovernmentService;
 use App\Models\User;
 use App\Services\MockCivilRegistry;
 use RuntimeException;
@@ -58,12 +59,102 @@ class CivilRecordWordExport
         $table .= '</w:tbl>';
 
         $extension = $image ? ($image['mime'] === 'image/png' ? 'png' : 'jpg') : null;
+        $serviceFieldsSection = $this->buildServiceFieldsSection($record, $account);
         $body = $this->paragraph('بيانات المواطن في السجل المدني التجريبي', 'Title')
             .$this->paragraph($person->name)
             .($image ? $this->portrait($image['path']) : $this->paragraph('الصورة الشخصية — لا يوجد'))
-            .$table;
+            .$table
+            .$serviceFieldsSection;
 
         return $this->package($body, $extension, $image);
+    }
+
+    /**
+     * Append a dedicated table containing every field required by the citizen's selected service.
+     * Any value not present in the simulation database is explicitly marked "لا يوجد".
+     */
+    private function buildServiceFieldsSection(array $record, ?User $account): string
+    {
+        $person = $record['person'];
+        $serviceCode = $person->demo_service_code ?? null;
+        if (! filled($serviceCode)) {
+            return '';
+        }
+
+        $govService = GovernmentService::where('code', $serviceCode)->first();
+        if (! $govService) {
+            return '';
+        }
+
+        $fields = is_array($govService->application_fields) ? $govService->application_fields : [];
+        if ($fields === []) {
+            return '';
+        }
+
+        $genderLabel = match ($person->gender ?? null) {
+            'male' => 'ذكر',
+            'female' => 'أنثى',
+            default => null,
+        };
+
+        $previousDoc = $record['civilDocuments']?->first();
+        $valueMap = [
+            'full_name' => $person->name,
+            'applicant_name' => $person->name,
+            'child_name' => $person->name,
+            'child_gender' => $genderLabel,
+            'gender' => $genderLabel,
+            'national_id' => $person->national_id,
+            'head_national_id' => $person->national_id,
+            'head_full_name' => $person->name,
+            'owner_national_id' => $person->national_id,
+            'birth_date' => $person->birth_date,
+            'birth_gregorian' => $person->birth_date,
+            'birth_place' => $person->birth_place,
+            'nationality' => $person->nationality ?? $account?->nationality ?? 'يمني',
+            'father_name' => $person->father_name,
+            'father_national_id' => $record['parentNationalIds']['father'] ?? null,
+            'mother_name' => $person->mother_name,
+            'mother_national_id' => $record['parentNationalIds']['mother'] ?? null,
+            'birth_record_number' => $record['birth']?->number,
+            'birth_record_date' => $person->birth_date,
+            'phone' => $account?->phone ?? ($person->phone ?? null),
+            'email' => $account?->email,
+            'residence_address' => $account?->national_address,
+            'previous_document_id' => $previousDoc?->document_number ?? ($record['card']?->number),
+            'lost_card_number' => $record['card']?->number,
+            'login_identifier' => $person->national_id ?: $account?->username,
+        ];
+
+        $section = $this->paragraph('')
+            .$this->paragraph('بيانات حقول الخدمة المطلوبة: '.$govService->name, 'Title')
+            .'<w:tbl><w:tblPr><w:bidiVisual/><w:tblW w:w="10000" w:type="dxa"/><w:tblBorders>'
+            .'<w:top w:val="single" w:color="CCD8DE"/><w:left w:val="single" w:color="CCD8DE"/>'
+            .'<w:bottom w:val="single" w:color="CCD8DE"/><w:right w:val="single" w:color="CCD8DE"/>'
+            .'<w:insideH w:val="single" w:color="CCD8DE"/><w:insideV w:val="single" w:color="CCD8DE"/>'
+            .'</w:tblBorders></w:tblPr><w:tblGrid><w:gridCol w:w="3400"/><w:gridCol w:w="1400"/><w:gridCol w:w="5200"/></w:tblGrid>'
+            .'<w:tr><w:trPr><w:tblHeader/></w:trPr>'
+            .$this->cell('اسم الحقل', true)
+            .$this->cell('إلزامي؟', true)
+            .$this->cell('القيمة للإدخال', true)
+            .'</w:tr>';
+
+        foreach ($fields as $field) {
+            if (! is_array($field)) {
+                continue;
+            }
+            $key = (string) ($field['key'] ?? '');
+            $label = (string) ($field['label'] ?? $key);
+            $requiredLabel = ! empty($field['required']) ? 'مطلوب' : 'اختياري';
+            $rawVal = $valueMap[$key] ?? null;
+            $section .= '<w:tr>'
+                .$this->cell($label)
+                .$this->cell($requiredLabel)
+                .$this->cell(filled($rawVal) ? (string) $rawVal : 'لا يوجد')
+                .'</w:tr>';
+        }
+
+        return $section.'</w:tbl>';
     }
 
     private function cell(string $text, bool $heading = false): string

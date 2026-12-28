@@ -5,17 +5,14 @@ namespace App\Services\Payment;
 use App\Enums\PassportApplicationStatus;
 use App\Models\AppointmentSlot;
 use App\Models\CitizenAppointment;
-use App\Models\CitizenDocument;
 use App\Models\CitizenServiceRequest;
 use App\Models\GovernmentService;
-use App\Models\LostCardCase;
 use App\Models\MockWalletAccount;
 use App\Models\MockWalletPayment;
 use App\Models\PassportFeeSetting;
 use App\Models\RequestCharge;
 use App\Models\User;
 use App\Services\DocumentRenewal;
-use App\Services\Documents\UnifiedPdfGenerator;
 use App\Services\Identity\IdentityJourney;
 use App\Services\Identity\IdentityRenewals;
 use App\Services\LostCardWorkflow;
@@ -768,6 +765,10 @@ class MockPaymentGateway
         }
 
         // 5. بقية الخدمات (إصدار رخصة القيادة، شهادة الميلاد، وأي خدمة قياسية أخرى)
+        if ($request->service_code === 'birth-certificate-first-issue'
+            && ! $request->appointments()->whereIn('status', ['booked', 'confirmed'])->exists()) {
+            $this->scheduleDefaultCivilRegistryVisit($request);
+        }
         $body = "تم دفع رسوم الخدمة بنجاح عبر {$walletName}، وتم تأكيد عملية السداد الخاصة بطلبك رقم {$request->reference} (مرجع العملية: {$payment->transaction_reference}).";
         $this->updates->notify(
             $request->citizen,
